@@ -5,6 +5,7 @@ import { Upload, Plus, FileImage, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { UrlUploadDialog } from "@/components/UrlUploadDialog";
 
 interface UploadZoneProps {
   onFileUpload?: (files: FileList) => void;
@@ -163,10 +164,7 @@ export const UploadZone = ({ onFileUpload, className }: UploadZoneProps) => {
                     </span>
                   </Button>
                 </label>
-                <Button variant="outline">
-                  <FileImage className="w-4 h-4 mr-2" />
-                  From URL
-                </Button>
+                <UrlUploadDialog onSuccess={() => onFileUpload?.(new DataTransfer().files)} />
               </div>
 
               <div className="text-xs text-muted-foreground">
