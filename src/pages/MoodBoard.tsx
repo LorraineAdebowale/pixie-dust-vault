@@ -1,0 +1,381 @@
+import { useState, useRef } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Layout, 
+  Save, 
+  Share, 
+  Download, 
+  Plus,
+  Grid,
+  Palette,
+  Move,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut
+} from "lucide-react";
+import { mockFiles, getRecentFiles } from "@/lib/mockData";
+import { cn } from "@/lib/utils";
+
+interface BoardItem {
+  id: string;
+  fileId: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  zIndex: number;
+}
+
+export const MoodBoard = () => {
+  const [boardItems, setBoardItems] = useState<BoardItem[]>([]);
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const [boardTitle, setBoardTitle] = useState("Untitled Board");
+  const [zoom, setZoom] = useState(100);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const boardRef = useRef<HTMLDivElement>(null);
+  
+  const recentFiles = getRecentFiles(8);
+
+  const addFileToBoard = (fileId: string) => {
+    const file = mockFiles.find(f => f.id === fileId);
+    if (!file) return;
+
+    const newItem: BoardItem = {
+      id: `item-${Date.now()}`,
+      fileId,
+      x: Math.random() * 400 + 50,
+      y: Math.random() * 300 + 50,
+      width: 200,
+      height: 200,
+      rotation: 0,
+      zIndex: boardItems.length + 1
+    };
+
+    setBoardItems([...boardItems, newItem]);
+  };
+
+  const updateItem = (itemId: string, updates: Partial<BoardItem>) => {
+    setBoardItems(items =>
+      items.map(item =>
+        item.id === itemId ? { ...item, ...updates } : item
+      )
+    );
+  };
+
+  const deleteItem = (itemId: string) => {
+    setBoardItems(items => items.filter(item => item.id !== itemId));
+    setSelectedItem(null);
+  };
+
+  const handleMouseDown = (e: React.MouseEvent, itemId: string) => {
+    e.preventDefault();
+    setSelectedItem(itemId);
+    setIsDragging(true);
+    setDragStart({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !selectedItem) return;
+
+    const deltaX = e.clientX - dragStart.x;
+    const deltaY = e.clientY - dragStart.y;
+
+    updateItem(selectedItem, {
+      x: Math.max(0, boardItems.find(item => item.id === selectedItem)!.x + deltaX / (zoom / 100)),
+      y: Math.max(0, boardItems.find(item => item.id === selectedItem)!.y + deltaY / (zoom / 100))
+    });
+
+    setDragStart({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const getFileById = (fileId: string) => {
+    return mockFiles.find(f => f.id === fileId);
+  };
+
+  return (
+    <div className="min-h-screen p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex items-center space-x-4">
+            <div>
+              <Input
+                value={boardTitle}
+                onChange={(e) => setBoardTitle(e.target.value)}
+                className="text-2xl font-bold bg-transparent border-none p-0 h-auto focus-visible:ring-0"
+                placeholder="Board title..."
+              />
+              <p className="text-muted-foreground">
+                Create beautiful mood boards and collections
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-1 border border-border rounded-lg">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setZoom(Math.max(25, zoom - 25))}
+                disabled={zoom <= 25}
+              >
+                <ZoomOut className="w-4 h-4" />
+              </Button>
+              <span className="px-2 text-sm font-medium">{zoom}%</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setZoom(Math.min(200, zoom + 25))}
+                disabled={zoom >= 200}
+              >
+                <ZoomIn className="w-4 h-4" />
+              </Button>
+            </div>
+            
+            <Button variant="outline" size="sm">
+              <Save className="w-4 h-4 mr-2" />
+              Save
+            </Button>
+            <Button variant="outline" size="sm">
+              <Share className="w-4 h-4 mr-2" />
+              Share
+            </Button>
+            <Button variant="default" size="sm" className="electric-glow">
+              <Download className="w-4 h-4 mr-2" />
+              Export
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+          {/* File Library */}
+          <div className="space-y-4">
+            <Card className="glass-card p-4">
+              <h3 className="font-semibold mb-4 flex items-center">
+                <Palette className="w-4 h-4 mr-2" />
+                File Library
+              </h3>
+              
+              <div className="grid grid-cols-2 gap-2">
+                {recentFiles.map((file) => (
+                  <div
+                    key={file.id}
+                    className="relative group cursor-pointer rounded-lg overflow-hidden hover:scale-105 transition-transform"
+                    onClick={() => addFileToBoard(file.id)}
+                  >
+                    {file.thumbnail ? (
+                      <img
+                        src={`https://images.unsplash.com/${file.thumbnail}?w=120&h=120&fit=crop`}
+                        alt={file.name}
+                        className="w-full aspect-square object-cover"
+                      />
+                    ) : (
+                      <div className="w-full aspect-square bg-muted/20 flex items-center justify-center">
+                        <Layout className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                    )}
+                    
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                      <Plus className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    
+                    <div className="absolute bottom-1 left-1 right-1">
+                      <p className="text-xs text-white bg-black/50 rounded px-1 truncate">
+                        {file.name}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            {/* Board Tools */}
+            {selectedItem && (
+              <Card className="glass-card p-4">
+                <h3 className="font-semibold mb-4 flex items-center">
+                  <Move className="w-4 h-4 mr-2" />
+                  Item Controls
+                </h3>
+                
+                {(() => {
+                  const item = boardItems.find(i => i.id === selectedItem);
+                  if (!item) return null;
+                  
+                  return (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-xs text-muted-foreground">Width</label>
+                        <Input
+                          type="number"
+                          value={item.width}
+                          onChange={(e) => updateItem(selectedItem, { width: parseInt(e.target.value) || 0 })}
+                          className="h-8"
+                        />
+                      </div>
+                      
+                      <div>
+                        <label className="text-xs text-muted-foreground">Height</label>
+                        <Input
+                          type="number"
+                          value={item.height}
+                          onChange={(e) => updateItem(selectedItem, { height: parseInt(e.target.value) || 0 })}
+                          className="h-8"
+                        />
+                      </div>
+                      
+                      <div>
+                        <label className="text-xs text-muted-foreground">Rotation</label>
+                        <Input
+                          type="number"
+                          value={item.rotation}
+                          onChange={(e) => updateItem(selectedItem, { rotation: parseInt(e.target.value) || 0 })}
+                          className="h-8"
+                        />
+                      </div>
+                      
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => updateItem(selectedItem, { rotation: 0 })}
+                          className="flex-1"
+                        >
+                          <RotateCcw className="w-3 h-3 mr-1" />
+                          Reset
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => deleteItem(selectedItem)}
+                          className="flex-1"
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </Card>
+            )}
+          </div>
+
+          {/* Mood Board Canvas */}
+          <div className="xl:col-span-3">
+            <Card className="glass-card overflow-hidden">
+              <div className="p-4 border-b border-border flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Grid className="w-4 h-4" />
+                  <span className="font-medium">Canvas</span>
+                  <Badge variant="outline">
+                    {boardItems.length} items
+                  </Badge>
+                </div>
+                
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setBoardItems([])}
+                  disabled={boardItems.length === 0}
+                >
+                  Clear All
+                </Button>
+              </div>
+              
+              <div
+                ref={boardRef}
+                className="relative bg-muted/5 min-h-[600px] overflow-hidden cursor-crosshair"
+                style={{
+                  backgroundImage: `radial-gradient(circle, hsl(var(--muted-foreground)) 1px, transparent 1px)`,
+                  backgroundSize: '20px 20px',
+                }}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+              >
+                <div
+                  className="origin-top-left transition-transform duration-200"
+                  style={{ transform: `scale(${zoom / 100})` }}
+                >
+                  {boardItems.map((item) => {
+                    const file = getFileById(item.fileId);
+                    if (!file) return null;
+                    
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          "absolute cursor-move group transition-all duration-200",
+                          selectedItem === item.id && "ring-2 ring-primary electric-glow"
+                        )}
+                        style={{
+                          left: item.x,
+                          top: item.y,
+                          width: item.width,
+                          height: item.height,
+                          transform: `rotate(${item.rotation}deg)`,
+                          zIndex: item.zIndex
+                        }}
+                        onMouseDown={(e) => handleMouseDown(e, item.id)}
+                        onClick={() => setSelectedItem(item.id)}
+                      >
+                        {file.thumbnail ? (
+                          <img
+                            src={`https://images.unsplash.com/${file.thumbnail}?w=400&h=400&fit=crop`}
+                            alt={file.name}
+                            className="w-full h-full object-cover rounded-lg shadow-lg"
+                            draggable={false}
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-muted/30 to-muted/10 rounded-lg shadow-lg flex items-center justify-center">
+                            <Layout className="w-8 h-8 text-muted-foreground" />
+                          </div>
+                        )}
+                        
+                        {/* Item overlay */}
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors rounded-lg" />
+                        
+                        {/* Item label */}
+                        <div className="absolute -bottom-6 left-0 right-0 text-center">
+                          <Badge variant="secondary" className="text-xs bg-black/50 text-white border-none">
+                            {file.name}
+                          </Badge>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                
+                {boardItems.length === 0 && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="text-center space-y-4">
+                      <div className="w-16 h-16 mx-auto bg-muted/20 rounded-full flex items-center justify-center">
+                        <Layout className="w-8 h-8 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold mb-2">Empty Canvas</h3>
+                        <p className="text-muted-foreground">
+                          Click on files from the library to add them to your mood board
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MoodBoard;

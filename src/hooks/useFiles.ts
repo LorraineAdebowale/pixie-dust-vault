@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { FileItem } from '@/components/FileCard';
+import { toast } from 'sonner';
+
+export const useFiles = () => {
+  const [files, setFiles] = useState<FileItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchFiles = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('files')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const mappedFiles: FileItem[] = data.map(file => ({
+        id: file.id,
+        name: file.name,
+        type: file.type as FileItem['type'],
+        size: formatFileSize(file.size),
+        uploadDate: formatDate(file.created_at),
+        thumbnail: file.thumbnail_path,
+        tags: file.tags || [],
+        favorite: file.favorite
+      }));
+
+      setFiles(mappedFiles);
+    } catch (error: any) {
+      toast.error('Failed to fetch files');
+      console.error('Error fetching files:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleFavorite = async (fileId: string, currentFavorite: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('files')
+        .update({ favorite: !currentFavorite })
+        .eq('id', fileId);
+
+      if (error) throw error;
+
+      setFiles(files.map(f => 
+        f.id === fileId ? { ...f, favorite: !currentFavorite } : f
+      ));
+      toast.success(currentFavorite ? 'Removed from favorites' : 'Added to favorites');
+    } catch (error: any) {
+      toast.error('Failed to update favorite');
+    }
+  };
+
+  const deleteFile = async (fileId: string, storagePath: string) => {
+    try {
+      // Delete from storage
+      const { error: storageError } = await supabase.storage
+        .from('files')
+        .remove([storagePath]);
+
+      if (storageError) throw storageError;
+
+      // Delete from database
+      const { error: dbError } = await supabase
+        .from('files')
+        .delete()
+        .eq('id', fileId);
+
+      if (dbError) throw dbError;
+
+      setFiles(files.filter(f => f.id !== fileId));
+      toast.success('File deleted successfully');
+    } catch (error: any) {
+      toast.error('Failed to delete file');
+    }
+  };
+
+  useEffect(() => {
+    fetchFiles();
+
+    // Set up realtime subscription
+    const channel = supabase
+      .channel('files-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'files'
+        },
+        () => {
+          fetchFiles();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  return { files, loading, toggleFavorite, deleteFile, refetch: fetchFiles };
+};
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+};
+
+const formatDate = (dateString: string): string => {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 60) return `${diffMins} minutes ago`;
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  if (diffDays === 1) return '1 day ago';
+  if (diffDays < 7) return `${diffDays} days ago`;
+  return date.toLocaleDateString();
+};

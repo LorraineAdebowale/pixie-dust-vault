@@ -1,0 +1,158 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { 
+  Download, 
+  Share, 
+  Heart, 
+  MoreVertical,
+  FileText,
+  Image,
+  Video,
+  Music
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface FileItem {
+  id: string;
+  name: string;
+  type: 'image' | 'document' | 'video' | 'audio';
+  size: string;
+  uploadDate: string;
+  thumbnail?: string;
+  tags: string[];
+  favorite: boolean;
+}
+
+interface FileCardProps {
+  file: FileItem;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const getFileIcon = (type: FileItem['type']) => {
+  switch (type) {
+    case 'image': return Image;
+    case 'document': return FileText;
+    case 'video': return Video;
+    case 'audio': return Music;
+    default: return FileText;
+  }
+};
+
+const getTypeColor = (type: FileItem['type']) => {
+  switch (type) {
+    case 'image': return 'text-green-400';
+    case 'document': return 'text-blue-400';
+    case 'video': return 'text-purple-400';
+    case 'audio': return 'text-orange-400';
+    default: return 'text-gray-400';
+  }
+};
+
+export const FileCard = ({ file, className, style }: FileCardProps) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(file.favorite);
+  
+  const Icon = getFileIcon(file.type);
+
+  return (
+    <Card
+      className={cn(
+        "glass-card overflow-hidden transition-all duration-300 animate-scale-in",
+        "hover:scale-105 cursor-pointer group",
+        className
+      )}
+      style={style}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      {/* Thumbnail/Preview Area */}
+      <div className="relative aspect-square bg-muted/20 overflow-hidden">
+        {file.thumbnail ? (
+          <img
+            src={`https://images.unsplash.com/${file.thumbnail}?w=400&h=400&fit=crop`}
+            alt={file.name}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted/30 to-muted/10">
+            <Icon className={cn("w-16 h-16", getTypeColor(file.type))} />
+          </div>
+        )}
+        
+        {/* Overlay Actions */}
+        <div className={cn(
+          "absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity duration-300",
+          "flex items-center justify-center space-x-2",
+          isHovered ? "opacity-100" : "opacity-0"
+        )}>
+          <Button size="sm" variant="secondary" className="bg-white/10 backdrop-blur-sm">
+            <Download className="w-4 h-4" />
+          </Button>
+          <Button size="sm" variant="secondary" className="bg-white/10 backdrop-blur-sm">
+            <Share className="w-4 h-4" />
+          </Button>
+          <Button size="sm" variant="secondary" className="bg-white/10 backdrop-blur-sm">
+            <MoreVertical className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {/* Favorite Button */}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="absolute top-2 right-2 w-8 h-8 p-0 bg-black/20 backdrop-blur-sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsFavorite(!isFavorite);
+          }}
+        >
+          <Heart className={cn(
+            "w-4 h-4 transition-colors",
+            isFavorite ? "fill-red-500 text-red-500" : "text-white"
+          )} />
+        </Button>
+
+        {/* Type Badge */}
+        <Badge 
+          variant="secondary" 
+          className="absolute top-2 left-2 bg-black/20 backdrop-blur-sm text-white border-white/20"
+        >
+          {file.type}
+        </Badge>
+      </div>
+
+      {/* File Info */}
+      <div className="p-4 space-y-3">
+        <div>
+          <h3 className="font-medium text-sm truncate" title={file.name}>
+            {file.name}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {file.size} • {file.uploadDate}
+          </p>
+        </div>
+
+        {/* Tags */}
+        <div className="flex flex-wrap gap-1">
+          {file.tags.slice(0, 3).map((tag) => (
+            <Badge 
+              key={tag} 
+              variant="outline" 
+              className="text-xs bg-primary/10 border-primary/20 text-primary"
+            >
+              {tag}
+            </Badge>
+          ))}
+          {file.tags.length > 3 && (
+            <Badge variant="outline" className="text-xs">
+              +{file.tags.length - 3}
+            </Badge>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+};
