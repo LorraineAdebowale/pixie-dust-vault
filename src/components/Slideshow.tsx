@@ -11,6 +11,8 @@ import {
   Image as ImageIcon,
   Video,
   Music,
+  Bookmark,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +30,7 @@ const fallbackIcon = (type: FileItem["type"]) => {
     case "image": return ImageIcon;
     case "video": return Video;
     case "audio": return Music;
+    case "bookmark": return Bookmark;
     default: return FileText;
   }
 };
