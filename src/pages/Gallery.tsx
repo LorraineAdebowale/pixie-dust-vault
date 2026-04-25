@@ -20,7 +20,7 @@ import { useFiles } from "@/hooks/useFiles";
 import { toast } from "sonner";
 
 export const Gallery = () => {
-  const { files, loading, refetch, toggleFavorite, deleteFile, renameFile, getDownloadUrl, getShareUrl } = useFiles();
+  const { files, loading, refetch, toggleFavorite, deleteFile, renameFile, getDownloadUrl, getShareUrl, getPreviewUrl } = useFiles();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid-large' | 'grid-small' | 'list'>('grid-large');
@@ -265,6 +265,7 @@ export const Gallery = () => {
         startIndex={slideshowStart}
         open={slideshowOpen}
         onClose={() => setSlideshowOpen(false)}
+        getPreviewUrl={getPreviewUrl}
       />
     </div>
   );
