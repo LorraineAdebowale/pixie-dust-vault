@@ -1,29 +1,62 @@
 import { useState } from "react";
 import { Navbar } from "@/components/Navbar";
-import { FileCard } from "@/components/FileCard";
+import { FileCard, FileItem } from "@/components/FileCard";
 import { UploadZone } from "@/components/UploadZone";
+import { Slideshow } from "@/components/Slideshow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Search, 
-  Filter, 
-  Grid3X3, 
-  Grid2X2, 
+import {
+  Search,
+  Filter,
+  Grid3X3,
+  Grid2X2,
   Rows3,
   Heart,
-  SortAsc
+  SortAsc,
+  Play,
 } from "lucide-react";
 import { useFiles } from "@/hooks/useFiles";
+import { toast } from "sonner";
 
 export const Gallery = () => {
-  const { files, loading, refetch } = useFiles();
+  const { files, loading, refetch, toggleFavorite, deleteFile, renameFile, getDownloadUrl, getShareUrl } = useFiles();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid-large' | 'grid-small' | 'list'>('grid-large');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
-  
+  const [slideshowOpen, setSlideshowOpen] = useState(false);
+  const [slideshowStart, setSlideshowStart] = useState(0);
+
   const allTags = Array.from(new Set(files.flatMap(f => f.tags)));
+
+  const handleDownload = async (file: FileItem) => {
+    const res = await getDownloadUrl(file.id);
+    if (!res) return;
+    const a = document.createElement('a');
+    a.href = res.url;
+    a.download = res.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const handleShare = async (file: FileItem) => {
+    const url = await getShareUrl(file.id);
+    if (!url) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: file.name, url });
+        return;
+      } catch { /* user cancelled */ }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Share link copied to clipboard');
+    } catch {
+      toast.error('Could not copy link');
+    }
+  };
 
   const filteredFiles = files.filter(file => {
     const matchesSearch = file.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -86,7 +119,7 @@ export const Gallery = () => {
                 />
               </div>
               
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 flex-wrap gap-y-2">
                 <Button
                   variant={showFavoritesOnly ? "default" : "outline"}
                   size="sm"
@@ -95,7 +128,23 @@ export const Gallery = () => {
                   <Heart className="w-4 h-4 mr-2" />
                   Favorites
                 </Button>
-                
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (filteredFiles.length === 0) {
+                      toast.error('No files to display');
+                      return;
+                    }
+                    setSlideshowStart(0);
+                    setSlideshowOpen(true);
+                  }}
+                >
+                  <Play className="w-4 h-4 mr-2" />
+                  Slideshow
+                </Button>
+
                 <div className="flex border border-border rounded-lg">
                   <Button
                     variant={viewMode === 'grid-large' ? 'default' : 'ghost'}
@@ -122,7 +171,7 @@ export const Gallery = () => {
                     <Rows3 className="w-4 h-4" />
                   </Button>
                 </div>
-                
+
                 <Button variant="outline" size="sm">
                   <SortAsc className="w-4 h-4 mr-2" />
                   Sort
@@ -193,6 +242,16 @@ export const Gallery = () => {
                     file={file}
                     className="animate-slide-in"
                     style={{ animationDelay: `${index * 0.1}s` }}
+                    onToggleFavorite={(f) => toggleFavorite(f.id, f.favorite)}
+                    onDownload={handleDownload}
+                    onShare={handleShare}
+                    onDelete={(f) => deleteFile(f.id)}
+                    onRename={(f, name) => renameFile(f.id, name)}
+                    onPreview={(f) => {
+                      const idx = filteredFiles.findIndex(x => x.id === f.id);
+                      setSlideshowStart(idx >= 0 ? idx : 0);
+                      setSlideshowOpen(true);
+                    }}
                   />
                 ))}
               </div>
@@ -200,6 +259,13 @@ export const Gallery = () => {
           </div>
         </div>
       </div>
+
+      <Slideshow
+        files={filteredFiles}
+        startIndex={slideshowStart}
+        open={slideshowOpen}
+        onClose={() => setSlideshowOpen(false)}
+      />
     </div>
   );
 };
