@@ -156,15 +156,27 @@ export const FileCard = ({
             "flex items-center justify-center space-x-2",
             isHovered ? "opacity-100" : "opacity-0"
           )}>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="bg-white/10 backdrop-blur-sm"
-              onClick={(e) => { stop(e); onDownload?.(file); }}
-              title="Download"
-            >
-              <Download className="w-4 h-4" />
-            </Button>
+            {file.type === 'bookmark' ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="bg-white/10 backdrop-blur-sm"
+                onClick={(e) => { stop(e); if (file.url) window.open(file.url, '_blank', 'noopener,noreferrer'); }}
+                title="Open link"
+              >
+                <ExternalLink className="w-4 h-4" />
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="bg-white/10 backdrop-blur-sm"
+                onClick={(e) => { stop(e); onDownload?.(file); }}
+                title="Download"
+              >
+                <Download className="w-4 h-4" />
+              </Button>
+            )}
             <Button
               size="sm"
               variant="secondary"
@@ -190,15 +202,22 @@ export const FileCard = ({
                 <DropdownMenuItem onClick={(e) => { stop(e); onPreview?.(file); }}>
                   <Play className="w-4 h-4 mr-2" /> Preview
                 </DropdownMenuItem>
+                {file.type === 'bookmark' && file.url && (
+                  <DropdownMenuItem onClick={(e) => { stop(e); window.open(file.url, '_blank', 'noopener,noreferrer'); }}>
+                    <ExternalLink className="w-4 h-4 mr-2" /> Open link
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={(e) => { stop(e); setNewName(file.name); setRenameOpen(true); }}>
                   <Pencil className="w-4 h-4 mr-2" /> Rename
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={(e) => { stop(e); setTagsOpen(true); }}>
                   <TagIcon className="w-4 h-4 mr-2" /> Manage tags
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={(e) => { stop(e); onDownload?.(file); }}>
-                  <Download className="w-4 h-4 mr-2" /> Download
-                </DropdownMenuItem>
+                {file.type !== 'bookmark' && (
+                  <DropdownMenuItem onClick={(e) => { stop(e); onDownload?.(file); }}>
+                    <Download className="w-4 h-4 mr-2" /> Download
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={(e) => { stop(e); onShare?.(file); }}>
                   <Share className="w-4 h-4 mr-2" /> Share
                 </DropdownMenuItem>
