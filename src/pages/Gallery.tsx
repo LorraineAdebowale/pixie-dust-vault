@@ -119,7 +119,7 @@ export const Gallery = () => {
                 />
               </div>
               
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 flex-wrap gap-y-2">
                 <Button
                   variant={showFavoritesOnly ? "default" : "outline"}
                   size="sm"
@@ -128,7 +128,23 @@ export const Gallery = () => {
                   <Heart className="w-4 h-4 mr-2" />
                   Favorites
                 </Button>
-                
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (filteredFiles.length === 0) {
+                      toast.error('No files to display');
+                      return;
+                    }
+                    setSlideshowStart(0);
+                    setSlideshowOpen(true);
+                  }}
+                >
+                  <Play className="w-4 h-4 mr-2" />
+                  Slideshow
+                </Button>
+
                 <div className="flex border border-border rounded-lg">
                   <Button
                     variant={viewMode === 'grid-large' ? 'default' : 'ghost'}
@@ -155,7 +171,7 @@ export const Gallery = () => {
                     <Rows3 className="w-4 h-4" />
                   </Button>
                 </div>
-                
+
                 <Button variant="outline" size="sm">
                   <SortAsc className="w-4 h-4 mr-2" />
                   Sort
