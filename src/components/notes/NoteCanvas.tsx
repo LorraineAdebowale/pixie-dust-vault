@@ -332,11 +332,14 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
               style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
               onPointerDown={(event) => handleItemPointerDown(event, item)}
             >
+              <div
+                className="absolute inset-x-0 top-0 h-6 cursor-move rounded-t-md border-b border-border/50 bg-muted/40"
+                onPointerDown={(event) => handleItemPointerDown(event, item)}
+              />
               <textarea
                 value={item.text}
                 onChange={(event) => updateNoteText(item.id, event.target.value)}
-                onPointerDown={(event) => event.stopPropagation()}
-                className="h-full w-full resize-none rounded-md border-0 bg-transparent p-3 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground"
+                className="h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-8 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground"
                 placeholder="Idea…"
               />
             </div>
