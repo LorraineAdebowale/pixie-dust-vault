@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,11 +10,34 @@ import { cn } from '@/lib/utils';
 
 type Tab = 'editor' | 'canvas';
 
+// Extract first meaningful line of text from Tiptap JSON
+const extractTitle = (doc: any): string => {
+  if (!doc || !doc.content) return '';
+  const walk = (node: any): string => {
+    if (!node) return '';
+    if (node.type === 'text' && typeof node.text === 'string') return node.text;
+    if (Array.isArray(node.content)) {
+      for (const child of node.content) {
+        const t = walk(child);
+        if (t.trim()) return t;
+      }
+    }
+    return '';
+  };
+  for (const block of doc.content) {
+    const text = walk(block).trim();
+    if (text) return text.slice(0, 80);
+  }
+  return '';
+};
+
 const NotesPage = () => {
   const { notes, loading, createNote, updateNote, deleteNote } = useNotes();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('editor');
   const [query, setQuery] = useState('');
+  // Notes the user manually renamed this session — stop auto-titling them
+  const manualTitles = useRef<Set<string>>(new Set());
 
   const selected: Note | undefined = useMemo(
     () => notes.find((n) => n.id === selectedId),
@@ -40,13 +63,29 @@ const NotesPage = () => {
 
   const handleDelete = async (id: string) => {
     await deleteNote(id);
+    manualTitles.current.delete(id);
     if (selectedId === id) setSelectedId(null);
   };
 
-  // Debounced title save
+  // Manual rename — disables auto-titling for this note
   const handleTitle = (val: string) => {
     if (!selected) return;
+    manualTitles.current.add(selected.id);
     updateNote(selected.id, { title: val || 'Untitled Note' });
+  };
+
+  // Auto-title from content when user hasn't manually renamed
+  const handleContentChange = (json: any) => {
+    if (!selected) return;
+    const patch: Partial<Note> = { content: json };
+    if (!manualTitles.current.has(selected.id)) {
+      const derived = extractTitle(json);
+      const next = derived || 'Untitled Note';
+      if (next !== selected.title) {
+        patch.title = next;
+      }
+    }
+    updateNote(selected.id, patch);
   };
 
   return (
