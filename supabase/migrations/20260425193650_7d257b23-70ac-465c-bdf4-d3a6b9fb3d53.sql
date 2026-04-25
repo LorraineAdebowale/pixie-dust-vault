@@ -1,0 +1,2 @@
+ALTER TABLE public.files DROP CONSTRAINT IF EXISTS files_type_check;
+ALTER TABLE public.files ADD CONSTRAINT files_type_check CHECK (type = ANY (ARRAY['image'::text, 'document'::text, 'video'::text, 'audio'::text, 'bookmark'::text]));
