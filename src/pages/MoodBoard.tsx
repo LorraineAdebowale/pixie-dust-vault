@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
+import { Navbar } from "@/components/Navbar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,7 +84,12 @@ export const MoodBoard = () => {
   const loadBoard = (board: MoodBoardRecord) => {
     setActiveBoardId(board.id);
     setBoardTitle(board.title);
-    setBoardItems(board.items);
+    // Refresh thumbnail URLs from current files (signed URLs expire)
+    const refreshed = board.items.map((item) => {
+      const file = files.find((f) => f.id === item.fileId);
+      return file?.thumbnail ? { ...item, thumbnailUrl: file.thumbnail } : item;
+    });
+    setBoardItems(refreshed);
     setSelectedItem(null);
     setLoadDialogOpen(false);
     toast.success(`Loaded "${board.title}"`);
@@ -158,21 +164,13 @@ export const MoodBoard = () => {
     }
   };
 
-  // Build thumbnail URLs for real files
-  const getFileThumbnailUrl = useCallback((file: { storage_path: string; type: string }) => {
-    if (file.type === "image") {
-      const { data } = supabase.storage.from("files").getPublicUrl(file.storage_path);
-      return data.publicUrl;
-    }
-    return undefined;
-  }, []);
-
   const addFileToBoard = (file: any) => {
     const newItem: BoardItem = {
       id: `item-${Date.now()}`,
       fileId: file.id,
       fileName: file.name,
-      thumbnailUrl: file.type === "image" ? getFileThumbnailUrl(file) : undefined,
+      // useFiles already provides a signed URL in `thumbnail` for image files
+      thumbnailUrl: file.thumbnail,
       x: Math.random() * 400 + 50,
       y: Math.random() * 300 + 50,
       width: 200,
