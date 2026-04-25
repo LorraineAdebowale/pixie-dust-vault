@@ -242,6 +242,16 @@ export const Gallery = () => {
                     file={file}
                     className="animate-slide-in"
                     style={{ animationDelay: `${index * 0.1}s` }}
+                    onToggleFavorite={(f) => toggleFavorite(f.id, f.favorite)}
+                    onDownload={handleDownload}
+                    onShare={handleShare}
+                    onDelete={(f) => deleteFile(f.id)}
+                    onRename={(f, name) => renameFile(f.id, name)}
+                    onPreview={(f) => {
+                      const idx = filteredFiles.findIndex(x => x.id === f.id);
+                      setSlideshowStart(idx >= 0 ? idx : 0);
+                      setSlideshowOpen(true);
+                    }}
                   />
                 ))}
               </div>
@@ -249,6 +259,13 @@ export const Gallery = () => {
           </div>
         </div>
       </div>
+
+      <Slideshow
+        files={filteredFiles}
+        startIndex={slideshowStart}
+        open={slideshowOpen}
+        onClose={() => setSlideshowOpen(false)}
+      />
     </div>
   );
 };
