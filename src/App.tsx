@@ -12,6 +12,7 @@ import Timeline from "./pages/Timeline";
 import TagCloud from "./pages/TagCloud";
 import ListView from "./pages/ListView";
 import MoodBoard from "./pages/MoodBoard";
+import Notes from "./pages/Notes";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/tags" element={<ProtectedRoute><TagCloud /></ProtectedRoute>} />
             <Route path="/list" element={<ProtectedRoute><ListView /></ProtectedRoute>} />
             <Route path="/board" element={<ProtectedRoute><MoodBoard /></ProtectedRoute>} />
+            <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
