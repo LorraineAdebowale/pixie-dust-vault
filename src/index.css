@@ -159,3 +159,77 @@ All colors MUST be HSL.
     background: hsl(var(--accent));
   }
 }
+
+/* Tiptap notes editor styles — high-density, scannable */
+.prose-notes {
+  color: hsl(var(--foreground));
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.prose-notes h1 { font-size: 1.75rem; font-weight: 700; margin: 1rem 0 0.5rem; line-height: 1.2; }
+.prose-notes h2 { font-size: 1.375rem; font-weight: 600; margin: 0.875rem 0 0.4rem; line-height: 1.25; }
+.prose-notes h3 { font-size: 1.125rem; font-weight: 600; margin: 0.75rem 0 0.35rem; line-height: 1.3; }
+.prose-notes p { margin: 0.35rem 0; }
+.prose-notes ul, .prose-notes ol { padding-left: 1.25rem; margin: 0.4rem 0; }
+.prose-notes ul { list-style: disc; }
+.prose-notes ol { list-style: decimal; }
+.prose-notes li { margin: 0.1rem 0; }
+.prose-notes li > p { margin: 0.1rem 0; }
+.prose-notes blockquote {
+  border-left: 2px solid hsl(var(--primary) / 0.6);
+  padding-left: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  margin: 0.5rem 0;
+}
+.prose-notes code {
+  background: hsl(var(--muted) / 0.5);
+  border-radius: 3px;
+  padding: 0.05rem 0.3rem;
+  font-size: 0.85em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.prose-notes pre {
+  background: hsl(var(--muted) / 0.4);
+  border: 1px solid hsl(var(--border) / 0.5);
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  overflow-x: auto;
+  font-size: 0.85em;
+  margin: 0.5rem 0;
+}
+.prose-notes pre code { background: transparent; padding: 0; }
+.prose-notes table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+  table-layout: fixed;
+}
+.prose-notes th, .prose-notes td {
+  border: 1px solid hsl(var(--border));
+  padding: 0.35rem 0.5rem;
+  vertical-align: top;
+  position: relative;
+}
+.prose-notes th {
+  background: hsl(var(--muted) / 0.5);
+  font-weight: 600;
+  text-align: left;
+}
+.prose-notes .selectedCell::after {
+  background: hsl(var(--primary) / 0.15);
+  content: '';
+  inset: 0;
+  position: absolute;
+  pointer-events: none;
+}
+.prose-notes mark { padding: 0 0.15em; border-radius: 2px; }
+.prose-notes p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* tldraw container background */
+.tl-container { background: hsl(var(--background)) !important; }

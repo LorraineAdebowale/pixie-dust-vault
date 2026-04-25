@@ -10,6 +10,7 @@ import {
   Search,
   LogOut,
   Sparkles,
+  StickyNote,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,6 +22,7 @@ const navItems = [
   { href: "/tags", icon: Cloud, label: "Tags" },
   { href: "/list", icon: List, label: "List" },
   { href: "/board", icon: Layout, label: "Board" },
+  { href: "/notes", icon: StickyNote, label: "Notes" },
 ];
 
 export const Navbar = () => {
