@@ -194,6 +194,7 @@ export const useFiles = () => {
     renameFile,
     getDownloadUrl,
     getShareUrl,
+    getPreviewUrl,
     refetch: fetchFiles,
   };
 };
