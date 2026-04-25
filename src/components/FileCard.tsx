@@ -324,6 +324,19 @@ export const FileCard = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Tag editor */}
+      <TagEditor
+        open={tagsOpen}
+        onOpenChange={setTagsOpen}
+        initialTags={file.tags}
+        suggestions={allTags}
+        title="Manage tags"
+        subtitle={file.name}
+        onSave={async (tags) => {
+          await onUpdateTags?.(file, tags);
+        }}
+      />
     </>
   );
 };
