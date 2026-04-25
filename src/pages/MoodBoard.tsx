@@ -477,6 +477,7 @@ export const MoodBoard = () => {
           </div>
         </div>
       </div>
+      </div>
     </div>
   );
 };
