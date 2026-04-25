@@ -81,6 +81,24 @@ export const useFiles = () => {
     }
   };
 
+  const updateTags = async (fileId: string, tags: string[]) => {
+    try {
+      // Normalize: trim, lowercase, dedupe, drop empties
+      const normalized = Array.from(
+        new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))
+      );
+      const { error } = await supabase
+        .from('files')
+        .update({ tags: normalized })
+        .eq('id', fileId);
+      if (error) throw error;
+      setFiles((prev) => prev.map((f) => (f.id === fileId ? { ...f, tags: normalized } : f)));
+      toast.success('Tags updated');
+    } catch (e) {
+      toast.error('Failed to update tags');
+    }
+  };
+
   const getDownloadUrl = async (fileId: string): Promise<{ url: string; name: string } | null> => {
     try {
       const { data, error } = await supabase
@@ -192,6 +210,7 @@ export const useFiles = () => {
     toggleFavorite,
     deleteFile,
     renameFile,
+    updateTags,
     getDownloadUrl,
     getShareUrl,
     getPreviewUrl,

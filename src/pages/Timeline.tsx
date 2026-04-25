@@ -38,10 +38,10 @@ export const Timeline = () => {
   const {
     files,
     loading,
-    refetch,
     toggleFavorite,
     deleteFile,
     renameFile,
+    updateTags,
     getDownloadUrl,
     getPreviewUrl,
   } = useFiles();
@@ -103,6 +103,11 @@ export const Timeline = () => {
     if (groupedFiles.length === 0) return "—";
     return [...groupedFiles].sort((a, b) => b.files.length - a.files.length)[0].period;
   }, [groupedFiles]);
+
+  const allTags = useMemo(
+    () => Array.from(new Set(files.flatMap((f) => f.tags))),
+    [files]
+  );
 
   const handleDownload = async (file: FileItem) => {
     const result = await getDownloadUrl(file.id);
@@ -236,10 +241,12 @@ export const Timeline = () => {
                         style={{
                           animationDelay: `${groupIndex * 0.2 + fileIndex * 0.1}s`,
                         }}
+                        allTags={allTags}
                         onToggleFavorite={(f) => toggleFavorite(f.id, f.favorite)}
                         onDownload={handleDownload}
                         onDelete={(f) => deleteFile(f.id)}
                         onRename={(f, newName) => renameFile(f.id, newName)}
+                        onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                         onPreview={handlePreview}
                       />
                     ))}
@@ -270,10 +277,12 @@ export const Timeline = () => {
                           file={file}
                           className="animate-slide-in"
                           style={{ animationDelay: `${index * 0.1}s` }}
+                          allTags={allTags}
                           onToggleFavorite={(f) => toggleFavorite(f.id, f.favorite)}
                           onDownload={handleDownload}
                           onDelete={(f) => deleteFile(f.id)}
                           onRename={(f, newName) => renameFile(f.id, newName)}
+                          onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                           onPreview={handlePreview}
                         />
                       </div>
