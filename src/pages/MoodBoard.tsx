@@ -247,11 +247,11 @@ export const MoodBoard = () => {
               <Input
                 value={boardTitle}
                 onChange={(e) => setBoardTitle(e.target.value)}
-                className="text-2xl font-bold bg-transparent border-none p-0 h-auto focus-visible:ring-0"
-                placeholder="Board title..."
+                className="text-2xl font-bold bg-transparent border border-transparent hover:border-border focus-visible:border-primary rounded-md px-2 -mx-2 h-auto py-1 transition-colors"
+                placeholder="Click to name your board…"
               />
-              <p className="text-muted-foreground">
-                Create beautiful mood boards and collections
+              <p className="text-muted-foreground text-sm mt-1">
+                {activeBoardId ? "Editing saved board" : "Unsaved board · click the title to rename"}
               </p>
             </div>
           </div>
