@@ -83,42 +83,6 @@ export type Database = {
         }
         Relationships: []
       }
-      notes: {
-        Row: {
-          canvas: Json
-          content: Json
-          created_at: string
-          favorite: boolean | null
-          id: string
-          tags: string[] | null
-          title: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          canvas?: Json
-          content?: Json
-          created_at?: string
-          favorite?: boolean | null
-          id?: string
-          tags?: string[] | null
-          title?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          canvas?: Json
-          content?: Json
-          created_at?: string
-          favorite?: boolean | null
-          id?: string
-          tags?: string[] | null
-          title?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never
