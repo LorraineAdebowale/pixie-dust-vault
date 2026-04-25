@@ -121,19 +121,26 @@ export const useFiles = () => {
 
   const deleteFile = async (fileId: string, storagePath?: string) => {
     try {
-      // Delete from storage
+      let path = storagePath;
+      if (!path) {
+        const { data, error } = await supabase
+          .from('files')
+          .select('storage_path')
+          .eq('id', fileId)
+          .single();
+        if (error) throw error;
+        path = data.storage_path;
+      }
+
       const { error: storageError } = await supabase.storage
         .from('files')
-        .remove([storagePath]);
-
+        .remove([path!]);
       if (storageError) throw storageError;
 
-      // Delete from database
       const { error: dbError } = await supabase
         .from('files')
         .delete()
         .eq('id', fileId);
-
       if (dbError) throw dbError;
 
       setFiles(files.filter(f => f.id !== fileId));
@@ -146,19 +153,12 @@ export const useFiles = () => {
   useEffect(() => {
     fetchFiles();
 
-    // Set up realtime subscription
     const channel = supabase
       .channel('files-changes')
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'files'
-        },
-        () => {
-          fetchFiles();
-        }
+        { event: '*', schema: 'public', table: 'files' },
+        () => { fetchFiles(); }
       )
       .subscribe();
 
@@ -167,7 +167,16 @@ export const useFiles = () => {
     };
   }, []);
 
-  return { files, loading, toggleFavorite, deleteFile, refetch: fetchFiles };
+  return {
+    files,
+    loading,
+    toggleFavorite,
+    deleteFile,
+    renameFile,
+    getDownloadUrl,
+    getShareUrl,
+    refetch: fetchFiles,
+  };
 };
 
 const formatFileSize = (bytes: number): string => {
