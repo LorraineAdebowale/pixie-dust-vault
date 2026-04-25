@@ -17,6 +17,8 @@ import {
   Tag as TagIcon,
   Bookmark,
   ExternalLink,
+  StickyNote,
+  PenLine,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -49,7 +51,7 @@ import { cn } from "@/lib/utils";
 export interface FileItem {
   id: string;
   name: string;
-  type: 'image' | 'document' | 'video' | 'audio' | 'bookmark';
+  type: 'image' | 'document' | 'video' | 'audio' | 'bookmark' | 'note' | 'canvas';
   size: string;
   uploadDate: string;
   thumbnail?: string;
@@ -81,6 +83,8 @@ const getFileIcon = (type: FileItem['type']) => {
     case 'video': return Video;
     case 'audio': return Music;
     case 'bookmark': return Bookmark;
+    case 'note': return StickyNote;
+    case 'canvas': return PenLine;
     default: return FileText;
   }
 };
@@ -92,6 +96,8 @@ const getTypeColor = (type: FileItem['type']) => {
     case 'video': return 'text-purple-400';
     case 'audio': return 'text-orange-400';
     case 'bookmark': return 'text-pink-400';
+    case 'note': return 'text-yellow-400';
+    case 'canvas': return 'text-cyan-400';
     default: return 'text-gray-400';
   }
 };

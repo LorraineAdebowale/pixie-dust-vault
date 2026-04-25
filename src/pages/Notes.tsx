@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useNotes, Note } from '@/hooks/useNotes';
+import { useNotes, Note, NoteKind } from '@/hooks/useNotes';
 import { RichTextEditor } from '@/components/notes/RichTextEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { Plus, Search, Trash2, FileText, PenLine, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-type Tab = 'editor' | 'canvas';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 // Extract first meaningful line of text from Tiptap JSON
 const extractTitle = (doc: any): string => {
@@ -32,32 +31,62 @@ const extractTitle = (doc: any): string => {
 };
 
 const NotesPage = () => {
-  const { notes, loading, createNote, updateNote, deleteNote } = useNotes();
+  const { notes, loading, createNote, updateNoteMeta, saveNotePayload, loadPayload, deleteNote } = useNotes();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('editor');
   const [query, setQuery] = useState('');
+  const [payload, setPayload] = useState<any>(null);
+  const [payloadLoading, setPayloadLoading] = useState(false);
   // Notes the user manually renamed this session — stop auto-titling them
   const manualTitles = useRef<Set<string>>(new Set());
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const selected: Note | undefined = useMemo(
     () => notes.find((n) => n.id === selectedId),
     [notes, selectedId]
   );
 
-  // Auto-select the first note
+  // If routed in with state.fileId (e.g. clicked a note/canvas in Gallery), select it
+  useEffect(() => {
+    const id = (location.state as any)?.fileId;
+    if (id && notes.some((n) => n.id === id)) {
+      setSelectedId(id);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, notes, navigate]);
+
+  // Auto-select the first note when none chosen
   useEffect(() => {
     if (!selectedId && notes.length) setSelectedId(notes[0].id);
   }, [notes, selectedId]);
+
+  // Load payload when selection changes
+  useEffect(() => {
+    let cancelled = false;
+    if (!selected) {
+      setPayload(null);
+      return;
+    }
+    setPayloadLoading(true);
+    setPayload(null);
+    loadPayload(selected).then((p) => {
+      if (!cancelled) {
+        setPayload(p);
+        setPayloadLoading(false);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [selectedId]);
 
   const filtered = notes.filter((n) =>
     n.title.toLowerCase().includes(query.toLowerCase())
   );
 
-  const handleNew = async () => {
-    const n = await createNote();
+  const handleNew = async (kind: NoteKind) => {
+    const n = await createNote(kind);
     if (n) {
       setSelectedId(n.id);
-      setTab('editor');
+      setPayload({});
     }
   };
 
@@ -71,21 +100,25 @@ const NotesPage = () => {
   const handleTitle = (val: string) => {
     if (!selected) return;
     manualTitles.current.add(selected.id);
-    updateNote(selected.id, { title: val || 'Untitled Note' });
+    updateNoteMeta(selected.id, { title: val || (selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note') });
   };
 
-  // Auto-title from content when user hasn't manually renamed
+  // Editor content change — save payload + maybe auto-title
   const handleContentChange = (json: any) => {
     if (!selected) return;
-    const patch: Partial<Note> = { content: json };
+    saveNotePayload(selected, json);
     if (!manualTitles.current.has(selected.id)) {
       const derived = extractTitle(json);
       const next = derived || 'Untitled Note';
       if (next !== selected.title) {
-        patch.title = next;
+        updateNoteMeta(selected.id, { title: next });
       }
     }
-    updateNote(selected.id, patch);
+  };
+
+  const handleCanvasChange = (snap: any) => {
+    if (!selected) return;
+    saveNotePayload(selected, snap);
   };
 
   return (
@@ -95,15 +128,20 @@ const NotesPage = () => {
         {/* Sidebar */}
         <aside className="w-64 border-r border-border/50 flex flex-col bg-card/30">
           <div className="p-3 border-b border-border/50 space-y-2">
-            <Button onClick={handleNew} size="sm" className="w-full justify-start gap-2">
-              <Plus className="w-3.5 h-3.5" /> New note
-            </Button>
+            <div className="flex gap-1">
+              <Button onClick={() => handleNew('note')} size="sm" className="flex-1 justify-center gap-1 h-8">
+                <FileText className="w-3.5 h-3.5" /> Note
+              </Button>
+              <Button onClick={() => handleNew('canvas')} size="sm" variant="secondary" className="flex-1 justify-center gap-1 h-8">
+                <PenLine className="w-3.5 h-3.5" /> Canvas
+              </Button>
+            </div>
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search notes…"
+                placeholder="Search…"
                 className="h-8 pl-7 text-xs"
               />
             </div>
@@ -117,27 +155,30 @@ const NotesPage = () => {
                 No notes yet
               </div>
             )}
-            {filtered.map((n) => (
-              <button
-                key={n.id}
-                onClick={() => setSelectedId(n.id)}
-                className={cn(
-                  'group w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-secondary/50 transition-colors',
-                  selectedId === n.id && 'bg-secondary/70 border-l-2 border-primary'
-                )}
-              >
-                <FileText className="w-3 h-3 shrink-0 text-muted-foreground" />
-                <span className="truncate flex-1">{n.title}</span>
-                {n.favorite && <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />}
-                <Trash2
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(n.id);
-                  }}
-                  className="w-3 h-3 opacity-0 group-hover:opacity-100 hover:text-destructive transition"
-                />
-              </button>
-            ))}
+            {filtered.map((n) => {
+              const Icon = n.kind === 'canvas' ? PenLine : FileText;
+              return (
+                <button
+                  key={n.id}
+                  onClick={() => setSelectedId(n.id)}
+                  className={cn(
+                    'group w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-secondary/50 transition-colors',
+                    selectedId === n.id && 'bg-secondary/70 border-l-2 border-primary'
+                  )}
+                >
+                  <Icon className="w-3 h-3 shrink-0 text-muted-foreground" />
+                  <span className="truncate flex-1">{n.title}</span>
+                  {n.favorite && <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />}
+                  <Trash2
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(n.id);
+                    }}
+                    className="w-3 h-3 opacity-0 group-hover:opacity-100 hover:text-destructive transition"
+                  />
+                </button>
+              );
+            })}
           </div>
         </aside>
 
@@ -150,32 +191,15 @@ const NotesPage = () => {
                   value={selected.title}
                   onChange={(e) => handleTitle(e.target.value)}
                   className="border-0 bg-transparent text-base font-medium px-0 focus-visible:ring-0 h-8"
-                  placeholder="Untitled Note"
+                  placeholder={selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note'}
                 />
-                <div className="flex items-center rounded-md border border-border/50 overflow-hidden">
-                  <button
-                    onClick={() => setTab('editor')}
-                    className={cn(
-                      'px-2.5 py-1 text-xs flex items-center gap-1 transition',
-                      tab === 'editor' ? 'bg-primary/20 text-primary' : 'hover:bg-secondary/50'
-                    )}
-                  >
-                    <FileText className="w-3 h-3" /> Editor
-                  </button>
-                  <button
-                    onClick={() => setTab('canvas')}
-                    className={cn(
-                      'px-2.5 py-1 text-xs flex items-center gap-1 transition border-l border-border/50',
-                      tab === 'canvas' ? 'bg-primary/20 text-primary' : 'hover:bg-secondary/50'
-                    )}
-                  >
-                    <PenLine className="w-3 h-3" /> Canvas
-                  </button>
-                </div>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-0.5 rounded border border-border/50">
+                  {selected.kind}
+                </span>
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => updateNote(selected.id, { favorite: !selected.favorite })}
+                  onClick={() => updateNoteMeta(selected.id, { favorite: !selected.favorite })}
                   className="h-7 w-7 p-0"
                   title={selected.favorite ? 'Unfavorite' : 'Favorite'}
                 >
@@ -184,17 +208,21 @@ const NotesPage = () => {
               </div>
 
               <div className="flex-1 relative overflow-hidden">
-                {tab === 'editor' ? (
+                {payloadLoading || payload === null ? (
+                  <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
+                    Loading…
+                  </div>
+                ) : selected.kind === 'note' ? (
                   <RichTextEditor
                     key={selected.id}
-                    value={selected.content}
+                    value={payload}
                     onChange={handleContentChange}
                   />
                 ) : (
                   <NoteCanvas
                     key={selected.id}
-                    value={selected.canvas}
-                    onChange={(snap) => updateNote(selected.id, { canvas: snap })}
+                    value={payload}
+                    onChange={handleCanvasChange}
                   />
                 )}
               </div>
@@ -203,10 +231,15 @@ const NotesPage = () => {
             <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
               <div className="text-center space-y-3">
                 <FileText className="w-8 h-8 mx-auto opacity-40" />
-                <div>Select a note or create a new one</div>
-                <Button onClick={handleNew} size="sm" variant="outline">
-                  <Plus className="w-3.5 h-3.5 mr-1" /> New note
-                </Button>
+                <div>Select a note or canvas, or create one</div>
+                <div className="flex gap-2 justify-center">
+                  <Button onClick={() => handleNew('note')} size="sm" variant="outline">
+                    <Plus className="w-3.5 h-3.5 mr-1" /> Note
+                  </Button>
+                  <Button onClick={() => handleNew('canvas')} size="sm" variant="outline">
+                    <Plus className="w-3.5 h-3.5 mr-1" /> Canvas
+                  </Button>
+                </div>
               </div>
             </div>
           )}

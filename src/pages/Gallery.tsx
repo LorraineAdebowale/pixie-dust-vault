@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { FileCard, FileItem } from "@/components/FileCard";
 import { UploadZone } from "@/components/UploadZone";
@@ -21,6 +22,7 @@ import { toast } from "sonner";
 
 export const Gallery = () => {
   const { files, loading, refetch, toggleFavorite, deleteFile, renameFile, updateTags, getDownloadUrl, getShareUrl, getPreviewUrl } = useFiles();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid-large' | 'grid-small' | 'list'>('grid-large');
@@ -250,6 +252,10 @@ export const Gallery = () => {
                     onRename={(f, name) => renameFile(f.id, name)}
                     onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                     onPreview={(f) => {
+                      if (f.type === 'note' || f.type === 'canvas') {
+                        navigate('/notes', { state: { fileId: f.id } });
+                        return;
+                      }
                       const idx = filteredFiles.findIndex(x => x.id === f.id);
                       setSlideshowStart(idx >= 0 ? idx : 0);
                       setSlideshowOpen(true);
