@@ -20,7 +20,7 @@ import { useFiles } from "@/hooks/useFiles";
 import { toast } from "sonner";
 
 export const Gallery = () => {
-  const { files, loading, refetch, toggleFavorite, deleteFile, renameFile, getDownloadUrl, getShareUrl, getPreviewUrl } = useFiles();
+  const { files, loading, refetch, toggleFavorite, deleteFile, renameFile, updateTags, getDownloadUrl, getShareUrl, getPreviewUrl } = useFiles();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid-large' | 'grid-small' | 'list'>('grid-large');
@@ -242,11 +242,13 @@ export const Gallery = () => {
                     file={file}
                     className="animate-slide-in"
                     style={{ animationDelay: `${index * 0.1}s` }}
+                    allTags={allTags}
                     onToggleFavorite={(f) => toggleFavorite(f.id, f.favorite)}
                     onDownload={handleDownload}
                     onShare={handleShare}
                     onDelete={(f) => deleteFile(f.id)}
                     onRename={(f, name) => renameFile(f.id, name)}
+                    onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                     onPreview={(f) => {
                       const idx = filteredFiles.findIndex(x => x.id === f.id);
                       setSlideshowStart(idx >= 0 ? idx : 0);
