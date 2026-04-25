@@ -191,7 +191,7 @@ export const useFiles = () => {
     fetchFiles();
 
     const channel = supabase
-      .channel('files-changes')
+      .channel(`files-changes-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'files' },
