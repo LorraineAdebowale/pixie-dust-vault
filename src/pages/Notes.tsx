@@ -188,7 +188,7 @@ const NotesPage = () => {
                   <RichTextEditor
                     key={selected.id}
                     value={selected.content}
-                    onChange={(json) => updateNote(selected.id, { content: json })}
+                    onChange={handleContentChange}
                   />
                 ) : (
                   <NoteCanvas
