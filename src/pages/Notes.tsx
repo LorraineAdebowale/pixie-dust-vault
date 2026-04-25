@@ -40,24 +40,38 @@ const NotesPage = () => {
   const manualTitles = useRef<Set<string>>(new Set());
   const location = useLocation();
   const navigate = useNavigate();
+  // Pending fileId from route state — applied once notes finish loading
+  const pendingFileId = useRef<string | null>(null);
 
   const selected: Note | undefined = useMemo(
     () => notes.find((n) => n.id === selectedId),
     [notes, selectedId]
   );
 
-  // If routed in with state.fileId (e.g. clicked a note/canvas in Gallery), select it
+  // Capture routed-in fileId immediately so auto-select doesn't race ahead
   useEffect(() => {
     const id = (location.state as any)?.fileId;
-    if (id && notes.some((n) => n.id === id)) {
-      setSelectedId(id);
+    if (id) {
+      pendingFileId.current = id;
+      // Clear router state so back/forward doesn't re-trigger
       navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [location, notes, navigate]);
+  }, [location, navigate]);
 
-  // Auto-select the first note when none chosen
+  // Apply pending fileId once notes are loaded; otherwise auto-select first
   useEffect(() => {
-    if (!selectedId && notes.length) setSelectedId(notes[0].id);
+    if (!notes.length) return;
+    if (pendingFileId.current) {
+      const match = notes.find((n) => n.id === pendingFileId.current);
+      if (match) {
+        setSelectedId(match.id);
+        pendingFileId.current = null;
+        return;
+      }
+      // Note not found yet — wait for next notes update before falling back
+      return;
+    }
+    if (!selectedId) setSelectedId(notes[0].id);
   }, [notes, selectedId]);
 
   // Load payload when selection changes
