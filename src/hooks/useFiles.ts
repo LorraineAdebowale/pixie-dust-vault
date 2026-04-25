@@ -16,16 +16,29 @@ export const useFiles = () => {
 
       if (error) throw error;
 
-      const mappedFiles: FileItem[] = data.map(file => ({
-        id: file.id,
-        name: file.name,
-        type: file.type as FileItem['type'],
-        size: formatFileSize(file.size),
-        uploadDate: formatDate(file.created_at),
-        thumbnail: file.thumbnail_path,
-        tags: file.tags || [],
-        favorite: file.favorite
-      }));
+      const mappedFiles: FileItem[] = await Promise.all(
+        (data || []).map(async (file) => {
+          let thumbnail: string | undefined = undefined;
+          // Generate a signed URL for image previews from the private bucket
+          if (file.type === 'image' && file.storage_path) {
+            const { data: signed } = await supabase.storage
+              .from('files')
+              .createSignedUrl(file.storage_path, 3600);
+            thumbnail = signed?.signedUrl;
+          }
+
+          return {
+            id: file.id,
+            name: file.name,
+            type: file.type as FileItem['type'],
+            size: formatFileSize(file.size),
+            uploadDate: formatDate(file.created_at),
+            thumbnail,
+            tags: file.tags || [],
+            favorite: !!file.favorite,
+          };
+        })
+      );
 
       setFiles(mappedFiles);
     } catch (error: any) {
