@@ -135,7 +135,7 @@ export const useNotes = () => {
     setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
     localEchoSkip.current.set(id, Date.now());
     try {
-      const dbPatch: Record<string, any> = {};
+      const dbPatch: { name?: string; tags?: string[]; favorite?: boolean } = {};
       if (patch.title !== undefined) dbPatch.name = patch.title;
       if (patch.tags !== undefined) dbPatch.tags = patch.tags;
       if (patch.favorite !== undefined) dbPatch.favorite = patch.favorite;
