@@ -67,7 +67,59 @@ export const useFiles = () => {
     }
   };
 
-  const deleteFile = async (fileId: string, storagePath: string) => {
+  const renameFile = async (fileId: string, newName: string) => {
+    try {
+      const { error } = await supabase
+        .from('files')
+        .update({ name: newName })
+        .eq('id', fileId);
+      if (error) throw error;
+      setFiles(files.map(f => f.id === fileId ? { ...f, name: newName } : f));
+      toast.success('File renamed');
+    } catch (e) {
+      toast.error('Failed to rename file');
+    }
+  };
+
+  const getDownloadUrl = async (fileId: string): Promise<{ url: string; name: string } | null> => {
+    try {
+      const { data, error } = await supabase
+        .from('files')
+        .select('storage_path, name')
+        .eq('id', fileId)
+        .single();
+      if (error) throw error;
+      const { data: signed, error: sErr } = await supabase.storage
+        .from('files')
+        .createSignedUrl(data.storage_path, 3600, { download: data.name });
+      if (sErr) throw sErr;
+      return { url: signed.signedUrl, name: data.name };
+    } catch (e) {
+      toast.error('Failed to prepare download');
+      return null;
+    }
+  };
+
+  const getShareUrl = async (fileId: string): Promise<string | null> => {
+    try {
+      const { data, error } = await supabase
+        .from('files')
+        .select('storage_path')
+        .eq('id', fileId)
+        .single();
+      if (error) throw error;
+      const { data: signed, error: sErr } = await supabase.storage
+        .from('files')
+        .createSignedUrl(data.storage_path, 60 * 60 * 24 * 7);
+      if (sErr) throw sErr;
+      return signed.signedUrl;
+    } catch (e) {
+      toast.error('Failed to create share link');
+      return null;
+    }
+  };
+
+  const deleteFile = async (fileId: string, storagePath?: string) => {
     try {
       // Delete from storage
       const { error: storageError } = await supabase.storage
