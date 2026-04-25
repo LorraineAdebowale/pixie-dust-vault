@@ -96,26 +96,47 @@ export const MoodBoard = () => {
   };
 
   const saveBoard = async () => {
-    if (!user) return;
+    if (!user) {
+      toast.error("You must be signed in to save boards");
+      return;
+    }
+    if (boardItems.length === 0) {
+      toast.error("Add at least one item to the canvas before saving");
+      return;
+    }
+    // Require a real title for the first save so boards aren't all "Untitled Board"
+    let titleToSave = boardTitle.trim();
+    if (!titleToSave || titleToSave.toLowerCase() === "untitled board") {
+      const suggested = `Board ${new Date().toLocaleString()}`;
+      const entered = window.prompt(
+        "Give this board a name so you can find it later:",
+        suggested
+      );
+      if (entered === null) return; // user cancelled
+      titleToSave = entered.trim() || suggested;
+      setBoardTitle(titleToSave);
+    }
     setIsSaving(true);
     try {
       if (activeBoardId) {
         const { error } = await supabase
           .from("mood_boards")
-          .update({ title: boardTitle, items: boardItems as any })
+          .update({ title: titleToSave, items: boardItems as any })
           .eq("id", activeBoardId);
         if (error) throw error;
       } else {
         const { data, error } = await supabase
           .from("mood_boards")
-          .insert({ user_id: user.id, title: boardTitle, items: boardItems as any })
+          .insert({ user_id: user.id, title: titleToSave, items: boardItems as any })
           .select("id")
           .single();
         if (error) throw error;
         setActiveBoardId(data.id);
       }
       await fetchBoards();
-      toast.success("Board saved! ✨");
+      toast.success(`Saved "${titleToSave}"`, {
+        description: `${boardItems.length} item${boardItems.length === 1 ? "" : "s"} • Open it again from the "Open" menu`,
+      });
     } catch (e: any) {
       toast.error(e.message || "Failed to save");
     } finally {
