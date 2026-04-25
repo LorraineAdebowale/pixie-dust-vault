@@ -146,7 +146,11 @@ export const useNotes = () => {
     }
   };
 
-  /** Save the JSON payload for a note (Storage + bump updated_at + size). */
+  /**
+   * Save the JSON payload to Storage. Intentionally does NOT call setNotes —
+   * we don't want to re-render the editor while the user is typing/drawing.
+   * Also doesn't bump updated_at every save (would cause realtime echo storms).
+   */
   const saveNotePayload = async (note: Note, payload: any) => {
     localEchoSkip.current.set(note.id, Date.now());
     try {
@@ -158,14 +162,6 @@ export const useNotes = () => {
           upsert: true,
         });
       if (upErr) throw upErr;
-      // Touch the row so updated_at + size reflect the latest save
-      await supabase
-        .from('files')
-        .update({ size: blob.size, updated_at: new Date().toISOString() })
-        .eq('id', note.id);
-      setNotes((prev) =>
-        prev.map((n) => (n.id === note.id ? { ...n, payload } : n))
-      );
     } catch (e) {
       toast.error('Failed to save');
       console.error(e);
