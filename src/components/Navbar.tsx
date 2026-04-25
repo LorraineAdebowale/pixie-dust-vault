@@ -1,17 +1,19 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { 
-  Grid3X3, 
-  Clock, 
-  Cloud, 
-  List, 
+import {
+  Grid3X3,
+  Clock,
+  Cloud,
+  List,
   Layout,
   Search,
   LogOut,
-  Sparkles
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { GlobalSearch } from "@/components/GlobalSearch";
 
 const navItems = [
   { href: "/", icon: Grid3X3, label: "Gallery" },
@@ -24,56 +26,83 @@ const navItems = [
 export const Navbar = () => {
   const location = useLocation();
   const { signOut } = useAuth();
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Cmd/Ctrl+K to open search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
-    <nav className="glass-card border-b border-glass-border/50 px-6 py-4">
-      <div className="flex items-center justify-between max-w-7xl mx-auto">
-        <div className="flex items-center space-x-8">
-          <Link to="/" className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-electric flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-primary-foreground" />
+    <>
+      <nav className="glass-card border-b border-glass-border/50 px-6 py-4">
+        <div className="flex items-center justify-between max-w-7xl mx-auto">
+          <div className="flex items-center space-x-8">
+            <Link to="/" className="flex items-center space-x-2">
+              <div className="w-8 h-8 rounded-lg bg-gradient-electric flex items-center justify-center">
+                <Sparkles className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-electric bg-clip-text text-transparent">
+                File Studio
+              </span>
+            </Link>
+
+            <div className="flex items-center space-x-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = location.pathname === item.href;
+
+                return (
+                  <Link key={item.href} to={item.href}>
+                    <Button
+                      variant={isActive ? "default" : "ghost"}
+                      size="sm"
+                      className={cn(
+                        "transition-all duration-300",
+                        isActive ? "bg-primary electric-glow" : "hover:bg-secondary/50"
+                      )}
+                    >
+                      <Icon className="w-4 h-4 mr-2" />
+                      {item.label}
+                    </Button>
+                  </Link>
+                );
+              })}
             </div>
-            <span className="text-xl font-bold bg-gradient-electric bg-clip-text text-transparent">
-              File Studio
-            </span>
-          </Link>
-          
-          <div className="flex items-center space-x-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.href;
-              
-              return (
-                <Link key={item.href} to={item.href}>
-                  <Button
-                    variant={isActive ? "default" : "ghost"}
-                    size="sm"
-                    className={cn(
-                      "transition-all duration-300",
-                      isActive 
-                        ? "bg-primary electric-glow" 
-                        : "hover:bg-secondary/50"
-                    )}
-                  >
-                    <Icon className="w-4 h-4 mr-2" />
-                    {item.label}
-                  </Button>
-                </Link>
-              );
-            })}
+          </div>
+
+          <div className="flex items-center space-x-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSearchOpen(true)}
+              className="gap-2"
+              title="Search (⌘K)"
+            >
+              <Search className="w-4 h-4" />
+              <span className="hidden md:inline text-muted-foreground text-xs">
+                Search
+              </span>
+              <kbd className="hidden md:inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                ⌘K
+              </kbd>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={signOut}>
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
           </div>
         </div>
+      </nav>
 
-        <div className="flex items-center space-x-3">
-          <Button variant="ghost" size="sm">
-            <Search className="w-4 h-4" />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={signOut}>
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
-          </Button>
-        </div>
-      </div>
-    </nav>
+      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+    </>
   );
 };
