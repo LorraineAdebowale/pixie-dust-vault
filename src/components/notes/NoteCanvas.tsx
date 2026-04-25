@@ -1,13 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2 } from 'lucide-react';
+import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type CanvasTool = 'select' | 'note' | 'rect' | 'ellipse' | 'arrow';
+type CanvasTool = 'select' | 'note' | 'rect' | 'ellipse' | 'arrow' | 'text';
+
+type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w';
+type ArrowEndpoint = 'start' | 'end';
+
+const NOTE_COLORS = [
+  { name: 'yellow', bg: 'hsl(48 96% 76% / 0.95)', border: 'hsl(45 90% 55%)' },
+  { name: 'pink', bg: 'hsl(340 82% 82% / 0.95)', border: 'hsl(340 75% 60%)' },
+  { name: 'blue', bg: 'hsl(210 90% 80% / 0.95)', border: 'hsl(210 80% 55%)' },
+  { name: 'green', bg: 'hsl(140 60% 75% / 0.95)', border: 'hsl(140 55% 45%)' },
+  { name: 'purple', bg: 'hsl(270 70% 82% / 0.95)', border: 'hsl(270 60% 60%)' },
+  { name: 'default', bg: 'hsl(var(--card) / 0.95)', border: 'hsl(var(--border))' },
+];
 
 type CanvasItem =
-  | { id: string; type: 'note'; x: number; y: number; w: number; h: number; text: string }
-  | { id: string; type: 'rect' | 'ellipse'; x: number; y: number; w: number; h: number }
+  | { id: string; type: 'note'; x: number; y: number; w: number; h: number; text: string; color?: string }
+  | { id: string; type: 'text'; x: number; y: number; w: number; h: number; text: string; fontSize?: number }
+  | { id: string; type: 'rect' | 'ellipse'; x: number; y: number; w: number; h: number; color?: string }
   | { id: string; type: 'arrow'; x1: number; y1: number; x2: number; y2: number };
 
 interface CanvasSnapshot {
@@ -37,25 +50,22 @@ const normalizeBox = (x: number, y: number, w: number, h: number) => ({
 
 const tools: Array<{ id: CanvasTool; icon: React.ComponentType<{ className?: string }>; label: string }> = [
   { id: 'select', icon: MousePointer2, label: 'Select' },
-  { id: 'note', icon: StickyNote, label: 'Note' },
+  { id: 'note', icon: StickyNote, label: 'Sticky note' },
+  { id: 'text', icon: Type, label: 'Free text' },
   { id: 'rect', icon: Square, label: 'Rectangle' },
   { id: 'ellipse', icon: Circle, label: 'Ellipse' },
   { id: 'arrow', icon: ArrowRight, label: 'Arrow' },
 ];
 
-/**
- * Stable custom visual canvas.
- *
- * This intentionally avoids tldraw after repeated full-page blackouts. It uses
- * plain React + SVG/HTML so it cannot crash the app through a third-party
- * canvas lifecycle, while still saving as the existing canvas file type.
- */
+const MIN_SIZE = 40;
+
 export const NoteCanvas = ({ value, onChange }: Props) => {
   const initialItems = useMemo<CanvasItem[]>(() => (isCanvasSnapshot(value) ? value.items : []), []);
   const [items, setItems] = useState<CanvasItem[]>(initialItems);
   const [tool, setTool] = useState<CanvasTool>('select');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<CanvasItem | null>(null);
+  const [showColors, setShowColors] = useState(false);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
     id?: string;
@@ -63,6 +73,8 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     startY: number;
     item?: CanvasItem;
     draftType?: CanvasTool;
+    resize?: ResizeHandle;
+    arrowEnd?: ArrowEndpoint;
   } | null>(null);
   const saveTimer = useRef<number | null>(null);
   const mountedRef = useRef(false);
@@ -81,6 +93,8 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     };
   }, [items, onChange]);
 
+  const selectedItem = items.find((i) => i.id === selectedId) ?? null;
+
   const pointFromEvent = (event: React.PointerEvent) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     return {
@@ -98,9 +112,26 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       w: 180,
       h: 110,
       text: 'New idea',
+      color: 'yellow',
     };
     setItems((prev) => [...prev, note]);
     setSelectedId(note.id);
+    setTool('select');
+  };
+
+  const addText = (x: number, y: number) => {
+    const text: CanvasItem = {
+      id: createId(),
+      type: 'text',
+      x: Math.max(8, x - 60),
+      y: Math.max(8, y - 12),
+      w: 200,
+      h: 40,
+      text: 'Text',
+      fontSize: 18,
+    };
+    setItems((prev) => [...prev, text]);
+    setSelectedId(text.id);
     setTool('select');
   };
 
@@ -108,11 +139,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     if (event.target !== event.currentTarget) return;
     const point = pointFromEvent(event);
     setSelectedId(null);
+    setShowColors(false);
 
-    if (tool === 'note') {
-      addNote(point.x, point.y);
-      return;
-    }
+    if (tool === 'note') return addNote(point.x, point.y);
+    if (tool === 'text') return addText(point.x, point.y);
 
     if (tool === 'rect' || tool === 'ellipse') {
       const shape: CanvasItem = { id: createId(), type: tool, x: point.x, y: point.y, w: 1, h: 1 };
@@ -139,6 +169,40 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   };
 
+  const handleResizeStart = (event: React.PointerEvent, item: CanvasItem, handle: ResizeHandle) => {
+    event.stopPropagation();
+    const point = pointFromEvent(event);
+    setSelectedId(item.id);
+    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item, resize: handle };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  };
+
+  const handleArrowEndpointStart = (event: React.PointerEvent, item: CanvasItem, end: ArrowEndpoint) => {
+    event.stopPropagation();
+    const point = pointFromEvent(event);
+    setSelectedId(item.id);
+    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item, arrowEnd: end };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  };
+
+  const applyResize = (item: CanvasItem, handle: ResizeHandle, dx: number, dy: number): CanvasItem => {
+    if (item.type === 'arrow') return item;
+    let { x, y, w, h } = item;
+    if (handle.includes('e')) w = Math.max(MIN_SIZE, item.w + dx);
+    if (handle.includes('s')) h = Math.max(MIN_SIZE, item.h + dy);
+    if (handle.includes('w')) {
+      const newW = Math.max(MIN_SIZE, item.w - dx);
+      x = item.x + (item.w - newW);
+      w = newW;
+    }
+    if (handle.includes('n')) {
+      const newH = Math.max(MIN_SIZE, item.h - dy);
+      y = item.y + (item.h - newH);
+      h = newH;
+    }
+    return { ...item, x, y, w, h };
+  };
+
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
@@ -159,6 +223,18 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       setItems((prev) =>
         prev.map((item) => {
           if (item.id !== drag.id) return item;
+          // Resize
+          if (drag.resize && drag.item && drag.item.type !== 'arrow') {
+            return applyResize(drag.item, drag.resize, dx, dy);
+          }
+          // Arrow endpoint drag
+          if (drag.arrowEnd && item.type === 'arrow' && drag.item?.type === 'arrow') {
+            if (drag.arrowEnd === 'start') {
+              return { ...item, x1: drag.item.x1 + dx, y1: drag.item.y1 + dy };
+            }
+            return { ...item, x2: drag.item.x2 + dx, y2: drag.item.y2 + dy };
+          }
+          // Move
           if (item.type === 'arrow' && drag.item?.type === 'arrow') {
             return {
               ...item,
@@ -194,12 +270,20 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
     } catch {
-      // Pointer may have been captured by an item rather than the canvas.
+      // noop
     }
   };
 
-  const updateNoteText = (id: string, text: string) => {
-    setItems((prev) => prev.map((item) => (item.id === id && item.type === 'note' ? { ...item, text } : item)));
+  const updateText = (id: string, text: string) => {
+    setItems((prev) => prev.map((item) => (item.id === id && (item.type === 'note' || item.type === 'text') ? { ...item, text } : item)));
+  };
+
+  const updateColor = (id: string, color: string) => {
+    setItems((prev) => prev.map((item) => (item.id === id && (item.type === 'note' || item.type === 'rect' || item.type === 'ellipse') ? { ...item, color } : item)));
+  };
+
+  const updateFontSize = (id: string, fontSize: number) => {
+    setItems((prev) => prev.map((item) => (item.id === id && item.type === 'text' ? { ...item, fontSize } : item)));
   };
 
   const deleteSelected = () => {
@@ -208,30 +292,67 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     setSelectedId(null);
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!selectedId) return;
+      const target = e.target as HTMLElement;
+      if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.isContentEditable)) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        deleteSelected();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedId]);
+
+  const renderResizeHandles = (item: Extract<CanvasItem, { w: number }>) => {
+    const handles: Array<{ h: ResizeHandle; style: React.CSSProperties; cursor: string }> = [
+      { h: 'nw', style: { left: -4, top: -4 }, cursor: 'nwse-resize' },
+      { h: 'ne', style: { right: -4, top: -4 }, cursor: 'nesw-resize' },
+      { h: 'sw', style: { left: -4, bottom: -4 }, cursor: 'nesw-resize' },
+      { h: 'se', style: { right: -4, bottom: -4 }, cursor: 'nwse-resize' },
+      { h: 'n', style: { left: '50%', top: -4, transform: 'translateX(-50%)' }, cursor: 'ns-resize' },
+      { h: 's', style: { left: '50%', bottom: -4, transform: 'translateX(-50%)' }, cursor: 'ns-resize' },
+      { h: 'e', style: { right: -4, top: '50%', transform: 'translateY(-50%)' }, cursor: 'ew-resize' },
+      { h: 'w', style: { left: -4, top: '50%', transform: 'translateY(-50%)' }, cursor: 'ew-resize' },
+    ];
+    return handles.map(({ h, style, cursor }) => (
+      <div
+        key={h}
+        onPointerDown={(e) => handleResizeStart(e, item, h)}
+        className="absolute z-30 h-2.5 w-2.5 rounded-sm border border-background bg-accent shadow"
+        style={{ ...style, cursor }}
+      />
+    ));
+  };
+
   const renderShape = (item: CanvasItem, isDraft = false) => {
     const selected = selectedId === item.id && !isDraft;
-    const className = cn(
-      'cursor-move stroke-primary fill-primary/10 transition-colors',
-      selected && 'stroke-accent fill-accent/15'
-    );
 
-    if (item.type === 'rect') {
-      return (
-        <rect
-          key={item.id}
-          x={item.x}
-          y={item.y}
-          width={item.w}
-          height={item.h}
-          rx={6}
-          className={className}
-          strokeWidth={selected ? 2.5 : 1.8}
-          onPointerDown={(event) => handleItemPointerDown(event, item)}
-        />
-      );
-    }
+    if (item.type === 'rect' || item.type === 'ellipse') {
+      const colorMeta = NOTE_COLORS.find((c) => c.name === item.color);
+      const fill = colorMeta ? colorMeta.bg : 'hsl(var(--primary) / 0.1)';
+      const stroke = colorMeta ? colorMeta.border : 'hsl(var(--primary))';
+      const strokeColor = selected ? 'hsl(var(--accent))' : stroke;
 
-    if (item.type === 'ellipse') {
+      if (item.type === 'rect') {
+        return (
+          <rect
+            key={item.id}
+            x={item.x}
+            y={item.y}
+            width={item.w}
+            height={item.h}
+            rx={6}
+            fill={fill}
+            stroke={strokeColor}
+            strokeWidth={selected ? 2.5 : 1.8}
+            className="cursor-move transition-colors"
+            onPointerDown={(event) => handleItemPointerDown(event, item)}
+          />
+        );
+      }
       return (
         <ellipse
           key={item.id}
@@ -239,8 +360,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           cy={item.y + item.h / 2}
           rx={item.w / 2}
           ry={item.h / 2}
-          className={className}
+          fill={fill}
+          stroke={strokeColor}
           strokeWidth={selected ? 2.5 : 1.8}
+          className="cursor-move transition-colors"
           onPointerDown={(event) => handleItemPointerDown(event, item)}
         />
       );
@@ -248,22 +371,48 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
     if (item.type === 'arrow') {
       return (
-        <line
-          key={item.id}
-          x1={item.x1}
-          y1={item.y1}
-          x2={item.x2}
-          y2={item.y2}
-          className={cn('cursor-move stroke-primary', selected && 'stroke-accent')}
-          strokeWidth={selected ? 3 : 2}
-          markerEnd="url(#canvas-arrowhead)"
-          onPointerDown={(event) => handleItemPointerDown(event, item)}
-        />
+        <g key={item.id}>
+          <line
+            x1={item.x1}
+            y1={item.y1}
+            x2={item.x2}
+            y2={item.y2}
+            className={cn('cursor-move stroke-primary', selected && 'stroke-accent')}
+            strokeWidth={selected ? 3 : 2}
+            markerEnd="url(#canvas-arrowhead)"
+            onPointerDown={(event) => handleItemPointerDown(event, item)}
+          />
+          {selected && !isDraft && (
+            <>
+              <circle
+                cx={item.x1}
+                cy={item.y1}
+                r={6}
+                className="fill-accent stroke-background"
+                strokeWidth={1.5}
+                style={{ cursor: 'grab' }}
+                onPointerDown={(e) => handleArrowEndpointStart(e, item, 'start')}
+              />
+              <circle
+                cx={item.x2}
+                cy={item.y2}
+                r={6}
+                className="fill-accent stroke-background"
+                strokeWidth={1.5}
+                style={{ cursor: 'grab' }}
+                onPointerDown={(e) => handleArrowEndpointStart(e, item, 'end')}
+              />
+            </>
+          )}
+        </g>
       );
     }
 
     return null;
   };
+
+  const canShowColors =
+    selectedItem && (selectedItem.type === 'note' || selectedItem.type === 'rect' || selectedItem.type === 'ellipse');
 
   return (
     <div className="absolute inset-0 h-full min-h-[480px] w-full overflow-hidden bg-background">
@@ -281,6 +430,18 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             <Icon className="h-4 w-4" />
           </Button>
         ))}
+        <div className="mx-1 h-5 w-px bg-border" />
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 w-8 p-0"
+          title="Color"
+          onClick={() => setShowColors((s) => !s)}
+          disabled={!canShowColors}
+        >
+          <Palette className="h-4 w-4" />
+        </Button>
         <Button
           type="button"
           size="sm"
@@ -293,6 +454,36 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
+
+      {showColors && canShowColors && (
+        <div className="absolute left-3 top-14 z-20 flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur">
+          {NOTE_COLORS.map((c) => (
+            <button
+              key={c.name}
+              type="button"
+              title={c.name}
+              onClick={() => selectedId && updateColor(selectedId, c.name)}
+              className="h-6 w-6 rounded-full border-2 border-border transition-transform hover:scale-110"
+              style={{ background: c.bg }}
+            />
+          ))}
+        </div>
+      )}
+
+      {selectedItem?.type === 'text' && (
+        <div className="absolute left-3 top-14 z-20 flex items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
+          <span className="text-xs text-muted-foreground">Size</span>
+          <input
+            type="range"
+            min={12}
+            max={64}
+            value={selectedItem.fontSize ?? 18}
+            onChange={(e) => updateFontSize(selectedItem.id, Number(e.target.value))}
+            className="h-1 w-32 cursor-pointer accent-primary"
+          />
+          <span className="w-8 text-right text-xs tabular-nums text-foreground">{selectedItem.fontSize ?? 18}</span>
+        </div>
+      )}
 
       <div
         ref={canvasRef}
@@ -314,33 +505,89 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             </marker>
           </defs>
           <g className="pointer-events-auto">
-            {items.filter((item) => item.type !== 'note').map((item) => renderShape(item))}
-            {draft && draft.type !== 'note' && renderShape(draft, true)}
+            {items.filter((item) => item.type === 'rect' || item.type === 'ellipse' || item.type === 'arrow').map((item) => renderShape(item))}
+            {draft && (draft.type === 'rect' || draft.type === 'ellipse' || draft.type === 'arrow') && renderShape(draft, true)}
           </g>
         </svg>
 
+        {/* Resize handles for selected shape (rect/ellipse) */}
+        {selectedItem && (selectedItem.type === 'rect' || selectedItem.type === 'ellipse') && (
+          <div
+            className="pointer-events-none absolute z-20"
+            style={{ left: selectedItem.x, top: selectedItem.y, width: selectedItem.w, height: selectedItem.h }}
+          >
+            <div className="pointer-events-auto absolute inset-0">{renderResizeHandles(selectedItem)}</div>
+          </div>
+        )}
+
+        {/* Notes */}
         {items.map((item) => {
           if (item.type !== 'note') return null;
           const selected = selectedId === item.id;
+          const colorMeta = NOTE_COLORS.find((c) => c.name === item.color) ?? NOTE_COLORS[0];
           return (
             <div
               key={item.id}
               className={cn(
-                'absolute z-10 rounded-md border bg-card/95 shadow-lg transition-colors',
-                selected ? 'border-accent ring-2 ring-accent/30' : 'border-border/70'
+                'absolute z-10 rounded-md border shadow-lg transition-shadow',
+                selected ? 'ring-2 ring-accent/50' : ''
               )}
-              style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
+              style={{
+                left: item.x,
+                top: item.y,
+                width: item.w,
+                height: item.h,
+                background: colorMeta.bg,
+                borderColor: selected ? 'hsl(var(--accent))' : colorMeta.border,
+              }}
             >
               <div
-                className="absolute inset-x-0 top-0 h-6 cursor-move rounded-t-md border-b border-border/50 bg-muted/40"
+                className="absolute inset-x-0 top-0 h-6 cursor-move rounded-t-md border-b border-black/10 bg-black/5"
                 onPointerDown={(event) => handleItemPointerDown(event, item)}
               />
               <textarea
                 value={item.text}
-                onChange={(event) => updateNoteText(item.id, event.target.value)}
+                onChange={(event) => updateText(item.id, event.target.value)}
+                onPointerDown={(e) => e.stopPropagation()}
+                onFocus={() => setSelectedId(item.id)}
                 className="h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-8 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground"
                 placeholder="Idea…"
               />
+              {selected && renderResizeHandles(item)}
+            </div>
+          );
+        })}
+
+        {/* Free text */}
+        {items.map((item) => {
+          if (item.type !== 'text') return null;
+          const selected = selectedId === item.id;
+          return (
+            <div
+              key={item.id}
+              className={cn('absolute z-10 rounded-sm', selected && 'ring-2 ring-accent/50')}
+              style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
+            >
+              <div
+                className="absolute -left-2 -top-2 z-20 h-4 w-4 cursor-move rounded-sm bg-accent/80 opacity-0 transition-opacity"
+                style={{ opacity: selected ? 1 : 0 }}
+                onPointerDown={(event) => handleItemPointerDown(event, item)}
+              />
+              <textarea
+                value={item.text}
+                onChange={(event) => updateText(item.id, event.target.value)}
+                onPointerDown={(e) => {
+                  if (tool === 'select') {
+                    e.stopPropagation();
+                    setSelectedId(item.id);
+                  }
+                }}
+                onFocus={() => setSelectedId(item.id)}
+                style={{ fontSize: item.fontSize ?? 18, lineHeight: 1.25 }}
+                className="h-full w-full resize-none border-0 bg-transparent p-1 font-medium text-foreground outline-none placeholder:text-muted-foreground"
+                placeholder="Type…"
+              />
+              {selected && renderResizeHandles(item)}
             </div>
           );
         })}
