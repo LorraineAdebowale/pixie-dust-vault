@@ -187,6 +187,9 @@ export const FileCard = ({
                 <DropdownMenuItem onClick={(e) => { stop(e); setNewName(file.name); setRenameOpen(true); }}>
                   <Pencil className="w-4 h-4 mr-2" /> Rename
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { stop(e); setTagsOpen(true); }}>
+                  <TagIcon className="w-4 h-4 mr-2" /> Manage tags
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={(e) => { stop(e); onDownload?.(file); }}>
                   <Download className="w-4 h-4 mr-2" /> Download
                 </DropdownMenuItem>
@@ -239,20 +242,36 @@ export const FileCard = ({
           </div>
 
           {/* Tags */}
-          <div className="flex flex-wrap gap-1">
-            {file.tags.slice(0, 3).map((tag) => (
+          <div
+            className="flex flex-wrap gap-1 cursor-pointer rounded-md -m-1 p-1 hover:bg-muted/40 transition-colors"
+            onClick={(e) => { stop(e); setTagsOpen(true); }}
+            title="Click to manage tags"
+          >
+            {file.tags.length === 0 ? (
               <Badge
-                key={tag}
                 variant="outline"
-                className="text-xs bg-primary/10 border-primary/20 text-primary"
+                className="text-xs border-dashed text-muted-foreground hover:text-foreground"
               >
-                {tag}
+                <TagIcon className="w-3 h-3 mr-1" />
+                Add tags
               </Badge>
-            ))}
-            {file.tags.length > 3 && (
-              <Badge variant="outline" className="text-xs">
-                +{file.tags.length - 3}
-              </Badge>
+            ) : (
+              <>
+                {file.tags.slice(0, 3).map((tag) => (
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="text-xs bg-primary/10 border-primary/20 text-primary"
+                  >
+                    {tag}
+                  </Badge>
+                ))}
+                {file.tags.length > 3 && (
+                  <Badge variant="outline" className="text-xs">
+                    +{file.tags.length - 3}
+                  </Badge>
+                )}
+              </>
             )}
           </div>
         </div>
