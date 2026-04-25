@@ -38,10 +38,10 @@ export const Timeline = () => {
   const {
     files,
     loading,
-    refetch,
     toggleFavorite,
     deleteFile,
     renameFile,
+    updateTags,
     getDownloadUrl,
     getPreviewUrl,
   } = useFiles();
