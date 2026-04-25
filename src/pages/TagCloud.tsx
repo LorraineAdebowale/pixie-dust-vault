@@ -17,6 +17,7 @@ export const TagCloud = () => {
     toggleFavorite,
     deleteFile,
     renameFile,
+    updateTags,
     getDownloadUrl,
     getPreviewUrl,
   } = useFiles();
