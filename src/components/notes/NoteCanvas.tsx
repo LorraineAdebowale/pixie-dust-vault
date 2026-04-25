@@ -7,17 +7,27 @@ interface Props {
   onChange: (snapshot: any) => void;
 }
 
+/**
+ * NoteCanvas — wraps tldraw and persists snapshots via debounced autosave.
+ * IMPORTANT: We intentionally ignore further `value` prop changes after mount.
+ * The parent should remount this component (via `key`) when switching notes.
+ * This prevents the canvas from re-loading mid-drawing (which caused the glitch).
+ */
 export const NoteCanvas = ({ value, onChange }: Props) => {
   const editorRef = useRef<Editor | null>(null);
   const lastSavedRef = useRef<string>('');
   const saveTimer = useRef<number | null>(null);
+  const initialValueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const handleMount = (editor: Editor) => {
     editorRef.current = editor;
-    if (value && value.document) {
+    const initial = initialValueRef.current;
+    if (initial && initial.document) {
       try {
-        loadSnapshot(editor.store, value);
-        lastSavedRef.current = JSON.stringify(value);
+        loadSnapshot(editor.store, initial);
+        lastSavedRef.current = JSON.stringify(initial);
       } catch (e) {
         console.warn('Failed to load canvas snapshot', e);
       }
@@ -32,9 +42,9 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           const str = JSON.stringify(snap);
           if (str !== lastSavedRef.current) {
             lastSavedRef.current = str;
-            onChange(snap);
+            onChangeRef.current(snap);
           }
-        }, 600);
+        }, 800);
       },
       { source: 'user', scope: 'all' }
     );
