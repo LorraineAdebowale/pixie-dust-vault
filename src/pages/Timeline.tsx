@@ -277,10 +277,12 @@ export const Timeline = () => {
                           file={file}
                           className="animate-slide-in"
                           style={{ animationDelay: `${index * 0.1}s` }}
+                          allTags={allTags}
                           onToggleFavorite={(f) => toggleFavorite(f.id, f.favorite)}
                           onDownload={handleDownload}
                           onDelete={(f) => deleteFile(f.id)}
                           onRename={(f, newName) => renameFile(f.id, newName)}
+                          onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                           onPreview={handlePreview}
                         />
                       </div>
