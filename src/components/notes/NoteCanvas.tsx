@@ -326,11 +326,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             <div
               key={item.id}
               className={cn(
-                'absolute z-10 cursor-move rounded-md border bg-card/95 shadow-lg transition-colors',
+                'absolute z-10 rounded-md border bg-card/95 shadow-lg transition-colors',
                 selected ? 'border-accent ring-2 ring-accent/30' : 'border-border/70'
               )}
               style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
-              onPointerDown={(event) => handleItemPointerDown(event, item)}
             >
               <div
                 className="absolute inset-x-0 top-0 h-6 cursor-move rounded-t-md border-b border-border/50 bg-muted/40"
