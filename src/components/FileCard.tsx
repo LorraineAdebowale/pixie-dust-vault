@@ -15,6 +15,8 @@ import {
   Pencil,
   Play,
   Tag as TagIcon,
+  Bookmark,
+  ExternalLink,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -47,12 +49,14 @@ import { cn } from "@/lib/utils";
 export interface FileItem {
   id: string;
   name: string;
-  type: 'image' | 'document' | 'video' | 'audio';
+  type: 'image' | 'document' | 'video' | 'audio' | 'bookmark';
   size: string;
   uploadDate: string;
   thumbnail?: string;
   tags: string[];
   favorite: boolean;
+  /** Only set for bookmarks — the external URL to navigate to. */
+  url?: string;
 }
 
 interface FileCardProps {
@@ -76,6 +80,7 @@ const getFileIcon = (type: FileItem['type']) => {
     case 'document': return FileText;
     case 'video': return Video;
     case 'audio': return Music;
+    case 'bookmark': return Bookmark;
     default: return FileText;
   }
 };
@@ -86,6 +91,7 @@ const getTypeColor = (type: FileItem['type']) => {
     case 'document': return 'text-blue-400';
     case 'video': return 'text-purple-400';
     case 'audio': return 'text-orange-400';
+    case 'bookmark': return 'text-pink-400';
     default: return 'text-gray-400';
   }
 };
