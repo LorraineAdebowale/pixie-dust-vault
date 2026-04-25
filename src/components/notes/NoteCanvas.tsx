@@ -1,6 +1,6 @@
 import { Tldraw, Editor, getSnapshot, loadSnapshot } from 'tldraw';
 import 'tldraw/tldraw.css';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 interface Props {
   value: any;
@@ -9,9 +9,8 @@ interface Props {
 
 /**
  * NoteCanvas — wraps tldraw and persists snapshots via debounced autosave.
- * IMPORTANT: We intentionally ignore further `value` prop changes after mount.
- * The parent should remount this component (via `key`) when switching notes.
- * This prevents the canvas from re-loading mid-drawing (which caused the glitch).
+ * The initial snapshot is loaded exactly once per mounted canvas. Parent updates
+ * must never reload the tldraw store while the user is drawing.
  */
 export const NoteCanvas = ({ value, onChange }: Props) => {
   const editorRef = useRef<Editor | null>(null);
@@ -19,17 +18,22 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   const saveTimer = useRef<number | null>(null);
   const initialValueRef = useRef(value);
   const onChangeRef = useRef(onChange);
+  const loadedRef = useRef(false);
   onChangeRef.current = onChange;
 
-  const handleMount = (editor: Editor) => {
+  const handleMount = useCallback((editor: Editor) => {
     editorRef.current = editor;
-    const initial = initialValueRef.current;
-    if (initial && initial.document) {
-      try {
-        loadSnapshot(editor.store, initial);
-        lastSavedRef.current = JSON.stringify(initial);
-      } catch (e) {
-        console.warn('Failed to load canvas snapshot', e);
+
+    if (!loadedRef.current) {
+      loadedRef.current = true;
+      const initial = initialValueRef.current;
+      if (initial && initial.document) {
+        try {
+          loadSnapshot(editor.store, initial);
+          lastSavedRef.current = JSON.stringify(initial);
+        } catch (e) {
+          console.warn('Failed to load canvas snapshot', e);
+        }
       }
     }
 
@@ -44,13 +48,13 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             lastSavedRef.current = str;
             onChangeRef.current(snap);
           }
-        }, 800);
+        }, 1500);
       },
       { source: 'user', scope: 'all' }
     );
 
     return () => unsub();
-  };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -59,7 +63,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   }, []);
 
   return (
-    <div className="absolute inset-0">
+    <div className="absolute inset-0 h-full min-h-0 w-full overflow-hidden">
       <Tldraw onMount={handleMount} />
     </div>
   );
