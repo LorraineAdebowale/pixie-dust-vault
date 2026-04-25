@@ -100,6 +100,25 @@ export const useFiles = () => {
     }
   };
 
+  const getPreviewUrl = async (fileId: string): Promise<string | null> => {
+    try {
+      const { data, error } = await supabase
+        .from('files')
+        .select('storage_path')
+        .eq('id', fileId)
+        .single();
+      if (error) throw error;
+      const { data: signed, error: sErr } = await supabase.storage
+        .from('files')
+        .createSignedUrl(data.storage_path, 3600);
+      if (sErr) throw sErr;
+      return signed.signedUrl;
+    } catch (e) {
+      console.error('Failed to get preview url', e);
+      return null;
+    }
+  };
+
   const getShareUrl = async (fileId: string): Promise<string | null> => {
     try {
       const { data, error } = await supabase
