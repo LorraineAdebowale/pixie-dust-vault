@@ -2,16 +2,44 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  Download, 
-  Share, 
-  Heart, 
+import {
+  Download,
+  Share,
+  Heart,
   MoreVertical,
   FileText,
   Image,
   Video,
-  Music
+  Music,
+  Trash2,
+  Pencil,
+  Play,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export interface FileItem {
@@ -29,6 +57,12 @@ interface FileCardProps {
   file: FileItem;
   className?: string;
   style?: React.CSSProperties;
+  onToggleFavorite?: (file: FileItem) => void;
+  onDownload?: (file: FileItem) => void;
+  onShare?: (file: FileItem) => void;
+  onDelete?: (file: FileItem) => void;
+  onRename?: (file: FileItem, newName: string) => void;
+  onPreview?: (file: FileItem) => void;
 }
 
 const getFileIcon = (type: FileItem['type']) => {
@@ -51,109 +85,218 @@ const getTypeColor = (type: FileItem['type']) => {
   }
 };
 
-export const FileCard = ({ file, className, style }: FileCardProps) => {
+export const FileCard = ({
+  file,
+  className,
+  style,
+  onToggleFavorite,
+  onDownload,
+  onShare,
+  onDelete,
+  onRename,
+  onPreview,
+}: FileCardProps) => {
   const [isHovered, setIsHovered] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(file.favorite);
-  
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [newName, setNewName] = useState(file.name);
+
   const Icon = getFileIcon(file.type);
 
+  const stop = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
   return (
-    <Card
-      className={cn(
-        "glass-card overflow-hidden transition-all duration-300 animate-scale-in",
-        "hover:scale-105 cursor-pointer group",
-        className
-      )}
-      style={style}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Thumbnail/Preview Area */}
-      <div className="relative aspect-square bg-muted/20 overflow-hidden">
-        {file.thumbnail ? (
-          <img
-            src={file.thumbnail}
-            alt={file.name}
-            loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted/30 to-muted/10">
-            <Icon className={cn("w-16 h-16", getTypeColor(file.type))} />
-          </div>
+    <>
+      <Card
+        className={cn(
+          "glass-card overflow-hidden transition-all duration-300 animate-scale-in",
+          "hover:scale-105 cursor-pointer group",
+          className
         )}
-        
-        {/* Overlay Actions */}
-        <div className={cn(
-          "absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity duration-300",
-          "flex items-center justify-center space-x-2",
-          isHovered ? "opacity-100" : "opacity-0"
-        )}>
-          <Button size="sm" variant="secondary" className="bg-white/10 backdrop-blur-sm">
-            <Download className="w-4 h-4" />
-          </Button>
-          <Button size="sm" variant="secondary" className="bg-white/10 backdrop-blur-sm">
-            <Share className="w-4 h-4" />
-          </Button>
-          <Button size="sm" variant="secondary" className="bg-white/10 backdrop-blur-sm">
-            <MoreVertical className="w-4 h-4" />
-          </Button>
-        </div>
-
-        {/* Favorite Button */}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="absolute top-2 right-2 w-8 h-8 p-0 bg-black/20 backdrop-blur-sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsFavorite(!isFavorite);
-          }}
-        >
-          <Heart className={cn(
-            "w-4 h-4 transition-colors",
-            isFavorite ? "fill-red-500 text-red-500" : "text-white"
-          )} />
-        </Button>
-
-        {/* Type Badge */}
-        <Badge 
-          variant="secondary" 
-          className="absolute top-2 left-2 bg-black/20 backdrop-blur-sm text-white border-white/20"
-        >
-          {file.type}
-        </Badge>
-      </div>
-
-      {/* File Info */}
-      <div className="p-4 space-y-3">
-        <div>
-          <h3 className="font-medium text-sm truncate" title={file.name}>
-            {file.name}
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            {file.size} • {file.uploadDate}
-          </p>
-        </div>
-
-        {/* Tags */}
-        <div className="flex flex-wrap gap-1">
-          {file.tags.slice(0, 3).map((tag) => (
-            <Badge 
-              key={tag} 
-              variant="outline" 
-              className="text-xs bg-primary/10 border-primary/20 text-primary"
-            >
-              {tag}
-            </Badge>
-          ))}
-          {file.tags.length > 3 && (
-            <Badge variant="outline" className="text-xs">
-              +{file.tags.length - 3}
-            </Badge>
+        style={style}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onClick={() => onPreview?.(file)}
+      >
+        {/* Thumbnail/Preview Area */}
+        <div className="relative aspect-square bg-muted/20 overflow-hidden">
+          {file.thumbnail ? (
+            <img
+              src={file.thumbnail}
+              alt={file.name}
+              loading="lazy"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted/30 to-muted/10">
+              <Icon className={cn("w-16 h-16", getTypeColor(file.type))} />
+            </div>
           )}
+
+          {/* Overlay Actions */}
+          <div className={cn(
+            "absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity duration-300",
+            "flex items-center justify-center space-x-2",
+            isHovered ? "opacity-100" : "opacity-0"
+          )}>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="bg-white/10 backdrop-blur-sm"
+              onClick={(e) => { stop(e); onDownload?.(file); }}
+              title="Download"
+            >
+              <Download className="w-4 h-4" />
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="bg-white/10 backdrop-blur-sm"
+              onClick={(e) => { stop(e); onShare?.(file); }}
+              title="Share"
+            >
+              <Share className="w-4 h-4" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="bg-white/10 backdrop-blur-sm"
+                  onClick={stop}
+                  title="More"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" onClick={stop}>
+                <DropdownMenuItem onClick={(e) => { stop(e); onPreview?.(file); }}>
+                  <Play className="w-4 h-4 mr-2" /> Preview
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { stop(e); setNewName(file.name); setRenameOpen(true); }}>
+                  <Pencil className="w-4 h-4 mr-2" /> Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { stop(e); onDownload?.(file); }}>
+                  <Download className="w-4 h-4 mr-2" /> Download
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { stop(e); onShare?.(file); }}>
+                  <Share className="w-4 h-4 mr-2" /> Share
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={(e) => { stop(e); setConfirmDelete(true); }}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          {/* Favorite Button */}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="absolute top-2 right-2 w-8 h-8 p-0 bg-black/20 backdrop-blur-sm hover:bg-black/40"
+            onClick={(e) => { stop(e); onToggleFavorite?.(file); }}
+            title={file.favorite ? "Remove from favorites" : "Add to favorites"}
+          >
+            <Heart className={cn(
+              "w-4 h-4 transition-colors",
+              file.favorite ? "fill-red-500 text-red-500" : "text-white"
+            )} />
+          </Button>
+
+          {/* Type Badge */}
+          <Badge
+            variant="secondary"
+            className="absolute top-2 left-2 bg-black/20 backdrop-blur-sm text-white border-white/20"
+          >
+            {file.type}
+          </Badge>
         </div>
-      </div>
-    </Card>
+
+        {/* File Info */}
+        <div className="p-4 space-y-3">
+          <div>
+            <h3 className="font-medium text-sm truncate" title={file.name}>
+              {file.name}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {file.size} • {file.uploadDate}
+            </p>
+          </div>
+
+          {/* Tags */}
+          <div className="flex flex-wrap gap-1">
+            {file.tags.slice(0, 3).map((tag) => (
+              <Badge
+                key={tag}
+                variant="outline"
+                className="text-xs bg-primary/10 border-primary/20 text-primary"
+              >
+                {tag}
+              </Badge>
+            ))}
+            {file.tags.length > 3 && (
+              <Badge variant="outline" className="text-xs">
+                +{file.tags.length - 3}
+              </Badge>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      {/* Delete confirmation */}
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this file?</AlertDialogTitle>
+            <AlertDialogDescription>
+              "{file.name}" will be permanently removed. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { onDelete?.(file); setConfirmDelete(false); }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Rename dialog */}
+      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename file</DialogTitle>
+          </DialogHeader>
+          <Input
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="New file name"
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameOpen(false)}>Cancel</Button>
+            <Button
+              onClick={() => {
+                const trimmed = newName.trim();
+                if (trimmed && trimmed !== file.name) onRename?.(file, trimmed);
+                setRenameOpen(false);
+              }}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
