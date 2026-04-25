@@ -265,6 +265,7 @@ export const Gallery = () => {
         startIndex={slideshowStart}
         open={slideshowOpen}
         onClose={() => setSlideshowOpen(false)}
+        getPreviewUrl={getPreviewUrl}
       />
     </div>
   );
