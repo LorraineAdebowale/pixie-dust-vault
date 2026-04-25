@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { FileItem } from "./FileCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +20,7 @@ interface SlideshowProps {
   open: boolean;
   onClose: () => void;
   intervalMs?: number;
+  getPreviewUrl?: (fileId: string) => Promise<string | null>;
 }
 
 const fallbackIcon = (type: FileItem["type"]) => {
@@ -31,15 +32,23 @@ const fallbackIcon = (type: FileItem["type"]) => {
   }
 };
 
+const isPdf = (file: FileItem) =>
+  file.type === "document" && /\.pdf$/i.test(file.name);
+
 export const Slideshow = ({
   files,
   startIndex = 0,
   open,
   onClose,
   intervalMs = 4000,
+  getPreviewUrl,
 }: SlideshowProps) => {
   const [index, setIndex] = useState(startIndex);
   const [playing, setPlaying] = useState(true);
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     if (open) setIndex(startIndex);
@@ -65,16 +74,133 @@ export const Slideshow = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, next, prev, onClose]);
 
+  const current = files[index];
+  const needsSignedUrl =
+    !!current &&
+    (current.type === "video" ||
+      current.type === "audio" ||
+      isPdf(current));
+
+  // Fetch signed URL for current media file (video/audio/pdf)
+  useEffect(() => {
+    if (!open || !current) return;
+    let cancelled = false;
+
+    if (current.type === "image" && current.thumbnail) {
+      setMediaUrl(current.thumbnail);
+      setMediaLoading(false);
+      return;
+    }
+
+    if (!needsSignedUrl || !getPreviewUrl) {
+      setMediaUrl(null);
+      setMediaLoading(false);
+      return;
+    }
+
+    setMediaLoading(true);
+    setMediaUrl(null);
+    getPreviewUrl(current.id).then((url) => {
+      if (!cancelled) {
+        setMediaUrl(url);
+        setMediaLoading(false);
+      }
+    });
+
+    return () => { cancelled = true; };
+  }, [open, current, needsSignedUrl, getPreviewUrl]);
+
+  // Auto-advance: pause for video/audio so playback isn't interrupted
   useEffect(() => {
     if (!open || !playing || files.length < 2) return;
+    if (current && (current.type === "video" || current.type === "audio")) return;
     const id = setInterval(next, intervalMs);
     return () => clearInterval(id);
-  }, [open, playing, next, intervalMs, files.length]);
+  }, [open, playing, next, intervalMs, files.length, current]);
 
-  if (!open || files.length === 0) return null;
+  // Stop any playing media when slide changes or slideshow closes
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+      videoRef.current?.pause();
+    };
+  }, [index, open]);
 
-  const current = files[index];
+  if (!open || files.length === 0 || !current) return null;
+
   const Icon = fallbackIcon(current.type);
+
+  const renderStage = () => {
+    if (current.type === "image" && current.thumbnail) {
+      return (
+        <img
+          src={current.thumbnail}
+          alt={current.name}
+          className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl animate-fade-in"
+          key={current.id}
+        />
+      );
+    }
+
+    if (mediaLoading) {
+      return (
+        <div className="glass-card p-16 flex flex-col items-center gap-4 animate-fade-in">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+          <p className="text-muted-foreground">Loading preview…</p>
+        </div>
+      );
+    }
+
+    if (current.type === "video" && mediaUrl) {
+      return (
+        <video
+          ref={videoRef}
+          src={mediaUrl}
+          controls
+          autoPlay
+          className="max-w-full max-h-[80vh] rounded-lg shadow-2xl bg-black animate-fade-in"
+          key={current.id}
+        />
+      );
+    }
+
+    if (current.type === "audio" && mediaUrl) {
+      return (
+        <div
+          className="glass-card p-12 flex flex-col items-center gap-6 animate-fade-in min-w-[320px]"
+          key={current.id}
+        >
+          <Music className="w-24 h-24 text-primary" />
+          <p className="font-medium text-center">{current.name}</p>
+          <audio
+            ref={audioRef}
+            src={mediaUrl}
+            controls
+            autoPlay
+            className="w-full"
+          />
+        </div>
+      );
+    }
+
+    if (isPdf(current) && mediaUrl) {
+      return (
+        <iframe
+          src={mediaUrl}
+          title={current.name}
+          className="w-[85vw] h-[80vh] rounded-lg shadow-2xl bg-white animate-fade-in"
+          key={current.id}
+        />
+      );
+    }
+
+    return (
+      <div className="glass-card p-16 flex flex-col items-center gap-4 animate-fade-in" key={current.id}>
+        <Icon className="w-32 h-32 text-primary" />
+        <p className="text-muted-foreground">Preview not available for this file type</p>
+      </div>
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col animate-fade-in">
@@ -97,7 +223,7 @@ export const Slideshow = ({
       </div>
 
       {/* Stage */}
-      <div className="flex-1 relative flex items-center justify-center overflow-hidden">
+      <div className="flex-1 relative flex items-center justify-center overflow-hidden p-4">
         <Button
           variant="ghost"
           size="lg"
@@ -108,19 +234,7 @@ export const Slideshow = ({
         </Button>
 
         <div className="max-w-[90vw] max-h-[80vh] flex items-center justify-center">
-          {current.type === "image" && current.thumbnail ? (
-            <img
-              src={current.thumbnail}
-              alt={current.name}
-              className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl animate-fade-in"
-              key={current.id}
-            />
-          ) : (
-            <div className="glass-card p-16 flex flex-col items-center gap-4 animate-fade-in" key={current.id}>
-              <Icon className="w-32 h-32 text-primary" />
-              <p className="text-muted-foreground">Preview not available for this file type</p>
-            </div>
-          )}
+          {renderStage()}
         </div>
 
         <Button
