@@ -72,8 +72,9 @@ export const FileCard = ({ file, className, style }: FileCardProps) => {
       <div className="relative aspect-square bg-muted/20 overflow-hidden">
         {file.thumbnail ? (
           <img
-            src={`https://images.unsplash.com/${file.thumbnail}?w=400&h=400&fit=crop`}
+            src={file.thumbnail}
             alt={file.name}
+            loading="lazy"
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
           />
         ) : (
