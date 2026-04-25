@@ -11,6 +11,8 @@ import {
   Image as ImageIcon,
   Video,
   Music,
+  Bookmark,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +30,7 @@ const fallbackIcon = (type: FileItem["type"]) => {
     case "image": return ImageIcon;
     case "video": return Video;
     case "audio": return Music;
+    case "bookmark": return Bookmark;
     default: return FileText;
   }
 };
@@ -131,6 +134,41 @@ export const Slideshow = ({
   const Icon = fallbackIcon(current.type);
 
   const renderStage = () => {
+    if (current.type === "bookmark") {
+      return (
+        <div
+          className="glass-card p-8 flex flex-col items-center gap-6 animate-fade-in max-w-3xl w-full"
+          key={current.id}
+        >
+          {current.thumbnail ? (
+            <img
+              src={current.thumbnail}
+              alt={current.name}
+              className="w-full max-h-[55vh] object-contain rounded-lg shadow-xl bg-muted"
+              loading="lazy"
+            />
+          ) : (
+            <Bookmark className="w-24 h-24 text-primary" />
+          )}
+          <div className="text-center space-y-2">
+            <h3 className="text-xl font-semibold">{current.name}</h3>
+            {current.url && (
+              <p className="text-sm text-muted-foreground break-all">{current.url}</p>
+            )}
+          </div>
+          {current.url && (
+            <Button
+              size="lg"
+              onClick={() => window.open(current.url, "_blank", "noopener,noreferrer")}
+            >
+              <ExternalLink className="w-4 h-4 mr-2" />
+              Open link
+            </Button>
+          )}
+        </div>
+      );
+    }
+
     if (current.type === "image" && current.thumbnail) {
       return (
         <img

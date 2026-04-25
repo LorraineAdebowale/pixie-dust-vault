@@ -20,7 +20,8 @@ import {
   Calendar,
   HardDrive,
   Eye,
-  Star
+  Star,
+  Bookmark,
 } from "lucide-react";
 import { useFiles } from "@/hooks/useFiles";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ const getFileIcon = (type: string) => {
     case 'document': return FileText;
     case 'video': return Video;
     case 'audio': return Music;
+    case 'bookmark': return Bookmark;
     default: return FileText;
   }
 };
@@ -44,6 +46,7 @@ const getTypeColor = (type: string) => {
     case 'document': return 'text-blue-400 bg-blue-400/10';
     case 'video': return 'text-purple-400 bg-purple-400/10';
     case 'audio': return 'text-orange-400 bg-orange-400/10';
+    case 'bookmark': return 'text-pink-400 bg-pink-400/10';
     default: return 'text-gray-400 bg-gray-400/10';
   }
 };
