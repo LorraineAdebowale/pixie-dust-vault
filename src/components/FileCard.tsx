@@ -14,6 +14,7 @@ import {
   Trash2,
   Pencil,
   Play,
+  Tag as TagIcon,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -40,6 +41,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TagEditor } from "@/components/TagEditor";
 import { cn } from "@/lib/utils";
 
 export interface FileItem {
@@ -57,12 +59,15 @@ interface FileCardProps {
   file: FileItem;
   className?: string;
   style?: React.CSSProperties;
+  /** All known tags across the user's library, used for autocomplete in the tag editor. */
+  allTags?: string[];
   onToggleFavorite?: (file: FileItem) => void;
   onDownload?: (file: FileItem) => void;
   onShare?: (file: FileItem) => void;
   onDelete?: (file: FileItem) => void;
   onRename?: (file: FileItem, newName: string) => void;
   onPreview?: (file: FileItem) => void;
+  onUpdateTags?: (file: FileItem, tags: string[]) => void | Promise<void>;
 }
 
 const getFileIcon = (type: FileItem['type']) => {
@@ -89,16 +94,19 @@ export const FileCard = ({
   file,
   className,
   style,
+  allTags = [],
   onToggleFavorite,
   onDownload,
   onShare,
   onDelete,
   onRename,
   onPreview,
+  onUpdateTags,
 }: FileCardProps) => {
   const [isHovered, setIsHovered] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [newName, setNewName] = useState(file.name);
 
   const Icon = getFileIcon(file.type);
