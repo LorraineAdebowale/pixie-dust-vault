@@ -19,8 +19,26 @@ export const useFiles = () => {
       const mappedFiles: FileItem[] = await Promise.all(
         (data || []).map(async (file) => {
           let thumbnail: string | undefined = undefined;
-          // Generate a signed URL for image previews from the private bucket
-          if (file.type === 'image' && file.storage_path) {
+          let url: string | undefined = undefined;
+
+          if (file.type === 'bookmark') {
+            // Bookmarks store the URL in storage as a small JSON blob.
+            // The thumbnail_path is a full external URL (e.g., screenshot service).
+            try {
+              const { data: signed } = await supabase.storage
+                .from('files')
+                .createSignedUrl(file.storage_path, 3600);
+              if (signed?.signedUrl) {
+                const res = await fetch(signed.signedUrl);
+                const json = await res.json();
+                url = json.url;
+              }
+            } catch {
+              // ignore — bookmark will still show without URL
+            }
+            thumbnail = file.thumbnail_path || undefined;
+          } else if (file.type === 'image' && file.storage_path) {
+            // Generate a signed URL for image previews from the private bucket
             const { data: signed } = await supabase.storage
               .from('files')
               .createSignedUrl(file.storage_path, 3600);
@@ -36,6 +54,7 @@ export const useFiles = () => {
             thumbnail,
             tags: file.tags || [],
             favorite: !!file.favorite,
+            url,
           };
         })
       );
