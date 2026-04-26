@@ -96,11 +96,15 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   const selectedItem = items.find((i) => i.id === selectedId) ?? null;
 
+  // Convert a pointer event into surface coordinates. We use the scrollable
+  // container's bounding rect and add scrollLeft/Top so coordinates stay
+  // correct after the user pans the canvas.
   const pointFromEvent = (event: React.PointerEvent) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
+    const el = canvasRef.current;
+    const rect = el?.getBoundingClientRect();
     return {
-      x: event.clientX - (rect?.left ?? 0),
-      y: event.clientY - (rect?.top ?? 0),
+      x: event.clientX - (rect?.left ?? 0) + (el?.scrollLeft ?? 0),
+      y: event.clientY - (rect?.top ?? 0) + (el?.scrollTop ?? 0),
     };
   };
 
@@ -137,7 +141,11 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return;
+    // Ignore clicks that originate on an actual item (note/text/shape/handle).
+    // Items are tagged with data-canvas-item; everything else (surface, dot
+    // grid, the scroll container itself) counts as a background click.
+    const targetEl = event.target as HTMLElement;
+    if (targetEl.closest('[data-canvas-item]')) return;
     if (tool === 'pan') return; // let the browser handle scrolling
     const point = pointFromEvent(event);
     setSelectedId(null);
@@ -399,6 +407,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         return (
           <rect
             key={item.id}
+            data-canvas-item
             x={item.x}
             y={item.y}
             width={item.w}
@@ -415,6 +424,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       return (
         <ellipse
           key={item.id}
+          data-canvas-item
           cx={item.x + item.w / 2}
           cy={item.y + item.h / 2}
           rx={item.w / 2}
@@ -430,7 +440,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
     if (item.type === 'arrow') {
       return (
-        <g key={item.id}>
+        <g key={item.id} data-canvas-item>
           <line
             x1={item.x1}
             y1={item.y1}
@@ -602,6 +612,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           return (
             <div
               key={item.id}
+              data-canvas-item
               className={cn(
                 'absolute z-10 select-none rounded-md border shadow-lg transition-shadow',
                 selected ? 'ring-2 ring-accent/50' : '',
@@ -642,6 +653,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           return (
             <div
               key={item.id}
+              data-canvas-item
               className={cn(
                 'absolute z-10 select-none rounded-sm',
                 selected && 'ring-2 ring-accent/50',
