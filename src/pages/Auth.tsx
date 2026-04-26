@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card } from '@/components/ui/card';
@@ -22,12 +22,14 @@ export default function Auth() {
   const [view, setView] = useState<AuthView>('auth');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const redirectTarget = searchParams.get('redirect') || '/';
 
   // Redirect if already logged in
   useEffect(() => {
-    if (user) navigate('/', { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(redirectTarget, { replace: true });
+  }, [user, navigate, redirectTarget]);
 
   const clearError = () => setError('');
 
@@ -65,7 +67,7 @@ export default function Auth() {
       if (error) throw error;
 
       toast.success('Account created! You are now signed in.');
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err: any) {
       setError(err.message || 'Failed to create account. Please try again.');
     } finally {
@@ -95,7 +97,7 @@ export default function Auth() {
       if (error) throw error;
 
       toast.success('Welcome back!');
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err: any) {
       if (err.message?.includes('Invalid login credentials')) {
         setError('Incorrect email or password. Please try again.');
