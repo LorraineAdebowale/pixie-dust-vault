@@ -154,6 +154,10 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
           <CommandSeparator />
           <CommandGroup heading="Pages">
             <CommandItem onSelect={() => goto("/")}>
+              <HomeIcon className="w-4 h-4 mr-2 text-muted-foreground" />
+              Home
+            </CommandItem>
+            <CommandItem onSelect={() => goto("/gallery")}>
               <LayoutGrid className="w-4 h-4 mr-2 text-muted-foreground" />
               Gallery
             </CommandItem>
