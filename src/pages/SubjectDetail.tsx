@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { TagEditor } from '@/components/TagEditor';
 import { FileCard, FileItem } from '@/components/FileCard';
+import { NotePreviewDialog } from '@/components/notes/NotePreviewDialog';
 import { useSubjects } from '@/hooks/useSubjects';
 import { useFiles } from '@/hooks/useFiles';
 import { supabase } from '@/integrations/supabase/client';
@@ -63,6 +64,7 @@ const SubjectDetail = () => {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [allUserTags, setAllUserTags] = useState<string[]>([]);
+  const [notePreviewId, setNotePreviewId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -371,6 +373,11 @@ const SubjectDetail = () => {
                   onToggleFavorite={isOwner ? () => toggleFavorite(f.id, f.favorite) : undefined}
                   onDownload={handleDownload}
                   onShare={handleShare}
+                  onPreview={(file) => {
+                    if (file.type === 'note' || file.type === 'canvas') {
+                      setNotePreviewId(file.id);
+                    }
+                  }}
                 />
               ))}
             </div>
@@ -386,6 +393,12 @@ const SubjectDetail = () => {
         title="Subject tags"
         subtitle="Files of yours tagged with any of these will appear in this subject."
         onSave={handleSaveTags}
+      />
+
+      <NotePreviewDialog
+        noteId={notePreviewId}
+        open={!!notePreviewId}
+        onOpenChange={(o) => !o && setNotePreviewId(null)}
       />
     </div>
   );

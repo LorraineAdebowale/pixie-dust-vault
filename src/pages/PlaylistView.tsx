@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FileCard, FileItem } from '@/components/FileCard';
 import { Slideshow } from '@/components/Slideshow';
+import { NotePreviewDialog } from '@/components/notes/NotePreviewDialog';
 import { useFiles } from '@/hooks/useFiles';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { ArrowLeft, Play, Pencil, Trash2, Heart, Library } from 'lucide-react';
@@ -31,6 +32,7 @@ const PlaylistView = () => {
   const [editing, setEditing] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
+  const [notePreviewId, setNotePreviewId] = useState<string | null>(null);
 
   const isSmart = id?.startsWith('smart-');
   const playlist = playlists.find((p) => p.id === id);
@@ -230,7 +232,7 @@ const PlaylistView = () => {
                   onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                   onPreview={(f) => {
                     if (f.type === 'note' || f.type === 'canvas') {
-                      navigate('/notes', { state: { fileId: f.id } });
+                      setNotePreviewId(f.id);
                       return;
                     }
                     setSlideshowStart(index);
@@ -256,6 +258,12 @@ const PlaylistView = () => {
         open={slideshowOpen}
         onClose={() => setSlideshowOpen(false)}
         getPreviewUrl={getPreviewUrl}
+      />
+
+      <NotePreviewDialog
+        noteId={notePreviewId}
+        open={!!notePreviewId}
+        onOpenChange={(o) => !o && setNotePreviewId(null)}
       />
     </div>
   );
