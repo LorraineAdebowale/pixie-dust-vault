@@ -643,9 +643,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             <div
               key={item.id}
               className={cn(
-                'absolute z-10 touch-none select-none rounded-sm',
+                'absolute z-10 select-none rounded-sm',
                 selected && 'ring-2 ring-accent/50',
-                tool === 'select' ? 'cursor-move' : ''
+                tool === 'select' ? 'cursor-move touch-none' : '',
+                tool === 'pan' ? 'pointer-events-none' : ''
               )}
               style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
               onPointerDown={(event) => handleBodyPointerDown(event, item)}
