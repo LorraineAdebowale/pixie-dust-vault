@@ -274,15 +274,29 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
+    if (event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
     const point = pointFromEvent(event);
     const dx = point.x - drag.startX;
     const dy = point.y - drag.startY;
 
-    if (drag.draftType && draft) {
-      if (draft.type === 'arrow') {
-        setDraft({ ...draft, x2: point.x, y2: point.y });
+    if (
+      drag.clientStartX !== undefined &&
+      drag.clientStartY !== undefined &&
+      Math.hypot(event.clientX - drag.clientStartX, event.clientY - drag.clientStartY) > TAP_THRESHOLD
+    ) {
+      drag.moved = true;
+    }
+
+    if (drag.draftType && draftRef.current) {
+      if (draftRef.current.type === 'arrow') {
+        const next = { ...draftRef.current, x2: point.x, y2: point.y };
+        draftRef.current = next;
+        setDraft(next);
       } else {
-        setDraft({ ...draft, ...normalizeBox(drag.startX, drag.startY, dx, dy) });
+        const next = { ...draftRef.current, ...normalizeBox(drag.startX, drag.startY, dx, dy) };
+        draftRef.current = next;
+        setDraft(next);
       }
       return;
     }
@@ -322,21 +336,33 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (draft) {
+    const drag = dragRef.current;
+    if (drag && event.pointerId !== drag.pointerId) return;
+
+    const finalDraft = draftRef.current;
+    if (finalDraft) {
       const shouldCommit =
-        draft.type === 'arrow'
-          ? Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) > 8
-          : draft.w > 8 && draft.h > 8;
+        finalDraft.type === 'arrow'
+          ? Math.hypot(finalDraft.x2 - finalDraft.x1, finalDraft.y2 - finalDraft.y1) > 8
+          : finalDraft.w > 8 && finalDraft.h > 8;
       if (shouldCommit) {
-        setItems((prev) => [...prev, draft]);
-        setSelectedId(draft.id);
+        setItems((prev) => [...prev, finalDraft]);
+        setSelectedId(finalDraft.id);
       }
+      draftRef.current = null;
       setDraft(null);
       setTool('select');
     }
+
+    if (drag?.focusTarget && !drag.moved) {
+      window.setTimeout(() => {
+        drag.focusTarget?.focus();
+      }, 0);
+    }
+
     dragRef.current = null;
     try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+      canvasRef.current?.releasePointerCapture(event.pointerId);
     } catch {
       // noop
     }
@@ -352,6 +378,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   const updateFontSize = (id: string, fontSize: number) => {
     setItems((prev) => prev.map((item) => (item.id === id && item.type === 'text' ? { ...item, fontSize } : item)));
+  };
+
+  const updateTextFont = (id: string, fontFamily: TextFont) => {
+    setItems((prev) => prev.map((item) => (item.id === id && item.type === 'text' ? { ...item, fontFamily } : item)));
   };
 
   const deleteSelected = () => {
