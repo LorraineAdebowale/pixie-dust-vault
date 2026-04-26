@@ -264,8 +264,9 @@ const NotesPage = () => {
                   <Menu className="w-4 h-4" />
                 </Button>
                 <Input
-                  value={selected.title}
+                  value={titleDraft ?? selected.title}
                   onChange={(e) => handleTitle(e.target.value)}
+                  onBlur={handleTitleBlur}
                   className="border-0 bg-transparent text-base font-medium px-0 focus-visible:ring-0 h-8 min-w-0"
                   placeholder={selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note'}
                 />
