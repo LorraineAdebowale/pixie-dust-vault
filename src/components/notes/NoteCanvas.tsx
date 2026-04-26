@@ -49,7 +49,8 @@ const normalizeBox = (x: number, y: number, w: number, h: number) => ({
 });
 
 const tools: Array<{ id: CanvasTool; icon: React.ComponentType<{ className?: string }>; label: string }> = [
-  { id: 'select', icon: MousePointer2, label: 'Select' },
+  { id: 'pan', icon: Hand, label: 'Pan / scroll canvas' },
+  { id: 'select', icon: MousePointer2, label: 'Select & move items' },
   { id: 'note', icon: StickyNote, label: 'Sticky note' },
   { id: 'text', icon: Type, label: 'Free text' },
   { id: 'rect', icon: Square, label: 'Rectangle' },
