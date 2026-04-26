@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input';
 import { FileCard, FileItem } from '@/components/FileCard';
 import { Slideshow } from '@/components/Slideshow';
 import { NotePreviewDialog } from '@/components/notes/NotePreviewDialog';
+import { AddFilesToPlaylistDialog } from '@/components/AddFilesToPlaylistDialog';
 import { useFiles } from '@/hooks/useFiles';
 import { usePlaylists } from '@/hooks/usePlaylists';
-import { ArrowLeft, Play, Pencil, Trash2, Heart, Library } from 'lucide-react';
+import { ArrowLeft, Play, Pencil, Trash2, Heart, Library, Plus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -25,7 +26,7 @@ const PlaylistView = () => {
     getShareUrl,
     getPreviewUrl,
   } = useFiles();
-  const { playlists, renamePlaylist, deletePlaylist, removeFromPlaylist } = usePlaylists();
+  const { playlists, renamePlaylist, deletePlaylist, removeFromPlaylist, addToPlaylist } = usePlaylists();
 
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
@@ -33,6 +34,7 @@ const PlaylistView = () => {
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
   const [notePreviewId, setNotePreviewId] = useState<string | null>(null);
+  const [addFilesOpen, setAddFilesOpen] = useState(false);
 
   const isSmart = id?.startsWith('smart-');
   const playlist = playlists.find((p) => p.id === id);
