@@ -185,17 +185,17 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
     if (tool === 'rect' || tool === 'ellipse') {
       const shape: CanvasItem = { id: createId(), type: tool, x: point.x, y: point.y, w: 1, h: 1 };
-      dragRef.current = { startX: point.x, startY: point.y, draftType: tool };
+      draftRef.current = shape;
       setDraft(shape);
-      event.currentTarget.setPointerCapture(event.pointerId);
+      beginCanvasInteraction(event, { startX: point.x, startY: point.y, draftType: tool });
       return;
     }
 
     if (tool === 'arrow') {
       const arrow: CanvasItem = { id: createId(), type: 'arrow', x1: point.x, y1: point.y, x2: point.x, y2: point.y };
-      dragRef.current = { startX: point.x, startY: point.y, draftType: tool };
+      draftRef.current = arrow;
       setDraft(arrow);
-      event.currentTarget.setPointerCapture(event.pointerId);
+      beginCanvasInteraction(event, { startX: point.x, startY: point.y, draftType: tool });
     }
   };
 
@@ -204,12 +204,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     event.stopPropagation();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
-    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item };
-    try {
-      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    } catch {
-      // noop
-    }
+    beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item });
   };
 
   // Drag-or-edit handler for note/text bodies. Begins a drag on pointerdown but
@@ -229,56 +224,33 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     event.stopPropagation();
     event.preventDefault();
     const point = pointFromEvent(event);
+    const target = event.target as HTMLElement;
+    const focusTarget = target.closest('textarea') as HTMLTextAreaElement | null;
     setSelectedId(item.id);
-    dragRef.current = {
+    beginCanvasInteraction(event, {
       id: item.id,
       startX: point.x,
       startY: point.y,
+      clientStartX: event.clientX,
+      clientStartY: event.clientY,
+      moved: false,
+      focusTarget,
       item,
-    };
-    try {
-      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    } catch {
-      // noop
-    }
-    // Track movement to decide tap-vs-drag on pointerup
-    const wrapper = event.currentTarget;
-    const startedAt = { x: event.clientX, y: event.clientY };
-    let moved = false;
-    const onMove = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - startedAt.x, e.clientY - startedAt.y) > TAP_THRESHOLD) {
-        moved = true;
-      }
-    };
-    const onUp = () => {
-      wrapper.removeEventListener('pointermove', onMove);
-      wrapper.removeEventListener('pointerup', onUp);
-      wrapper.removeEventListener('pointercancel', onUp);
-      if (!moved) {
-        // Tap: focus the textarea so the user can type
-        const ta = wrapper.querySelector('textarea');
-        if (ta) (ta as HTMLTextAreaElement).focus();
-      }
-    };
-    wrapper.addEventListener('pointermove', onMove);
-    wrapper.addEventListener('pointerup', onUp);
-    wrapper.addEventListener('pointercancel', onUp);
+    });
   };
 
   const handleResizeStart = (event: React.PointerEvent, item: CanvasItem, handle: ResizeHandle) => {
     event.stopPropagation();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
-    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item, resize: handle };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item, resize: handle });
   };
 
   const handleArrowEndpointStart = (event: React.PointerEvent, item: CanvasItem, end: ArrowEndpoint) => {
     event.stopPropagation();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
-    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item, arrowEnd: end };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item, arrowEnd: end });
   };
 
   const applyResize = (item: CanvasItem, handle: ResizeHandle, dx: number, dy: number): CanvasItem => {
