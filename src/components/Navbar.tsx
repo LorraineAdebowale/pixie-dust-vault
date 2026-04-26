@@ -7,6 +7,7 @@ import {
   LogOut,
   Sparkles,
   StickyNote,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,6 +17,7 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 const navItems = [
   { href: "/", icon: HomeIcon, label: "Home" },
   { href: "/notes", icon: StickyNote, label: "Notes" },
+  { href: "/subjects", icon: BookOpen, label: "Subjects" },
 ];
 
 export const Navbar = () => {
