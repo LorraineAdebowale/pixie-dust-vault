@@ -96,11 +96,15 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   const selectedItem = items.find((i) => i.id === selectedId) ?? null;
 
+  // Convert a pointer event into surface coordinates. We use the scrollable
+  // container's bounding rect and add scrollLeft/Top so coordinates stay
+  // correct after the user pans the canvas.
   const pointFromEvent = (event: React.PointerEvent) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
+    const el = canvasRef.current;
+    const rect = el?.getBoundingClientRect();
     return {
-      x: event.clientX - (rect?.left ?? 0),
-      y: event.clientY - (rect?.top ?? 0),
+      x: event.clientX - (rect?.left ?? 0) + (el?.scrollLeft ?? 0),
+      y: event.clientY - (rect?.top ?? 0) + (el?.scrollTop ?? 0),
     };
   };
 
