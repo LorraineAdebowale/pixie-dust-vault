@@ -574,17 +574,19 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
 
       {showColors && canShowColors && (
-        <div className="absolute left-3 top-14 z-20 flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur">
-          {NOTE_COLORS.map((c) => (
-            <button
-              key={c.name}
-              type="button"
-              title={c.name}
-              onClick={() => selectedId && updateColor(selectedId, c.name)}
-              className="h-6 w-6 rounded-full border-2 border-border transition-transform hover:scale-110"
-              style={{ background: c.bg }}
-            />
-          ))}
+        <div className="absolute inset-x-0 top-16 z-30 flex justify-center px-2 sm:left-3 sm:right-auto sm:justify-start sm:px-0">
+          <div className="flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur">
+            {NOTE_COLORS.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                title={c.name}
+                onClick={() => selectedId && updateColor(selectedId, c.name)}
+                className="h-6 w-6 rounded-full border-2 border-border transition-transform hover:scale-110"
+                style={{ background: c.bg }}
+              />
+            ))}
+          </div>
         </div>
       )}
 
