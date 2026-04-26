@@ -166,7 +166,64 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     const point = pointFromEvent(event);
     setSelectedId(item.id);
     dragRef.current = { id: item.id, startX: point.x, startY: point.y, item };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    try {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    } catch {
+      // noop
+    }
+  };
+
+  // Drag-or-edit handler for note/text bodies. Begins a drag on pointerdown but
+  // only commits movement after the pointer travels >5px. A short tap focuses
+  // the textarea instead so users can still type. Works for mouse + touch.
+  const TAP_THRESHOLD = 5;
+  const handleBodyPointerDown = (
+    event: React.PointerEvent<HTMLDivElement>,
+    item: CanvasItem,
+  ) => {
+    if (tool !== 'select') return;
+    // If the textarea is already focused (user is editing), don't start a drag.
+    const active = document.activeElement as HTMLElement | null;
+    if (active && event.currentTarget.contains(active) && active.tagName === 'TEXTAREA') {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    const point = pointFromEvent(event);
+    setSelectedId(item.id);
+    dragRef.current = {
+      id: item.id,
+      startX: point.x,
+      startY: point.y,
+      item,
+    };
+    try {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    } catch {
+      // noop
+    }
+    // Track movement to decide tap-vs-drag on pointerup
+    const wrapper = event.currentTarget;
+    const startedAt = { x: event.clientX, y: event.clientY };
+    let moved = false;
+    const onMove = (e: PointerEvent) => {
+      if (Math.hypot(e.clientX - startedAt.x, e.clientY - startedAt.y) > TAP_THRESHOLD) {
+        moved = true;
+      }
+    };
+    const onUp = () => {
+      wrapper.removeEventListener('pointermove', onMove);
+      wrapper.removeEventListener('pointerup', onUp);
+      wrapper.removeEventListener('pointercancel', onUp);
+      if (!moved) {
+        // Tap: focus the textarea so the user can type
+        const ta = wrapper.querySelector('textarea');
+        if (ta) (ta as HTMLTextAreaElement).focus();
+      }
+    };
+    wrapper.addEventListener('pointermove', onMove);
+    wrapper.addEventListener('pointerup', onUp);
+    wrapper.addEventListener('pointercancel', onUp);
   };
 
   const handleResizeStart = (event: React.PointerEvent, item: CanvasItem, handle: ResizeHandle) => {
