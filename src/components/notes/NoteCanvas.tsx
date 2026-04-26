@@ -591,7 +591,8 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       )}
 
       {selectedItem?.type === 'text' && (
-        <div className="absolute left-3 top-14 z-20 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
+        <div className="absolute inset-x-0 top-16 z-30 flex max-w-full flex-wrap items-center gap-2 rounded-none border-0 bg-transparent px-2 sm:left-3 sm:right-auto sm:inset-x-auto sm:max-w-[calc(100vw-1.5rem)] sm:rounded-md sm:border sm:border-border/70 sm:bg-card/95 sm:px-2 sm:py-1 sm:shadow-lg sm:backdrop-blur">
+          <div className="mx-auto flex max-w-full flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
           <span className="text-xs text-muted-foreground">Size</span>
           <input
             type="range"
