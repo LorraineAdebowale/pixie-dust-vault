@@ -373,7 +373,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const updateColor = (id: string, color: string) => {
-    setItems((prev) => prev.map((item) => (item.id === id && (item.type === 'note' || item.type === 'rect' || item.type === 'ellipse') ? { ...item, color } : item)));
+    setItems((prev) => prev.map((item) => (item.id === id && item.type !== 'arrow' ? { ...item, color } : item)));
   };
 
   const updateFontSize = (id: string, fontSize: number) => {
@@ -512,7 +512,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const canShowColors =
-    selectedItem && (selectedItem.type === 'note' || selectedItem.type === 'rect' || selectedItem.type === 'ellipse');
+    selectedItem && (selectedItem.type === 'note' || selectedItem.type === 'text' || selectedItem.type === 'rect' || selectedItem.type === 'ellipse');
 
   // Pan tool = browser scrolls the surface (touch/trackpad/wheel pan), and
   // items become non-interactive so a finger drag anywhere pans the canvas.
