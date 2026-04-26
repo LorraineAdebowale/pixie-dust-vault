@@ -241,6 +241,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   const handleResizeStart = (event: React.PointerEvent, item: CanvasItem, handle: ResizeHandle) => {
     event.stopPropagation();
+    event.preventDefault();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
     beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item, resize: handle });
@@ -248,6 +249,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   const handleArrowEndpointStart = (event: React.PointerEvent, item: CanvasItem, end: ArrowEndpoint) => {
     event.stopPropagation();
+    event.preventDefault();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
     beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item, arrowEnd: end });
