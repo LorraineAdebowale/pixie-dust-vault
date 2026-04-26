@@ -226,7 +226,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     event.stopPropagation();
     event.preventDefault();
     const point = pointFromEvent(event);
-    const focusTarget = target.closest('textarea') as HTMLTextAreaElement | null;
+    const focusTarget = (target.closest('textarea') ?? event.currentTarget.querySelector('textarea')) as HTMLTextAreaElement | null;
     setSelectedId(item.id);
     beginCanvasInteraction(event, {
       id: item.id,
