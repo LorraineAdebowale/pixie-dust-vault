@@ -38,6 +38,8 @@ const NotesPage = () => {
   const [query, setQuery] = useState('');
   const [payload, setPayload] = useState<any>(null);
   const [payloadLoading, setPayloadLoading] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const isMobile = useIsMobile();
   // Notes the user manually renamed this session — stop auto-titling them
   const manualTitles = useRef<Set<string>>(new Set());
   const location = useLocation();
