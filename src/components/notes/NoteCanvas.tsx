@@ -528,7 +528,11 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   return (
     <div className="absolute inset-0 h-full min-h-[480px] w-full overflow-hidden bg-background">
-      <div className="absolute left-3 top-3 z-20 flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1 shadow-lg backdrop-blur">
+      {/* Toolbar — sits in the canvas viewport (outside the scrolling surface)
+          so it stays visible no matter how the user pans. Wraps on narrow
+          screens so every tool is reachable on mobile. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center px-2 pt-2 sm:justify-start sm:px-3 sm:pt-3">
+        <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1 shadow-lg backdrop-blur">
         {tools.map(({ id, icon: Icon, label }) => (
           <Button
             key={id}
@@ -565,50 +569,56 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         >
           <Trash2 className="h-4 w-4" />
         </Button>
+        </div>
       </div>
 
+
       {showColors && canShowColors && (
-        <div className="absolute left-3 top-14 z-20 flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur">
-          {NOTE_COLORS.map((c) => (
-            <button
-              key={c.name}
-              type="button"
-              title={c.name}
-              onClick={() => selectedId && updateColor(selectedId, c.name)}
-              className="h-6 w-6 rounded-full border-2 border-border transition-transform hover:scale-110"
-              style={{ background: c.bg }}
-            />
-          ))}
+        <div className="absolute inset-x-0 top-16 z-30 flex justify-center px-2 sm:left-3 sm:right-auto sm:justify-start sm:px-0">
+          <div className="flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur">
+            {NOTE_COLORS.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                title={c.name}
+                onClick={() => selectedId && updateColor(selectedId, c.name)}
+                className="h-6 w-6 rounded-full border-2 border-border transition-transform hover:scale-110"
+                style={{ background: c.bg }}
+              />
+            ))}
+          </div>
         </div>
       )}
 
       {selectedItem?.type === 'text' && (
-        <div className="absolute left-3 top-14 z-20 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
-          <span className="text-xs text-muted-foreground">Size</span>
-          <input
-            type="range"
-            min={12}
-            max={64}
-            value={selectedItem.fontSize ?? 18}
-            onChange={(e) => updateFontSize(selectedItem.id, Number(e.target.value))}
-            className="h-1 w-32 cursor-pointer accent-primary"
-          />
-          <span className="w-8 text-right text-xs tabular-nums text-foreground">{selectedItem.fontSize ?? 18}</span>
-          <div className="h-5 w-px bg-border" />
-          {TEXT_FONTS.map((font) => (
-            <button
-              key={font.id}
-              type="button"
-              onClick={() => updateTextFont(selectedItem.id, font.id)}
-              className={cn(
-                'rounded-sm px-2 py-1 text-xs text-foreground transition-colors hover:bg-secondary',
-                (selectedItem.fontFamily ?? 'sans') === font.id && 'bg-secondary'
-              )}
-              style={{ fontFamily: font.value }}
-            >
-              {font.label}
-            </button>
-          ))}
+        <div className="pointer-events-none absolute inset-x-0 top-16 z-30 flex justify-center px-2 sm:justify-start sm:px-3">
+          <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
+            <span className="text-xs text-muted-foreground">Size</span>
+            <input
+              type="range"
+              min={12}
+              max={64}
+              value={selectedItem.fontSize ?? 18}
+              onChange={(e) => updateFontSize(selectedItem.id, Number(e.target.value))}
+              className="h-1 w-32 cursor-pointer accent-primary"
+            />
+            <span className="w-8 text-right text-xs tabular-nums text-foreground">{selectedItem.fontSize ?? 18}</span>
+            <div className="h-5 w-px bg-border" />
+            {TEXT_FONTS.map((font) => (
+              <button
+                key={font.id}
+                type="button"
+                onClick={() => updateTextFont(selectedItem.id, font.id)}
+                className={cn(
+                  'rounded-sm px-2 py-1 text-xs text-foreground transition-colors hover:bg-secondary',
+                  (selectedItem.fontFamily ?? 'sans') === font.id && 'bg-secondary'
+                )}
+                style={{ fontFamily: font.value }}
+              >
+                {font.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
