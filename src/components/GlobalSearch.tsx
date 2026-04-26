@@ -23,6 +23,7 @@ import {
   Cloud,
   List,
   Layout as LayoutIcon,
+  Home as HomeIcon,
 } from "lucide-react";
 import { FileItem } from "@/components/FileCard";
 
