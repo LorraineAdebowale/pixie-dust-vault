@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
-  Grid3X3,
-  Clock,
-  Cloud,
-  List,
-  Layout,
+  Home as HomeIcon,
   Search,
   LogOut,
   Sparkles,
@@ -16,12 +12,9 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 
+// Calm nav: just Home and Notes. Other views are reachable via search (⌘K).
 const navItems = [
-  { href: "/", icon: Grid3X3, label: "Gallery" },
-  { href: "/timeline", icon: Clock, label: "Timeline" },
-  { href: "/tags", icon: Cloud, label: "Tags" },
-  { href: "/list", icon: List, label: "List" },
-  { href: "/board", icon: Layout, label: "Board" },
+  { href: "/", icon: HomeIcon, label: "Home" },
   { href: "/notes", icon: StickyNote, label: "Notes" },
 ];
 
