@@ -553,7 +553,8 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       <div
         ref={canvasRef}
         className={cn(
-          'relative h-full min-h-[480px] w-full touch-none overflow-hidden bg-background',
+          'relative h-full min-h-[480px] w-full bg-background',
+          allowScroll ? 'overflow-auto touch-pan-x touch-pan-y overscroll-contain' : 'overflow-hidden touch-none',
           tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
         )}
         onPointerDown={handleCanvasPointerDown}
@@ -561,9 +562,13 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
+        <div
+          className="relative"
+          style={{ width: SURFACE_W, height: SURFACE_H }}
+        >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,hsl(var(--border))_1px,transparent_0)] [background-size:24px_24px] opacity-40" />
 
-        <svg className="pointer-events-none absolute inset-0 h-full w-full">
+        <svg className="pointer-events-none absolute inset-0" width={SURFACE_W} height={SURFACE_H}>
           <defs>
             <marker id="canvas-arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
               <path d="M0,0 L0,6 L9,3 z" className="fill-primary" />
