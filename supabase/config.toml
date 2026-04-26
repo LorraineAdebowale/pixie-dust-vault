@@ -1,1 +1,4 @@
 project_id = "mgauhsunpjjjvjbdwior"
+
+[functions.auto-tag]
+verify_jwt = false
