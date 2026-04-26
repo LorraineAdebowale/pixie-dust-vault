@@ -662,6 +662,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             </div>
           );
         })}
+        </div>
       </div>
     </div>
   );
