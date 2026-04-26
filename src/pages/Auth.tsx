@@ -67,7 +67,7 @@ export default function Auth() {
       if (error) throw error;
 
       toast.success('Account created! You are now signed in.');
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err: any) {
       setError(err.message || 'Failed to create account. Please try again.');
     } finally {
