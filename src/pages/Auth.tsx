@@ -22,12 +22,14 @@ export default function Auth() {
   const [view, setView] = useState<AuthView>('auth');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const redirectTarget = searchParams.get('redirect') || '/';
 
   // Redirect if already logged in
   useEffect(() => {
-    if (user) navigate('/', { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(redirectTarget, { replace: true });
+  }, [user, navigate, redirectTarget]);
 
   const clearError = () => setError('');
 
