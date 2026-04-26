@@ -138,6 +138,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
+    if (tool === 'pan') return; // let the browser handle scrolling
     const point = pointFromEvent(event);
     setSelectedId(null);
     setShowColors(false);
