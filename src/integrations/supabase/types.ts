@@ -164,12 +164,142 @@ export type Database = {
         }
         Relationships: []
       }
+      shared_subjects: {
+        Row: {
+          color: string
+          created_at: string
+          description: string | null
+          icon: string
+          id: string
+          invite_code: string
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          invite_code: string
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          invite_code?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subject_subscriptions: {
+        Row: {
+          created_at: string
+          id: string
+          subject_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          subject_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          subject_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_subscriptions_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "shared_subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subject_tags: {
+        Row: {
+          created_at: string
+          id: string
+          subject_id: string
+          tag: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          subject_id: string
+          tag: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          subject_id?: string
+          tag?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_tags_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "shared_subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      generate_invite_code: { Args: { _name: string }; Returns: string }
+      is_subject_owner: {
+        Args: { _subject_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_subject_subscriber: {
+        Args: { _subject_id: string; _user_id: string }
+        Returns: boolean
+      }
+      preview_subject_by_code: {
+        Args: { _code: string }
+        Returns: {
+          color: string
+          description: string
+          icon: string
+          id: string
+          name: string
+          owner_id: string
+          subscriber_count: number
+          tag_count: number
+        }[]
+      }
+      redeem_subject_invite: {
+        Args: { _code: string }
+        Returns: {
+          already_subscribed: boolean
+          name: string
+          subject_id: string
+        }[]
+      }
+      user_accessible_owner_tags: {
+        Args: { _user_id: string }
+        Returns: {
+          owner_id: string
+          tag: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
