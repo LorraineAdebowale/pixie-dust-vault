@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette } from 'lucide-react';
+import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette, Hand } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type CanvasTool = 'select' | 'note' | 'rect' | 'ellipse' | 'arrow' | 'text';
+type CanvasTool = 'pan' | 'select' | 'note' | 'rect' | 'ellipse' | 'arrow' | 'text';
 
 type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w';
 type ArrowEndpoint = 'start' | 'end';
