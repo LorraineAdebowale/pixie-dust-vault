@@ -100,11 +100,17 @@ const NotesPage = () => {
     n.title.toLowerCase().includes(query.toLowerCase())
   );
 
+  const handleSelect = (id: string) => {
+    setSelectedId(id);
+    setMobileSidebarOpen(false);
+  };
+
   const handleNew = async (kind: NoteKind) => {
     const n = await createNote(kind);
     if (n) {
       setSelectedId(n.id);
       setPayload({});
+      setMobileSidebarOpen(false);
     }
   };
 
