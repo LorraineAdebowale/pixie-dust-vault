@@ -591,33 +591,34 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       )}
 
       {selectedItem?.type === 'text' && (
-        <div className="absolute inset-x-0 top-16 z-30 flex max-w-full flex-wrap items-center gap-2 rounded-none border-0 bg-transparent px-2 sm:left-3 sm:right-auto sm:inset-x-auto sm:max-w-[calc(100vw-1.5rem)] sm:rounded-md sm:border sm:border-border/70 sm:bg-card/95 sm:px-2 sm:py-1 sm:shadow-lg sm:backdrop-blur">
-          <div className="mx-auto flex max-w-full flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
-          <span className="text-xs text-muted-foreground">Size</span>
-          <input
-            type="range"
-            min={12}
-            max={64}
-            value={selectedItem.fontSize ?? 18}
-            onChange={(e) => updateFontSize(selectedItem.id, Number(e.target.value))}
-            className="h-1 w-32 cursor-pointer accent-primary"
-          />
-          <span className="w-8 text-right text-xs tabular-nums text-foreground">{selectedItem.fontSize ?? 18}</span>
-          <div className="h-5 w-px bg-border" />
-          {TEXT_FONTS.map((font) => (
-            <button
-              key={font.id}
-              type="button"
-              onClick={() => updateTextFont(selectedItem.id, font.id)}
-              className={cn(
-                'rounded-sm px-2 py-1 text-xs text-foreground transition-colors hover:bg-secondary',
-                (selectedItem.fontFamily ?? 'sans') === font.id && 'bg-secondary'
-              )}
-              style={{ fontFamily: font.value }}
-            >
-              {font.label}
-            </button>
-          ))}
+        <div className="pointer-events-none absolute inset-x-0 top-16 z-30 flex justify-center px-2 sm:justify-start sm:px-3">
+          <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
+            <span className="text-xs text-muted-foreground">Size</span>
+            <input
+              type="range"
+              min={12}
+              max={64}
+              value={selectedItem.fontSize ?? 18}
+              onChange={(e) => updateFontSize(selectedItem.id, Number(e.target.value))}
+              className="h-1 w-32 cursor-pointer accent-primary"
+            />
+            <span className="w-8 text-right text-xs tabular-nums text-foreground">{selectedItem.fontSize ?? 18}</span>
+            <div className="h-5 w-px bg-border" />
+            {TEXT_FONTS.map((font) => (
+              <button
+                key={font.id}
+                type="button"
+                onClick={() => updateTextFont(selectedItem.id, font.id)}
+                className={cn(
+                  'rounded-sm px-2 py-1 text-xs text-foreground transition-colors hover:bg-secondary',
+                  (selectedItem.fontFamily ?? 'sans') === font.id && 'bg-secondary'
+                )}
+                style={{ fontFamily: font.value }}
+              >
+                {font.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
