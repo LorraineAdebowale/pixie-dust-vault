@@ -44,35 +44,36 @@ export const Navbar = () => {
 
   return (
     <>
-      <nav className="glass-card border-b border-glass-border/50 px-6 py-4">
-        <div className="flex items-center justify-between max-w-7xl mx-auto">
-          <div className="flex items-center space-x-8">
-            <Link to="/" className="flex items-center space-x-2">
+      <nav className="glass-card border-b border-glass-border/50 px-3 sm:px-6 py-3 sm:py-4">
+        <div className="flex items-center justify-between gap-2 max-w-7xl mx-auto">
+          <div className="flex items-center gap-3 sm:gap-8 min-w-0 flex-1">
+            <Link to="/" className="flex items-center space-x-2 shrink-0">
               <div className="w-8 h-8 rounded-lg bg-gradient-electric flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-primary-foreground" />
               </div>
-              <span className="text-xl font-bold bg-gradient-electric bg-clip-text text-transparent">
+              <span className="hidden sm:inline text-xl font-bold bg-gradient-electric bg-clip-text text-transparent">
                 File Studio
               </span>
             </Link>
 
-            <div className="flex items-center space-x-1">
+            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none -mx-1 px-1 min-w-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.href;
 
                 return (
-                  <Link key={item.href} to={item.href}>
+                  <Link key={item.href} to={item.href} className="shrink-0">
                     <Button
                       variant={isActive ? "default" : "ghost"}
                       size="sm"
                       className={cn(
-                        "transition-all duration-300",
+                        "transition-all duration-300 px-2 sm:px-3",
                         isActive ? "bg-primary electric-glow" : "hover:bg-secondary/50"
                       )}
+                      title={item.label}
                     >
-                      <Icon className="w-4 h-4 mr-2" />
-                      {item.label}
+                      <Icon className="w-4 h-4 sm:mr-2" />
+                      <span className="hidden sm:inline">{item.label}</span>
                     </Button>
                   </Link>
                 );
@@ -80,12 +81,12 @@ export const Navbar = () => {
             </div>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSearchOpen(true)}
-              className="gap-2"
+              className="gap-2 px-2 sm:px-3"
               title="Search (⌘K)"
             >
               <Search className="w-4 h-4" />
@@ -96,9 +97,9 @@ export const Navbar = () => {
                 ⌘K
               </kbd>
             </Button>
-            <Button variant="ghost" size="sm" onClick={signOut}>
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign Out
+            <Button variant="ghost" size="sm" onClick={signOut} className="px-2 sm:px-3" title="Sign Out">
+              <LogOut className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Sign Out</span>
             </Button>
           </div>
         </div>

@@ -5,9 +5,11 @@ import { Input } from '@/components/ui/input';
 import { useNotes, Note, NoteKind } from '@/hooks/useNotes';
 import { RichTextEditor } from '@/components/notes/RichTextEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
-import { Plus, Search, Trash2, FileText, PenLine, Star } from 'lucide-react';
+import { Plus, Search, Trash2, FileText, PenLine, Star, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Sheet, SheetContent, SheetTitle, SheetHeader } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 // Extract first meaningful line of text from Tiptap JSON
 const extractTitle = (doc: any): string => {
@@ -36,6 +38,8 @@ const NotesPage = () => {
   const [query, setQuery] = useState('');
   const [payload, setPayload] = useState<any>(null);
   const [payloadLoading, setPayloadLoading] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const isMobile = useIsMobile();
   // Notes the user manually renamed this session — stop auto-titling them
   const manualTitles = useRef<Set<string>>(new Set());
   const location = useLocation();
@@ -96,11 +100,17 @@ const NotesPage = () => {
     n.title.toLowerCase().includes(query.toLowerCase())
   );
 
+  const handleSelect = (id: string) => {
+    setSelectedId(id);
+    setMobileSidebarOpen(false);
+  };
+
   const handleNew = async (kind: NoteKind) => {
     const n = await createNote(kind);
     if (n) {
       setSelectedId(n.id);
       setPayload({});
+      setMobileSidebarOpen(false);
     }
   };
 
@@ -135,89 +145,121 @@ const NotesPage = () => {
     saveNotePayload(selected, snap);
   };
 
+  const sidebarContent = (
+    <>
+      <div className="p-3 border-b border-border/50 space-y-2">
+        <div className="flex gap-1">
+          <Button onClick={() => handleNew('note')} size="sm" className="flex-1 justify-center gap-1 h-9 sm:h-8">
+            <FileText className="w-3.5 h-3.5" /> Note
+          </Button>
+          <Button onClick={() => handleNew('canvas')} size="sm" variant="secondary" className="flex-1 justify-center gap-1 h-9 sm:h-8">
+            <PenLine className="w-3.5 h-3.5" /> Canvas
+          </Button>
+        </div>
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search…"
+            className="h-9 sm:h-8 pl-7 text-sm sm:text-xs"
+          />
+        </div>
+      </div>
+      <div className="flex-1 overflow-auto py-1">
+        {loading && (
+          <div className="px-3 py-2 text-xs text-muted-foreground">Loading…</div>
+        )}
+        {!loading && filtered.length === 0 && (
+          <div className="px-3 py-2 text-xs text-muted-foreground">
+            No notes yet
+          </div>
+        )}
+        {filtered.map((n) => {
+          const Icon = n.kind === 'canvas' ? PenLine : FileText;
+          return (
+            <div
+              key={n.id}
+              className={cn(
+                'group w-full flex items-center gap-2 px-3 py-2 sm:py-1.5 text-sm sm:text-xs hover:bg-secondary/50 transition-colors',
+                selectedId === n.id && 'bg-secondary/70 border-l-2 border-primary'
+              )}
+            >
+              <button
+                onClick={() => handleSelect(n.id)}
+                className="flex items-center gap-2 flex-1 min-w-0 text-left"
+              >
+                <Icon className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0 text-muted-foreground" />
+                <span className="truncate flex-1">{n.title}</span>
+                {n.favorite && <Star className="w-3 h-3 text-yellow-400 fill-yellow-400 shrink-0" />}
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(n.id);
+                }}
+                className="p-1 -m-1 sm:opacity-0 sm:group-hover:opacity-100 hover:text-destructive transition shrink-0"
+                aria-label="Delete"
+              >
+                <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="flex h-[calc(100vh-73px)]">
-        {/* Sidebar */}
-        <aside className="w-64 border-r border-border/50 flex flex-col bg-card/30">
-          <div className="p-3 border-b border-border/50 space-y-2">
-            <div className="flex gap-1">
-              <Button onClick={() => handleNew('note')} size="sm" className="flex-1 justify-center gap-1 h-8">
-                <FileText className="w-3.5 h-3.5" /> Note
-              </Button>
-              <Button onClick={() => handleNew('canvas')} size="sm" variant="secondary" className="flex-1 justify-center gap-1 h-8">
-                <PenLine className="w-3.5 h-3.5" /> Canvas
-              </Button>
-            </div>
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search…"
-                className="h-8 pl-7 text-xs"
-              />
-            </div>
-          </div>
-          <div className="flex-1 overflow-auto py-1">
-            {loading && (
-              <div className="px-3 py-2 text-xs text-muted-foreground">Loading…</div>
-            )}
-            {!loading && filtered.length === 0 && (
-              <div className="px-3 py-2 text-xs text-muted-foreground">
-                No notes yet
-              </div>
-            )}
-            {filtered.map((n) => {
-              const Icon = n.kind === 'canvas' ? PenLine : FileText;
-              return (
-                <button
-                  key={n.id}
-                  onClick={() => setSelectedId(n.id)}
-                  className={cn(
-                    'group w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-secondary/50 transition-colors',
-                    selectedId === n.id && 'bg-secondary/70 border-l-2 border-primary'
-                  )}
-                >
-                  <Icon className="w-3 h-3 shrink-0 text-muted-foreground" />
-                  <span className="truncate flex-1">{n.title}</span>
-                  {n.favorite && <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />}
-                  <Trash2
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete(n.id);
-                    }}
-                    className="w-3 h-3 opacity-0 group-hover:opacity-100 hover:text-destructive transition"
-                  />
-                </button>
-              );
-            })}
-          </div>
+        {/* Desktop sidebar */}
+        <aside className="hidden md:flex w-64 border-r border-border/50 flex-col bg-card/30">
+          {sidebarContent}
         </aside>
+
+        {/* Mobile sidebar (sheet) */}
+        <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+          <SheetContent side="left" className="w-[85vw] max-w-xs p-0 flex flex-col bg-card">
+            <SheetHeader className="px-3 py-2 border-b border-border/50">
+              <SheetTitle className="text-sm">Notes & Canvases</SheetTitle>
+            </SheetHeader>
+            {sidebarContent}
+          </SheetContent>
+        </Sheet>
 
         {/* Main */}
         <main className="flex-1 flex flex-col min-w-0 min-h-0">
           {selected ? (
             <>
-              <div className="flex items-center gap-2 px-4 py-2 border-b border-border/50 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 border-b border-border/50 shrink-0">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setMobileSidebarOpen(true)}
+                  className="md:hidden h-8 w-8 p-0 shrink-0"
+                  aria-label="Open notes list"
+                >
+                  <Menu className="w-4 h-4" />
+                </Button>
                 <Input
                   value={selected.title}
                   onChange={(e) => handleTitle(e.target.value)}
-                  className="border-0 bg-transparent text-base font-medium px-0 focus-visible:ring-0 h-8"
+                  className="border-0 bg-transparent text-base font-medium px-0 focus-visible:ring-0 h-8 min-w-0"
                   placeholder={selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note'}
                 />
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-0.5 rounded border border-border/50">
+                <span className="hidden sm:inline-block text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-0.5 rounded border border-border/50">
                   {selected.kind}
                 </span>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => updateNoteMeta(selected.id, { favorite: !selected.favorite })}
-                  className="h-7 w-7 p-0"
+                  className="h-8 w-8 p-0 shrink-0"
                   title={selected.favorite ? 'Unfavorite' : 'Favorite'}
                 >
-                  <Star className={cn('w-3.5 h-3.5', selected.favorite && 'fill-yellow-400 text-yellow-400')} />
+                  <Star className={cn('w-4 h-4 sm:w-3.5 sm:h-3.5', selected.favorite && 'fill-yellow-400 text-yellow-400')} />
                 </Button>
               </div>
 
@@ -242,8 +284,16 @@ const NotesPage = () => {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
-              <div className="text-center space-y-3">
+            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground text-sm p-4">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setMobileSidebarOpen(true)}
+                className="md:hidden self-start mb-4 gap-2"
+              >
+                <Menu className="w-4 h-4" /> Browse notes
+              </Button>
+              <div className="text-center space-y-3 m-auto">
                 <FileText className="w-8 h-8 mx-auto opacity-40" />
                 <div>Select a note or canvas, or create one</div>
                 <div className="flex gap-2 justify-center">

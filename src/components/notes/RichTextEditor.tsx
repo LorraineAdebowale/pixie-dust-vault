@@ -164,7 +164,7 @@ export const RichTextEditor = ({ value, onChange }: Props) => {
     content: value && Object.keys(value || {}).length ? value : '',
     editorProps: {
       attributes: {
-        class: 'prose-notes focus:outline-none min-h-[60vh] px-6 py-4',
+        class: 'prose-notes focus:outline-none min-h-[60vh] px-4 sm:px-6 py-4',
       },
     },
     onUpdate: ({ editor }) => {
