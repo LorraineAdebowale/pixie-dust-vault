@@ -221,12 +221,17 @@ const PlaylistView = () => {
 
           {/* Items */}
           {items.length === 0 ? (
-            <div className="text-center py-16">
+            <div className="text-center py-16 space-y-4">
               <p className="text-muted-foreground">
                 {isSmart
                   ? 'Nothing here yet.'
-                  : 'This playlist is empty. Add files from the search or any playlist.'}
+                  : 'This playlist is empty.'}
               </p>
+              {!isSmart && playlist && (
+                <Button onClick={() => setAddFilesOpen(true)} className="gap-2">
+                  <Plus className="w-4 h-4" /> Add files
+                </Button>
+              )}
             </div>
           ) : (
             <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
