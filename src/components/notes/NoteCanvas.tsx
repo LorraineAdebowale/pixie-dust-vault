@@ -437,21 +437,6 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         />
       );
     }
-      return (
-        <ellipse
-          key={item.id}
-          cx={item.x + item.w / 2}
-          cy={item.y + item.h / 2}
-          rx={item.w / 2}
-          ry={item.h / 2}
-          fill={fill}
-          stroke={strokeColor}
-          strokeWidth={selected ? 2.5 : 1.8}
-          className="cursor-move transition-colors"
-          onPointerDown={(event) => handleItemPointerDown(event, item)}
-        />
-      );
-    }
 
     if (item.type === 'arrow') {
       return (
