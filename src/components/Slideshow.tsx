@@ -13,6 +13,8 @@ import {
   Music,
   Bookmark,
   ExternalLink,
+  Headphones,
+  HeadphoneOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +50,7 @@ export const Slideshow = ({
 }: SlideshowProps) => {
   const [index, setIndex] = useState(startIndex);
   const [playing, setPlaying] = useState(true);
+  const [listenMode, setListenMode] = useState(false); // when true, audio/video autoplays
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaLoading, setMediaLoading] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -113,13 +116,13 @@ export const Slideshow = ({
     return () => { cancelled = true; };
   }, [open, current, needsSignedUrl, getPreviewUrl]);
 
-  // Auto-advance: pause for video/audio so playback isn't interrupted
+  // Auto-advance: pause for video/audio so playback isn't interrupted (only matters when listenMode plays them)
   useEffect(() => {
     if (!open || !playing || files.length < 2) return;
-    if (current && (current.type === "video" || current.type === "audio")) return;
+    if (listenMode && current && (current.type === "video" || current.type === "audio")) return;
     const id = setInterval(next, intervalMs);
     return () => clearInterval(id);
-  }, [open, playing, next, intervalMs, files.length, current]);
+  }, [open, playing, next, intervalMs, files.length, current, listenMode]);
 
   // Stop any playing media when slide changes or slideshow closes
   useEffect(() => {
@@ -136,10 +139,7 @@ export const Slideshow = ({
   const renderStage = () => {
     if (current.type === "bookmark") {
       return (
-        <div
-          className="glass-card p-8 flex flex-col items-center gap-6 animate-fade-in max-w-3xl w-full"
-          key={current.id}
-        >
+        <div className="glass-card p-8 flex flex-col items-center gap-6 max-w-3xl w-full">
           {current.thumbnail ? (
             <img
               src={current.thumbnail}
@@ -174,15 +174,15 @@ export const Slideshow = ({
         <img
           src={current.thumbnail}
           alt={current.name}
-          className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl animate-fade-in"
-          key={current.id}
+          className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
         />
       );
     }
 
-    if (mediaLoading) {
+    // For media types, show spinner only when we have nothing to display yet
+    if (mediaLoading && !mediaUrl) {
       return (
-        <div className="glass-card p-16 flex flex-col items-center gap-4 animate-fade-in">
+        <div className="glass-card p-16 flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
           <p className="text-muted-foreground">Loading preview…</p>
         </div>
@@ -195,28 +195,29 @@ export const Slideshow = ({
           ref={videoRef}
           src={mediaUrl}
           controls
-          autoPlay
-          className="max-w-full max-h-[80vh] rounded-lg shadow-2xl bg-black animate-fade-in"
-          key={current.id}
+          autoPlay={listenMode}
+          className="max-w-full max-h-[80vh] rounded-lg shadow-2xl bg-black"
         />
       );
     }
 
     if (current.type === "audio" && mediaUrl) {
       return (
-        <div
-          className="glass-card p-12 flex flex-col items-center gap-6 animate-fade-in min-w-[320px]"
-          key={current.id}
-        >
+        <div className="glass-card p-12 flex flex-col items-center gap-6 min-w-[320px]">
           <Music className="w-24 h-24 text-primary" />
           <p className="font-medium text-center">{current.name}</p>
           <audio
             ref={audioRef}
             src={mediaUrl}
             controls
-            autoPlay
+            autoPlay={listenMode}
             className="w-full"
           />
+          {!listenMode && (
+            <p className="text-xs text-muted-foreground">
+              Autoplay is off — press play to listen, or enable Listen mode above.
+            </p>
+          )}
         </div>
       );
     }
@@ -226,14 +227,13 @@ export const Slideshow = ({
         <iframe
           src={mediaUrl}
           title={current.name}
-          className="w-[85vw] h-[80vh] rounded-lg shadow-2xl bg-white animate-fade-in"
-          key={current.id}
+          className="w-[85vw] h-[80vh] rounded-lg shadow-2xl bg-white"
         />
       );
     }
 
     return (
-      <div className="glass-card p-16 flex flex-col items-center gap-4 animate-fade-in" key={current.id}>
+      <div className="glass-card p-16 flex flex-col items-center gap-4">
         <Icon className="w-32 h-32 text-primary" />
         <p className="text-muted-foreground">Preview not available for this file type</p>
       </div>
@@ -241,20 +241,30 @@ export const Slideshow = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col animate-fade-in">
+    <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col">
       {/* Top bar */}
-      <div className="flex items-center justify-between p-4 border-b border-glass-border/50">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold truncate">{current.name}</h2>
+      <div className="flex items-center justify-between p-4 border-b border-glass-border/50 gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base sm:text-lg font-semibold truncate">{current.name}</h2>
           <p className="text-xs text-muted-foreground">
             {index + 1} of {files.length} • {current.size}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setPlaying((p) => !p)}>
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <Button
+            variant={listenMode ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setListenMode((l) => !l)}
+            title={listenMode ? "Listen mode on — audio/video will autoplay" : "Listen mode off — autoplay disabled"}
+            className="gap-1.5"
+          >
+            {listenMode ? <Headphones className="w-4 h-4" /> : <HeadphoneOff className="w-4 h-4" />}
+            <span className="hidden sm:inline text-xs">{listenMode ? "Listen on" : "Listen off"}</span>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setPlaying((p) => !p)} title={playing ? "Pause slideshow" : "Play slideshow"}>
             {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </Button>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" onClick={onClose} title="Close">
             <X className="w-5 h-5" />
           </Button>
         </div>
@@ -265,7 +275,7 @@ export const Slideshow = ({
         <Button
           variant="ghost"
           size="lg"
-          className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-background/40 backdrop-blur"
+          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 bg-background/40 backdrop-blur"
           onClick={prev}
         >
           <ChevronLeft className="w-6 h-6" />
@@ -278,7 +288,7 @@ export const Slideshow = ({
         <Button
           variant="ghost"
           size="lg"
-          className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-background/40 backdrop-blur"
+          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 bg-background/40 backdrop-blur"
           onClick={next}
         >
           <ChevronRight className="w-6 h-6" />
