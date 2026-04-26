@@ -141,7 +141,11 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return;
+    // Ignore clicks that originate on an actual item (note/text/shape/handle).
+    // Items are tagged with data-canvas-item; everything else (surface, dot
+    // grid, the scroll container itself) counts as a background click.
+    const targetEl = event.target as HTMLElement;
+    if (targetEl.closest('[data-canvas-item]')) return;
     if (tool === 'pan') return; // let the browser handle scrolling
     const point = pointFromEvent(event);
     setSelectedId(null);
