@@ -380,7 +380,7 @@ const SubjectCard = ({
               )}
             </div>
             {role === 'owner' && (subject.tag_count ?? 0) === 0 && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-2">
+              <p className="text-[11px] text-destructive mt-2">
                 ⚠ No tags yet — open to add some so subscribers can see your files.
               </p>
             )}
