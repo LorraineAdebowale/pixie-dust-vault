@@ -569,7 +569,9 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         >
           <Trash2 className="h-4 w-4" />
         </Button>
+        </div>
       </div>
+
 
       {showColors && canShowColors && (
         <div className="absolute left-3 top-14 z-20 flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur">
