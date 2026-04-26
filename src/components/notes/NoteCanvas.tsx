@@ -612,6 +612,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           return (
             <div
               key={item.id}
+              data-canvas-item
               className={cn(
                 'absolute z-10 select-none rounded-md border shadow-lg transition-shadow',
                 selected ? 'ring-2 ring-accent/50' : '',
