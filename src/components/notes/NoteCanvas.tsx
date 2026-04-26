@@ -603,9 +603,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             <div
               key={item.id}
               className={cn(
-                'absolute z-10 touch-none select-none rounded-md border shadow-lg transition-shadow',
+                'absolute z-10 select-none rounded-md border shadow-lg transition-shadow',
                 selected ? 'ring-2 ring-accent/50' : '',
-                tool === 'select' ? 'cursor-move' : ''
+                tool === 'select' ? 'cursor-move touch-none' : '',
+                tool === 'pan' ? 'pointer-events-none' : ''
               )}
               style={{
                 left: item.x,
