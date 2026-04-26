@@ -112,6 +112,7 @@ export default {
 			},
 			backgroundImage: {
 				'gradient-ocean': 'var(--gradient-ocean)',
+				'gradient-calm': 'var(--gradient-calm)',
 				'gradient-electric': 'var(--gradient-electric)',
 				'gradient-glass': 'var(--gradient-glass)'
 			}

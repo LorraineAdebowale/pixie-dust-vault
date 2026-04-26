@@ -23,6 +23,7 @@ import {
   Cloud,
   List,
   Layout as LayoutIcon,
+  Home as HomeIcon,
 } from "lucide-react";
 import { FileItem } from "@/components/FileCard";
 
@@ -153,6 +154,10 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
           <CommandSeparator />
           <CommandGroup heading="Pages">
             <CommandItem onSelect={() => goto("/")}>
+              <HomeIcon className="w-4 h-4 mr-2 text-muted-foreground" />
+              Home
+            </CommandItem>
+            <CommandItem onSelect={() => goto("/gallery")}>
               <LayoutGrid className="w-4 h-4 mr-2 text-muted-foreground" />
               Gallery
             </CommandItem>
@@ -178,7 +183,7 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
             <>
               <CommandSeparator />
               <CommandGroup heading="Quick filters">
-                <CommandItem onSelect={() => goto("/")}>
+                <CommandItem onSelect={() => goto("/playlist/smart-favorites")}>
                   <Heart className="w-4 h-4 mr-2 fill-red-500 text-red-500" />
                   Show favorites ({favoriteCount})
                 </CommandItem>
