@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input';
 import { FileCard, FileItem } from '@/components/FileCard';
 import { Slideshow } from '@/components/Slideshow';
 import { NotePreviewDialog } from '@/components/notes/NotePreviewDialog';
+import { AddFilesToPlaylistDialog } from '@/components/AddFilesToPlaylistDialog';
 import { useFiles } from '@/hooks/useFiles';
 import { usePlaylists } from '@/hooks/usePlaylists';
-import { ArrowLeft, Play, Pencil, Trash2, Heart, Library } from 'lucide-react';
+import { ArrowLeft, Play, Pencil, Trash2, Heart, Library, Plus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -25,7 +26,7 @@ const PlaylistView = () => {
     getShareUrl,
     getPreviewUrl,
   } = useFiles();
-  const { playlists, renamePlaylist, deletePlaylist, removeFromPlaylist } = usePlaylists();
+  const { playlists, renamePlaylist, deletePlaylist, removeFromPlaylist, addToPlaylist } = usePlaylists();
 
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
@@ -33,6 +34,7 @@ const PlaylistView = () => {
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
   const [notePreviewId, setNotePreviewId] = useState<string | null>(null);
+  const [addFilesOpen, setAddFilesOpen] = useState(false);
 
   const isSmart = id?.startsWith('smart-');
   const playlist = playlists.find((p) => p.id === id);
@@ -188,6 +190,14 @@ const PlaylistView = () => {
                 {!isSmart && playlist && (
                   <>
                     <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setAddFilesOpen(true)}
+                      className="gap-1"
+                    >
+                      <Plus className="w-4 h-4" /> Add files
+                    </Button>
+                    <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setEditing(true)}
@@ -211,12 +221,17 @@ const PlaylistView = () => {
 
           {/* Items */}
           {items.length === 0 ? (
-            <div className="text-center py-16">
+            <div className="text-center py-16 space-y-4">
               <p className="text-muted-foreground">
                 {isSmart
                   ? 'Nothing here yet.'
-                  : 'This playlist is empty. Add files from the search or any playlist.'}
+                  : 'This playlist is empty.'}
               </p>
+              {!isSmart && playlist && (
+                <Button onClick={() => setAddFilesOpen(true)} className="gap-2">
+                  <Plus className="w-4 h-4" /> Add files
+                </Button>
+              )}
             </div>
           ) : (
             <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -265,6 +280,21 @@ const PlaylistView = () => {
         open={!!notePreviewId}
         onOpenChange={(o) => !o && setNotePreviewId(null)}
       />
+
+      {playlist && !isSmart && (
+        <AddFilesToPlaylistDialog
+          open={addFilesOpen}
+          onOpenChange={setAddFilesOpen}
+          files={files}
+          existingIds={memberIds}
+          onAdd={async (ids) => {
+            for (const fid of ids) {
+              await addToPlaylist(playlist.id, fid);
+            }
+            setMemberIds((prev) => Array.from(new Set([...prev, ...ids])));
+          }}
+        />
+      )}
     </div>
   );
 };

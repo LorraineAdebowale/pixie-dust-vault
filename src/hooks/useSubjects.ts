@@ -92,6 +92,17 @@ export const useSubjects = () => {
       toast.error('Sign in first');
       return null;
     }
+    // Pre-generate the invite code via RPC so we never depend on the trigger
+    // and so the user immediately sees a code in the toast.
+    const { data: codeData, error: codeError } = await supabase.rpc('generate_invite_code', {
+      _name: input.name,
+    });
+    if (codeError) {
+      console.error('generate_invite_code failed', codeError);
+      toast.error(codeError.message || 'Could not generate invite code');
+      return null;
+    }
+
     const { data, error } = await supabase
       .from('shared_subjects')
       .insert({
@@ -100,15 +111,16 @@ export const useSubjects = () => {
         description: input.description ?? null,
         color: input.color ?? 'ocean',
         icon: input.icon ?? 'BookOpen',
-        invite_code: '', // trigger generates it
+        invite_code: (codeData as string) || '',
       })
       .select()
       .single();
     if (error) {
-      toast.error('Could not create subject');
+      console.error('createSubject failed', error);
+      toast.error(error.message || 'Could not create subject');
       return null;
     }
-    toast.success(`Created “${data.name}”`);
+    toast.success(`Created “${data.name}” • ${data.invite_code}`);
     await fetchAll();
     return data;
   };
