@@ -191,40 +191,57 @@ const SubjectCard = ({
 }: {
   subject: ReturnType<typeof useSubjects>['owned'][number];
   role: 'owner' | 'subscriber';
-}) => (
-  <Link to={`/subjects/${subject.id}`}>
-    <Card className="p-4 glass-card hover:border-primary/40 transition-colors group">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <BookOpen className="w-4 h-4 text-primary shrink-0" />
-            <h3 className="font-medium truncate">{subject.name}</h3>
-          </div>
-          {subject.description && (
-            <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-              {subject.description}
-            </p>
-          )}
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <TagIcon className="w-3 h-3" /> {subject.tag_count ?? 0} tags
-            </span>
-            {role === 'owner' && (
-              <>
-                <span className="flex items-center gap-1">
-                  <Users className="w-3 h-3" /> {subject.subscriber_count ?? 0}
-                </span>
-                <Badge variant="outline" className="font-mono text-[10px] uppercase tracking-wider">
-                  {subject.invite_code}
-                </Badge>
-              </>
+}) => {
+  const copyLink = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const link = `${window.location.origin}/join/${subject.invite_code}`;
+    navigator.clipboard.writeText(link);
+    toast.success('Invite link copied');
+  };
+  return (
+    <Link to={`/subjects/${subject.id}`}>
+      <Card className="p-4 glass-card hover:border-primary/40 transition-colors group">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <BookOpen className="w-4 h-4 text-primary shrink-0" />
+              <h3 className="font-medium truncate">{subject.name}</h3>
+            </div>
+            {subject.description && (
+              <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                {subject.description}
+              </p>
             )}
+            <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+              <span className="flex items-center gap-1">
+                <TagIcon className="w-3 h-3" /> {subject.tag_count ?? 0} tags
+              </span>
+              {role === 'owner' && (
+                <>
+                  <span className="flex items-center gap-1">
+                    <Users className="w-3 h-3" /> {subject.subscriber_count ?? 0}
+                  </span>
+                  <Badge variant="outline" className="font-mono text-[10px] uppercase tracking-wider">
+                    {subject.invite_code}
+                  </Badge>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-2 text-[11px] gap-1"
+                    onClick={copyLink}
+                  >
+                    <Link2 className="w-3 h-3" /> Copy link
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
         </div>
-        <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
-      </div>
-    </Card>
-  </Link>
-);
+      </Card>
+    </Link>
+  );
+};
 
 export default Subjects;
