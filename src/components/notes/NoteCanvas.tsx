@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette } from 'lucide-react';
+import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette, Hand } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type CanvasTool = 'select' | 'note' | 'rect' | 'ellipse' | 'arrow' | 'text';
+type CanvasTool = 'pan' | 'select' | 'note' | 'rect' | 'ellipse' | 'arrow' | 'text';
 
 type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w';
 type ArrowEndpoint = 'start' | 'end';
@@ -49,7 +49,8 @@ const normalizeBox = (x: number, y: number, w: number, h: number) => ({
 });
 
 const tools: Array<{ id: CanvasTool; icon: React.ComponentType<{ className?: string }>; label: string }> = [
-  { id: 'select', icon: MousePointer2, label: 'Select' },
+  { id: 'pan', icon: Hand, label: 'Pan / scroll canvas' },
+  { id: 'select', icon: MousePointer2, label: 'Select & move items' },
   { id: 'note', icon: StickyNote, label: 'Sticky note' },
   { id: 'text', icon: Type, label: 'Free text' },
   { id: 'rect', icon: Square, label: 'Rectangle' },
@@ -137,6 +138,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
+    if (tool === 'pan') return; // let the browser handle scrolling
     const point = pointFromEvent(event);
     setSelectedId(null);
     setShowColors(false);
@@ -471,11 +473,12 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   const canShowColors =
     selectedItem && (selectedItem.type === 'note' || selectedItem.type === 'rect' || selectedItem.type === 'ellipse');
 
-  // The canvas surface is a large pannable area. We allow normal scrolling
-  // when the Select tool is active (so users can pan with touch/trackpad/scroll
-  // wheel), and switch to `touch-none` while drawing a new shape so the
-  // gesture doesn't fight the browser's scroll.
-  const allowScroll = tool === 'select' && !draft;
+  // Pan tool = browser scrolls the surface (touch/trackpad/wheel pan), and
+  // items become non-interactive so a finger drag anywhere pans the canvas.
+  // Select tool = items are draggable; surface scrolling is disabled so the
+  // touch gesture moves the item rather than the canvas.
+  const allowScroll = tool === 'pan';
+  const itemsInteractive = tool !== 'pan';
   const SURFACE_W = 4000;
   const SURFACE_H = 3000;
 
@@ -555,7 +558,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         className={cn(
           'relative h-full min-h-[480px] w-full bg-background',
           allowScroll ? 'overflow-auto touch-pan-x touch-pan-y overscroll-contain' : 'overflow-hidden touch-none',
-          tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
+          tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
         )}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handlePointerMove}
@@ -600,9 +603,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             <div
               key={item.id}
               className={cn(
-                'absolute z-10 touch-none select-none rounded-md border shadow-lg transition-shadow',
+                'absolute z-10 select-none rounded-md border shadow-lg transition-shadow',
                 selected ? 'ring-2 ring-accent/50' : '',
-                tool === 'select' ? 'cursor-move' : ''
+                tool === 'select' ? 'cursor-move touch-none' : '',
+                tool === 'pan' ? 'pointer-events-none' : ''
               )}
               style={{
                 left: item.x,
@@ -639,9 +643,10 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             <div
               key={item.id}
               className={cn(
-                'absolute z-10 touch-none select-none rounded-sm',
+                'absolute z-10 select-none rounded-sm',
                 selected && 'ring-2 ring-accent/50',
-                tool === 'select' ? 'cursor-move' : ''
+                tool === 'select' ? 'cursor-move touch-none' : '',
+                tool === 'pan' ? 'pointer-events-none' : ''
               )}
               style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
               onPointerDown={(event) => handleBodyPointerDown(event, item)}
