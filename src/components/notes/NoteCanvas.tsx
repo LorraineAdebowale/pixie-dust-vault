@@ -473,11 +473,12 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   const canShowColors =
     selectedItem && (selectedItem.type === 'note' || selectedItem.type === 'rect' || selectedItem.type === 'ellipse');
 
-  // The canvas surface is a large pannable area. We allow normal scrolling
-  // when the Select tool is active (so users can pan with touch/trackpad/scroll
-  // wheel), and switch to `touch-none` while drawing a new shape so the
-  // gesture doesn't fight the browser's scroll.
-  const allowScroll = tool === 'select' && !draft;
+  // Pan tool = browser scrolls the surface (touch/trackpad/wheel pan), and
+  // items become non-interactive so a finger drag anywhere pans the canvas.
+  // Select tool = items are draggable; surface scrolling is disabled so the
+  // touch gesture moves the item rather than the canvas.
+  const allowScroll = tool === 'pan';
+  const itemsInteractive = tool !== 'pan';
   const SURFACE_W = 4000;
   const SURFACE_H = 3000;
 
