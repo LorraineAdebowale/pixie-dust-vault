@@ -39,6 +39,9 @@ const NotesPage = () => {
   const [payload, setPayload] = useState<any>(null);
   const [payloadLoading, setPayloadLoading] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // Local draft of the title so the user can fully clear the field without
+  // it snapping back to the default placeholder mid-edit.
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const isMobile = useIsMobile();
   // Notes the user manually renamed this session — stop auto-titling them
   const manualTitles = useRef<Set<string>>(new Set());
@@ -81,6 +84,7 @@ const NotesPage = () => {
   // Load payload when selection changes
   useEffect(() => {
     let cancelled = false;
+    setTitleDraft(null);
     if (!selected) {
       setPayload(null);
       return;
@@ -120,11 +124,27 @@ const NotesPage = () => {
     if (selectedId === id) setSelectedId(null);
   };
 
-  // Manual rename — disables auto-titling for this note
+  // Manual rename — disables auto-titling for this note. Keeps an empty
+  // string in the local draft so the user can fully clear and retype.
   const handleTitle = (val: string) => {
     if (!selected) return;
+    setTitleDraft(val);
     manualTitles.current.add(selected.id);
-    updateNoteMeta(selected.id, { title: val || (selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note') });
+    // Only commit non-empty values to storage while typing; empty stays local
+    // until the user blurs (then we fall back to the default).
+    if (val.trim()) {
+      updateNoteMeta(selected.id, { title: val });
+    }
+  };
+
+  const handleTitleBlur = () => {
+    if (!selected) return;
+    if (titleDraft !== null && !titleDraft.trim()) {
+      const fallback = selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note';
+      updateNoteMeta(selected.id, { title: fallback });
+      manualTitles.current.delete(selected.id);
+    }
+    setTitleDraft(null);
   };
 
   // Editor content change — save payload + maybe auto-title
@@ -244,8 +264,9 @@ const NotesPage = () => {
                   <Menu className="w-4 h-4" />
                 </Button>
                 <Input
-                  value={selected.title}
+                  value={titleDraft ?? selected.title}
                   onChange={(e) => handleTitle(e.target.value)}
+                  onBlur={handleTitleBlur}
                   className="border-0 bg-transparent text-base font-medium px-0 focus-visible:ring-0 h-8 min-w-0"
                   placeholder={selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note'}
                 />
