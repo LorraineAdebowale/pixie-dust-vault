@@ -558,7 +558,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         className={cn(
           'relative h-full min-h-[480px] w-full bg-background',
           allowScroll ? 'overflow-auto touch-pan-x touch-pan-y overscroll-contain' : 'overflow-hidden touch-none',
-          tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
+          tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
         )}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handlePointerMove}
