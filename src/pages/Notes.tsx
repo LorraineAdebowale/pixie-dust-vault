@@ -7,7 +7,7 @@ import { RichTextEditor } from '@/components/notes/RichTextEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { Plus, Search, Trash2, FileText, PenLine, Star, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Sheet, SheetContent, SheetTitle, SheetHeader } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -47,7 +47,8 @@ const NotesPage = () => {
   const manualTitles = useRef<Set<string>>(new Set());
   const location = useLocation();
   const navigate = useNavigate();
-  // Pending fileId from route state — applied once notes finish loading
+  const params = useParams<{ id?: string }>();
+  // Pending fileId from route state OR URL param — applied once notes load
   const pendingFileId = useRef<string | null>(null);
 
   const selected: Note | undefined = useMemo(
@@ -55,15 +56,19 @@ const NotesPage = () => {
     [notes, selectedId]
   );
 
-  // Capture routed-in fileId immediately so auto-select doesn't race ahead
+  // Capture routed-in fileId (from /notes/:id or location.state) so
+  // auto-select doesn't race ahead.
   useEffect(() => {
-    const id = (location.state as any)?.fileId;
+    const stateId = (location.state as any)?.fileId;
+    const id = params.id || stateId;
     if (id) {
       pendingFileId.current = id;
-      // Clear router state so back/forward doesn't re-trigger
-      navigate(location.pathname, { replace: true, state: {} });
+      if (stateId) {
+        // Clear router state so back/forward doesn't re-trigger
+        navigate(location.pathname, { replace: true, state: {} });
+      }
     }
-  }, [location, navigate]);
+  }, [location, navigate, params.id]);
 
   // Apply pending fileId once notes are loaded; otherwise auto-select first
   useEffect(() => {
@@ -80,6 +85,13 @@ const NotesPage = () => {
     }
     if (!selectedId) setSelectedId(notes[0].id);
   }, [notes, selectedId]);
+
+  // Keep the URL in sync with the selected note (deep-linkable)
+  useEffect(() => {
+    if (!selectedId) return;
+    if (params.id === selectedId) return;
+    navigate(`/notes/${selectedId}`, { replace: true });
+  }, [selectedId, params.id, navigate]);
 
   // Load payload when selection changes
   useEffect(() => {
