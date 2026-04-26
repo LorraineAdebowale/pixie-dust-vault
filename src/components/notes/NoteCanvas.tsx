@@ -636,7 +636,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
               <path d="M0,0 L0,6 L9,3 z" className="fill-primary" />
             </marker>
           </defs>
-          <g className="pointer-events-auto">
+          <g className={itemsInteractive ? 'pointer-events-auto' : 'pointer-events-none'}>
             {items.filter((item) => item.type === 'rect' || item.type === 'ellipse' || item.type === 'arrow').map((item) => renderShape(item))}
             {draft && (draft.type === 'rect' || draft.type === 'ellipse' || draft.type === 'arrow') && renderShape(draft, true)}
           </g>
@@ -678,14 +678,20 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
               }}
               onPointerDown={(event) => handleBodyPointerDown(event, item)}
             >
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-6 rounded-t-md border-b border-black/10 bg-black/5" />
+              <div
+                data-drag-handle
+                className="absolute inset-x-0 top-0 z-10 flex h-7 cursor-move items-center justify-center rounded-t-md border-b border-border/40 bg-muted/20"
+                title="Move note"
+              >
+                <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+              </div>
               <textarea
                 value={item.text}
                 onChange={(event) => updateText(item.id, event.target.value)}
                 onFocus={() => setSelectedId(item.id)}
                 readOnly={!selected}
                 className={cn(
-                  'h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-8 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground',
+                  'h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-9 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground',
                   selected ? 'cursor-text touch-auto select-text' : 'pointer-events-none'
                 )}
                 placeholder="Idea…"
@@ -699,6 +705,8 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         {items.map((item) => {
           if (item.type !== 'text') return null;
           const selected = selectedId === item.id;
+          const colorMeta = NOTE_COLORS.find((c) => c.name === item.color);
+          const fontMeta = TEXT_FONTS.find((font) => font.id === item.fontFamily) ?? TEXT_FONTS[0];
           return (
             <div
               key={item.id}
@@ -712,14 +720,28 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
               style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
               onPointerDown={(event) => handleBodyPointerDown(event, item)}
             >
+              {selected && (
+                <div
+                  data-drag-handle
+                  className="absolute -top-6 left-0 z-10 flex h-5 cursor-move items-center gap-1 rounded-sm border border-border/70 bg-card/95 px-1.5 text-muted-foreground shadow-sm"
+                  title="Move text"
+                >
+                  <GripHorizontal className="h-3 w-3" />
+                </div>
+              )}
               <textarea
                 value={item.text}
                 onChange={(event) => updateText(item.id, event.target.value)}
                 onFocus={() => setSelectedId(item.id)}
                 readOnly={!selected}
-                style={{ fontSize: item.fontSize ?? 18, lineHeight: 1.25 }}
+                style={{
+                  color: colorMeta ? colorMeta.border : 'hsl(var(--foreground))',
+                  fontFamily: fontMeta.value,
+                  fontSize: item.fontSize ?? 18,
+                  lineHeight: 1.25,
+                }}
                 className={cn(
-                  'h-full w-full resize-none border-0 bg-transparent p-1 font-medium text-foreground outline-none placeholder:text-muted-foreground',
+                  'h-full w-full resize-none border-0 bg-transparent p-1 font-medium outline-none placeholder:text-muted-foreground',
                   selected ? 'cursor-text touch-auto select-text' : 'pointer-events-none'
                 )}
                 placeholder="Type…"
