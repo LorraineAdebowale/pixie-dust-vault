@@ -208,6 +208,20 @@ export const FileCard = ({
                 <DropdownMenuItem onClick={(e) => { stop(e); onPreview?.(file); }}>
                   <Play className="w-4 h-4 mr-2" /> Preview
                 </DropdownMenuItem>
+                {(file.type === 'note' || file.type === 'canvas') && (
+                  <>
+                    <DropdownMenuItem onClick={(e) => { stop(e); window.open(`/notes/${file.id}`, '_blank', 'noopener,noreferrer'); }}>
+                      <ExternalLink className="w-4 h-4 mr-2" /> Open in new tab
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={async (e) => {
+                      stop(e);
+                      const url = `${window.location.origin}/notes/${file.id}`;
+                      try { await navigator.clipboard.writeText(url); } catch {}
+                    }}>
+                      <Share className="w-4 h-4 mr-2" /> Copy link
+                    </DropdownMenuItem>
+                  </>
+                )}
                 {file.type === 'bookmark' && file.url && (
                   <DropdownMenuItem onClick={(e) => { stop(e); window.open(file.url, '_blank', 'noopener,noreferrer'); }}>
                     <ExternalLink className="w-4 h-4 mr-2" /> Open link
