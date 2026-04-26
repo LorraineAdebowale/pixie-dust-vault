@@ -84,6 +84,7 @@ const NotesPage = () => {
   // Load payload when selection changes
   useEffect(() => {
     let cancelled = false;
+    setTitleDraft(null);
     if (!selected) {
       setPayload(null);
       return;
