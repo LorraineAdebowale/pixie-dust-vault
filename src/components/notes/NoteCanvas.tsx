@@ -19,9 +19,17 @@ const NOTE_COLORS = [
 
 type CanvasItem =
   | { id: string; type: 'note'; x: number; y: number; w: number; h: number; text: string; color?: string }
-  | { id: string; type: 'text'; x: number; y: number; w: number; h: number; text: string; fontSize?: number }
+  | { id: string; type: 'text'; x: number; y: number; w: number; h: number; text: string; fontSize?: number; fontFamily?: TextFont; color?: string }
   | { id: string; type: 'rect' | 'ellipse'; x: number; y: number; w: number; h: number; color?: string }
   | { id: string; type: 'arrow'; x1: number; y1: number; x2: number; y2: number };
+
+type TextFont = 'sans' | 'serif' | 'mono';
+
+const TEXT_FONTS: Array<{ id: TextFont; label: string; value: string }> = [
+  { id: 'sans', label: 'Sans', value: 'ui-sans-serif, system-ui, sans-serif' },
+  { id: 'serif', label: 'Serif', value: 'ui-serif, Georgia, serif' },
+  { id: 'mono', label: 'Mono', value: 'ui-monospace, SFMono-Regular, monospace' },
+];
 
 interface CanvasSnapshot {
   version: 1;
@@ -69,14 +77,20 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   const [showColors, setShowColors] = useState(false);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
+    pointerId: number;
     id?: string;
     startX: number;
     startY: number;
+    clientStartX?: number;
+    clientStartY?: number;
+    moved?: boolean;
+    focusTarget?: HTMLTextAreaElement | null;
     item?: CanvasItem;
     draftType?: CanvasTool;
     resize?: ResizeHandle;
     arrowEnd?: ArrowEndpoint;
   } | null>(null);
+  const draftRef = useRef<CanvasItem | null>(null);
   const saveTimer = useRef<number | null>(null);
   const mountedRef = useRef(false);
 
@@ -99,13 +113,28 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   // Convert a pointer event into surface coordinates. We use the scrollable
   // container's bounding rect and add scrollLeft/Top so coordinates stay
   // correct after the user pans the canvas.
-  const pointFromEvent = (event: React.PointerEvent) => {
+  const pointFromClient = (clientX: number, clientY: number) => {
     const el = canvasRef.current;
     const rect = el?.getBoundingClientRect();
     return {
-      x: event.clientX - (rect?.left ?? 0) + (el?.scrollLeft ?? 0),
-      y: event.clientY - (rect?.top ?? 0) + (el?.scrollTop ?? 0),
+      x: clientX - (rect?.left ?? 0) + (el?.scrollLeft ?? 0),
+      y: clientY - (rect?.top ?? 0) + (el?.scrollTop ?? 0),
     };
+  };
+
+  const pointFromEvent = (event: React.PointerEvent) => pointFromClient(event.clientX, event.clientY);
+
+  const beginCanvasInteraction = (
+    event: React.PointerEvent,
+    drag: Omit<NonNullable<typeof dragRef.current>, 'pointerId'>,
+  ) => {
+    dragRef.current = { ...drag, pointerId: event.pointerId };
+    try {
+      canvasRef.current?.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture can fail in a few mobile browser edge cases; dragging
+      // still works while the pointer stays over the canvas.
+    }
   };
 
   const addNote = (x: number, y: number) => {
