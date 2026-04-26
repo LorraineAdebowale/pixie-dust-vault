@@ -86,23 +86,15 @@ export const useSubjects = () => {
     description?: string;
     color?: string;
     icon?: string;
+    tags?: string[];
   }) => {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) {
-      toast.error('Sign in first');
-      return null;
-    }
-    // Pre-generate the invite code via RPC so we never depend on the trigger
-    // and so the user immediately sees a code in the toast.
-    const { data: codeData, error: codeError } = await supabase.rpc('generate_invite_code', {
-      _name: input.name,
-    });
-    if (codeError) {
-      console.error('generate_invite_code failed', codeError);
-      toast.error(codeError.message || 'Could not generate invite code');
+      toast.error('Please sign in first');
       return null;
     }
 
+    // Insert with empty invite_code — the BEFORE INSERT trigger fills it in.
     const { data, error } = await supabase
       .from('shared_subjects')
       .insert({
@@ -111,7 +103,7 @@ export const useSubjects = () => {
         description: input.description ?? null,
         color: input.color ?? 'ocean',
         icon: input.icon ?? 'BookOpen',
-        invite_code: (codeData as string) || '',
+        invite_code: '',
       })
       .select()
       .single();
@@ -120,7 +112,22 @@ export const useSubjects = () => {
       toast.error(error.message || 'Could not create subject');
       return null;
     }
-    toast.success(`Created “${data.name}” • ${data.invite_code}`);
+
+    // Optionally seed tags so the subject is immediately usable.
+    const cleanTags = Array.from(
+      new Set((input.tags || []).map((t) => t.trim().toLowerCase()).filter(Boolean))
+    );
+    if (cleanTags.length > 0) {
+      const { error: tagErr } = await supabase
+        .from('subject_tags')
+        .insert(cleanTags.map((tag) => ({ subject_id: data.id, tag })));
+      if (tagErr) {
+        console.error('seed subject_tags failed', tagErr);
+        toast.error('Subject created, but tags could not be saved');
+      }
+    }
+
+    toast.success(`Created “${data.name}” — code ${data.invite_code}`);
     await fetchAll();
     return data;
   };
