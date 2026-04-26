@@ -39,6 +39,9 @@ const NotesPage = () => {
   const [payload, setPayload] = useState<any>(null);
   const [payloadLoading, setPayloadLoading] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // Local draft of the title so the user can fully clear the field without
+  // it snapping back to the default placeholder mid-edit.
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const isMobile = useIsMobile();
   // Notes the user manually renamed this session — stop auto-titling them
   const manualTitles = useRef<Set<string>>(new Set());
