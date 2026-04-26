@@ -280,6 +280,21 @@ const PlaylistView = () => {
         open={!!notePreviewId}
         onOpenChange={(o) => !o && setNotePreviewId(null)}
       />
+
+      {playlist && !isSmart && (
+        <AddFilesToPlaylistDialog
+          open={addFilesOpen}
+          onOpenChange={setAddFilesOpen}
+          files={files}
+          existingIds={memberIds}
+          onAdd={async (ids) => {
+            for (const fid of ids) {
+              await addToPlaylist(playlist.id, fid);
+            }
+            setMemberIds((prev) => Array.from(new Set([...prev, ...ids])));
+          }}
+        />
+      )}
     </div>
   );
 };
