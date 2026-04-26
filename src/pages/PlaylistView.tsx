@@ -190,6 +190,14 @@ const PlaylistView = () => {
                 {!isSmart && playlist && (
                   <>
                     <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setAddFilesOpen(true)}
+                      className="gap-1"
+                    >
+                      <Plus className="w-4 h-4" /> Add files
+                    </Button>
+                    <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setEditing(true)}
