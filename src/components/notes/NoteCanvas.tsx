@@ -217,14 +217,15 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   ) => {
     if (tool !== 'select') return;
     // If the textarea is already focused (user is editing), don't start a drag.
+    const target = event.target as HTMLElement;
+    const usingDragHandle = Boolean(target.closest('[data-drag-handle]'));
     const active = document.activeElement as HTMLElement | null;
-    if (active && event.currentTarget.contains(active) && active.tagName === 'TEXTAREA') {
+    if (!usingDragHandle && active && event.currentTarget.contains(active) && active.tagName === 'TEXTAREA') {
       return;
     }
     event.stopPropagation();
     event.preventDefault();
     const point = pointFromEvent(event);
-    const target = event.target as HTMLElement;
     const focusTarget = target.closest('textarea') as HTMLTextAreaElement | null;
     setSelectedId(item.id);
     beginCanvasInteraction(event, {
