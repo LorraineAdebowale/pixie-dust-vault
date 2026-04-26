@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette, Hand } from 'lucide-react';
+import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette, Hand, GripHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type CanvasTool = 'pan' | 'select' | 'note' | 'rect' | 'ellipse' | 'arrow' | 'text';
@@ -580,7 +580,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       )}
 
       {selectedItem?.type === 'text' && (
-        <div className="absolute left-3 top-14 z-20 flex items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
+        <div className="absolute left-3 top-14 z-20 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
           <span className="text-xs text-muted-foreground">Size</span>
           <input
             type="range"
@@ -591,6 +591,21 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             className="h-1 w-32 cursor-pointer accent-primary"
           />
           <span className="w-8 text-right text-xs tabular-nums text-foreground">{selectedItem.fontSize ?? 18}</span>
+          <div className="h-5 w-px bg-border" />
+          {TEXT_FONTS.map((font) => (
+            <button
+              key={font.id}
+              type="button"
+              onClick={() => updateTextFont(selectedItem.id, font.id)}
+              className={cn(
+                'rounded-sm px-2 py-1 text-xs text-foreground transition-colors hover:bg-secondary',
+                (selectedItem.fontFamily ?? 'sans') === font.id && 'bg-secondary'
+              )}
+              style={{ fontFamily: font.value }}
+            >
+              {font.label}
+            </button>
+          ))}
         </div>
       )}
 
