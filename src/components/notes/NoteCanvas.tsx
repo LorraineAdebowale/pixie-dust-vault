@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette, Hand } from 'lucide-react';
+import { MousePointer2, StickyNote, Square, Circle, ArrowRight, Trash2, Type, Palette, Hand, GripHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type CanvasTool = 'pan' | 'select' | 'note' | 'rect' | 'ellipse' | 'arrow' | 'text';
@@ -19,9 +19,17 @@ const NOTE_COLORS = [
 
 type CanvasItem =
   | { id: string; type: 'note'; x: number; y: number; w: number; h: number; text: string; color?: string }
-  | { id: string; type: 'text'; x: number; y: number; w: number; h: number; text: string; fontSize?: number }
+  | { id: string; type: 'text'; x: number; y: number; w: number; h: number; text: string; fontSize?: number; fontFamily?: TextFont; color?: string }
   | { id: string; type: 'rect' | 'ellipse'; x: number; y: number; w: number; h: number; color?: string }
   | { id: string; type: 'arrow'; x1: number; y1: number; x2: number; y2: number };
+
+type TextFont = 'sans' | 'serif' | 'mono';
+
+const TEXT_FONTS: Array<{ id: TextFont; label: string; value: string }> = [
+  { id: 'sans', label: 'Sans', value: 'ui-sans-serif, system-ui, sans-serif' },
+  { id: 'serif', label: 'Serif', value: 'ui-serif, Georgia, serif' },
+  { id: 'mono', label: 'Mono', value: 'ui-monospace, SFMono-Regular, monospace' },
+];
 
 interface CanvasSnapshot {
   version: 1;
@@ -69,14 +77,20 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   const [showColors, setShowColors] = useState(false);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
+    pointerId: number;
     id?: string;
     startX: number;
     startY: number;
+    clientStartX?: number;
+    clientStartY?: number;
+    moved?: boolean;
+    focusTarget?: HTMLTextAreaElement | null;
     item?: CanvasItem;
     draftType?: CanvasTool;
     resize?: ResizeHandle;
     arrowEnd?: ArrowEndpoint;
   } | null>(null);
+  const draftRef = useRef<CanvasItem | null>(null);
   const saveTimer = useRef<number | null>(null);
   const mountedRef = useRef(false);
 
@@ -99,13 +113,28 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   // Convert a pointer event into surface coordinates. We use the scrollable
   // container's bounding rect and add scrollLeft/Top so coordinates stay
   // correct after the user pans the canvas.
-  const pointFromEvent = (event: React.PointerEvent) => {
+  const pointFromClient = (clientX: number, clientY: number) => {
     const el = canvasRef.current;
     const rect = el?.getBoundingClientRect();
     return {
-      x: event.clientX - (rect?.left ?? 0) + (el?.scrollLeft ?? 0),
-      y: event.clientY - (rect?.top ?? 0) + (el?.scrollTop ?? 0),
+      x: clientX - (rect?.left ?? 0) + (el?.scrollLeft ?? 0),
+      y: clientY - (rect?.top ?? 0) + (el?.scrollTop ?? 0),
     };
+  };
+
+  const pointFromEvent = (event: React.PointerEvent) => pointFromClient(event.clientX, event.clientY);
+
+  const beginCanvasInteraction = (
+    event: React.PointerEvent,
+    drag: Omit<NonNullable<typeof dragRef.current>, 'pointerId'>,
+  ) => {
+    dragRef.current = { ...drag, pointerId: event.pointerId };
+    try {
+      canvasRef.current?.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture can fail in a few mobile browser edge cases; dragging
+      // still works while the pointer stays over the canvas.
+    }
   };
 
   const addNote = (x: number, y: number) => {
@@ -156,17 +185,17 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
     if (tool === 'rect' || tool === 'ellipse') {
       const shape: CanvasItem = { id: createId(), type: tool, x: point.x, y: point.y, w: 1, h: 1 };
-      dragRef.current = { startX: point.x, startY: point.y, draftType: tool };
+      draftRef.current = shape;
       setDraft(shape);
-      event.currentTarget.setPointerCapture(event.pointerId);
+      beginCanvasInteraction(event, { startX: point.x, startY: point.y, draftType: tool });
       return;
     }
 
     if (tool === 'arrow') {
       const arrow: CanvasItem = { id: createId(), type: 'arrow', x1: point.x, y1: point.y, x2: point.x, y2: point.y };
-      dragRef.current = { startX: point.x, startY: point.y, draftType: tool };
+      draftRef.current = arrow;
       setDraft(arrow);
-      event.currentTarget.setPointerCapture(event.pointerId);
+      beginCanvasInteraction(event, { startX: point.x, startY: point.y, draftType: tool });
     }
   };
 
@@ -175,12 +204,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
     event.stopPropagation();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
-    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item };
-    try {
-      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    } catch {
-      // noop
-    }
+    beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item });
   };
 
   // Drag-or-edit handler for note/text bodies. Begins a drag on pointerdown but
@@ -193,63 +217,43 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   ) => {
     if (tool !== 'select') return;
     // If the textarea is already focused (user is editing), don't start a drag.
+    const target = event.target as HTMLElement;
+    const usingDragHandle = Boolean(target.closest('[data-drag-handle]'));
     const active = document.activeElement as HTMLElement | null;
-    if (active && event.currentTarget.contains(active) && active.tagName === 'TEXTAREA') {
+    if (!usingDragHandle && active && event.currentTarget.contains(active) && active.tagName === 'TEXTAREA') {
       return;
     }
     event.stopPropagation();
     event.preventDefault();
     const point = pointFromEvent(event);
+    const focusTarget = (target.closest('textarea') ?? event.currentTarget.querySelector('textarea')) as HTMLTextAreaElement | null;
     setSelectedId(item.id);
-    dragRef.current = {
+    beginCanvasInteraction(event, {
       id: item.id,
       startX: point.x,
       startY: point.y,
+      clientStartX: event.clientX,
+      clientStartY: event.clientY,
+      moved: false,
+      focusTarget,
       item,
-    };
-    try {
-      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    } catch {
-      // noop
-    }
-    // Track movement to decide tap-vs-drag on pointerup
-    const wrapper = event.currentTarget;
-    const startedAt = { x: event.clientX, y: event.clientY };
-    let moved = false;
-    const onMove = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - startedAt.x, e.clientY - startedAt.y) > TAP_THRESHOLD) {
-        moved = true;
-      }
-    };
-    const onUp = () => {
-      wrapper.removeEventListener('pointermove', onMove);
-      wrapper.removeEventListener('pointerup', onUp);
-      wrapper.removeEventListener('pointercancel', onUp);
-      if (!moved) {
-        // Tap: focus the textarea so the user can type
-        const ta = wrapper.querySelector('textarea');
-        if (ta) (ta as HTMLTextAreaElement).focus();
-      }
-    };
-    wrapper.addEventListener('pointermove', onMove);
-    wrapper.addEventListener('pointerup', onUp);
-    wrapper.addEventListener('pointercancel', onUp);
+    });
   };
 
   const handleResizeStart = (event: React.PointerEvent, item: CanvasItem, handle: ResizeHandle) => {
     event.stopPropagation();
+    event.preventDefault();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
-    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item, resize: handle };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item, resize: handle });
   };
 
   const handleArrowEndpointStart = (event: React.PointerEvent, item: CanvasItem, end: ArrowEndpoint) => {
     event.stopPropagation();
+    event.preventDefault();
     const point = pointFromEvent(event);
     setSelectedId(item.id);
-    dragRef.current = { id: item.id, startX: point.x, startY: point.y, item, arrowEnd: end };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    beginCanvasInteraction(event, { id: item.id, startX: point.x, startY: point.y, item, arrowEnd: end });
   };
 
   const applyResize = (item: CanvasItem, handle: ResizeHandle, dx: number, dy: number): CanvasItem => {
@@ -273,15 +277,29 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
+    if (event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
     const point = pointFromEvent(event);
     const dx = point.x - drag.startX;
     const dy = point.y - drag.startY;
 
-    if (drag.draftType && draft) {
-      if (draft.type === 'arrow') {
-        setDraft({ ...draft, x2: point.x, y2: point.y });
+    if (
+      drag.clientStartX !== undefined &&
+      drag.clientStartY !== undefined &&
+      Math.hypot(event.clientX - drag.clientStartX, event.clientY - drag.clientStartY) > TAP_THRESHOLD
+    ) {
+      drag.moved = true;
+    }
+
+    if (drag.draftType && draftRef.current) {
+      if (draftRef.current.type === 'arrow') {
+        const next = { ...draftRef.current, x2: point.x, y2: point.y };
+        draftRef.current = next;
+        setDraft(next);
       } else {
-        setDraft({ ...draft, ...normalizeBox(drag.startX, drag.startY, dx, dy) });
+        const next = { ...draftRef.current, ...normalizeBox(drag.startX, drag.startY, dx, dy) };
+        draftRef.current = next;
+        setDraft(next);
       }
       return;
     }
@@ -321,21 +339,33 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (draft) {
+    const drag = dragRef.current;
+    if (drag && event.pointerId !== drag.pointerId) return;
+
+    const finalDraft = draftRef.current;
+    if (finalDraft) {
       const shouldCommit =
-        draft.type === 'arrow'
-          ? Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) > 8
-          : draft.w > 8 && draft.h > 8;
+        finalDraft.type === 'arrow'
+          ? Math.hypot(finalDraft.x2 - finalDraft.x1, finalDraft.y2 - finalDraft.y1) > 8
+          : finalDraft.w > 8 && finalDraft.h > 8;
       if (shouldCommit) {
-        setItems((prev) => [...prev, draft]);
-        setSelectedId(draft.id);
+        setItems((prev) => [...prev, finalDraft]);
+        setSelectedId(finalDraft.id);
       }
+      draftRef.current = null;
       setDraft(null);
       setTool('select');
     }
+
+    if (drag?.focusTarget && !drag.moved) {
+      window.setTimeout(() => {
+        drag.focusTarget?.focus();
+      }, 0);
+    }
+
     dragRef.current = null;
     try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+      canvasRef.current?.releasePointerCapture(event.pointerId);
     } catch {
       // noop
     }
@@ -346,11 +376,15 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const updateColor = (id: string, color: string) => {
-    setItems((prev) => prev.map((item) => (item.id === id && (item.type === 'note' || item.type === 'rect' || item.type === 'ellipse') ? { ...item, color } : item)));
+    setItems((prev) => prev.map((item) => (item.id === id && item.type !== 'arrow' ? { ...item, color } : item)));
   };
 
   const updateFontSize = (id: string, fontSize: number) => {
     setItems((prev) => prev.map((item) => (item.id === id && item.type === 'text' ? { ...item, fontSize } : item)));
+  };
+
+  const updateTextFont = (id: string, fontFamily: TextFont) => {
+    setItems((prev) => prev.map((item) => (item.id === id && item.type === 'text' ? { ...item, fontFamily } : item)));
   };
 
   const deleteSelected = () => {
@@ -481,7 +515,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
   };
 
   const canShowColors =
-    selectedItem && (selectedItem.type === 'note' || selectedItem.type === 'rect' || selectedItem.type === 'ellipse');
+    selectedItem && (selectedItem.type === 'note' || selectedItem.type === 'text' || selectedItem.type === 'rect' || selectedItem.type === 'ellipse');
 
   // Pan tool = browser scrolls the surface (touch/trackpad/wheel pan), and
   // items become non-interactive so a finger drag anywhere pans the canvas.
@@ -549,7 +583,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
       )}
 
       {selectedItem?.type === 'text' && (
-        <div className="absolute left-3 top-14 z-20 flex items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
+        <div className="absolute left-3 top-14 z-20 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-2 rounded-md border border-border/70 bg-card/95 px-2 py-1 shadow-lg backdrop-blur">
           <span className="text-xs text-muted-foreground">Size</span>
           <input
             type="range"
@@ -560,6 +594,21 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
             className="h-1 w-32 cursor-pointer accent-primary"
           />
           <span className="w-8 text-right text-xs tabular-nums text-foreground">{selectedItem.fontSize ?? 18}</span>
+          <div className="h-5 w-px bg-border" />
+          {TEXT_FONTS.map((font) => (
+            <button
+              key={font.id}
+              type="button"
+              onClick={() => updateTextFont(selectedItem.id, font.id)}
+              className={cn(
+                'rounded-sm px-2 py-1 text-xs text-foreground transition-colors hover:bg-secondary',
+                (selectedItem.fontFamily ?? 'sans') === font.id && 'bg-secondary'
+              )}
+              style={{ fontFamily: font.value }}
+            >
+              {font.label}
+            </button>
+          ))}
         </div>
       )}
 
@@ -587,7 +636,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
               <path d="M0,0 L0,6 L9,3 z" className="fill-primary" />
             </marker>
           </defs>
-          <g className="pointer-events-auto">
+          <g className={itemsInteractive ? 'pointer-events-auto' : 'pointer-events-none'}>
             {items.filter((item) => item.type === 'rect' || item.type === 'ellipse' || item.type === 'arrow').map((item) => renderShape(item))}
             {draft && (draft.type === 'rect' || draft.type === 'ellipse' || draft.type === 'arrow') && renderShape(draft, true)}
           </g>
@@ -629,14 +678,20 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
               }}
               onPointerDown={(event) => handleBodyPointerDown(event, item)}
             >
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-6 rounded-t-md border-b border-black/10 bg-black/5" />
+              <div
+                data-drag-handle
+                className="absolute inset-x-0 top-0 z-10 flex h-7 cursor-move items-center justify-center rounded-t-md border-b border-border/40 bg-muted/20"
+                title="Move note"
+              >
+                <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+              </div>
               <textarea
                 value={item.text}
                 onChange={(event) => updateText(item.id, event.target.value)}
                 onFocus={() => setSelectedId(item.id)}
                 readOnly={!selected}
                 className={cn(
-                  'h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-8 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground',
+                  'h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-9 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground',
                   selected ? 'cursor-text touch-auto select-text' : 'pointer-events-none'
                 )}
                 placeholder="Idea…"
@@ -650,6 +705,8 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
         {items.map((item) => {
           if (item.type !== 'text') return null;
           const selected = selectedId === item.id;
+          const colorMeta = NOTE_COLORS.find((c) => c.name === item.color);
+          const fontMeta = TEXT_FONTS.find((font) => font.id === item.fontFamily) ?? TEXT_FONTS[0];
           return (
             <div
               key={item.id}
@@ -663,14 +720,28 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
               style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
               onPointerDown={(event) => handleBodyPointerDown(event, item)}
             >
+              {selected && (
+                <div
+                  data-drag-handle
+                  className="absolute -top-6 left-0 z-10 flex h-5 cursor-move items-center gap-1 rounded-sm border border-border/70 bg-card/95 px-1.5 text-muted-foreground shadow-sm"
+                  title="Move text"
+                >
+                  <GripHorizontal className="h-3 w-3" />
+                </div>
+              )}
               <textarea
                 value={item.text}
                 onChange={(event) => updateText(item.id, event.target.value)}
                 onFocus={() => setSelectedId(item.id)}
                 readOnly={!selected}
-                style={{ fontSize: item.fontSize ?? 18, lineHeight: 1.25 }}
+                style={{
+                  color: colorMeta ? colorMeta.border : 'hsl(var(--foreground))',
+                  fontFamily: fontMeta.value,
+                  fontSize: item.fontSize ?? 18,
+                  lineHeight: 1.25,
+                }}
                 className={cn(
-                  'h-full w-full resize-none border-0 bg-transparent p-1 font-medium text-foreground outline-none placeholder:text-muted-foreground',
+                  'h-full w-full resize-none border-0 bg-transparent p-1 font-medium outline-none placeholder:text-muted-foreground',
                   selected ? 'cursor-text touch-auto select-text' : 'pointer-events-none'
                 )}
                 placeholder="Type…"
