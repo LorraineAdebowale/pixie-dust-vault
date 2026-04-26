@@ -582,12 +582,14 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           if (item.type !== 'note') return null;
           const selected = selectedId === item.id;
           const colorMeta = NOTE_COLORS.find((c) => c.name === item.color) ?? NOTE_COLORS[0];
+          const isEditing = selected && document.activeElement?.tagName === 'TEXTAREA';
           return (
             <div
               key={item.id}
               className={cn(
-                'absolute z-10 rounded-md border shadow-lg transition-shadow',
-                selected ? 'ring-2 ring-accent/50' : ''
+                'absolute z-10 touch-none select-none rounded-md border shadow-lg transition-shadow',
+                selected ? 'ring-2 ring-accent/50' : '',
+                tool === 'select' ? 'cursor-move' : ''
               )}
               style={{
                 left: item.x,
@@ -597,17 +599,18 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
                 background: colorMeta.bg,
                 borderColor: selected ? 'hsl(var(--accent))' : colorMeta.border,
               }}
+              onPointerDown={(event) => handleBodyPointerDown(event, item)}
             >
-              <div
-                className="absolute inset-x-0 top-0 h-6 cursor-move rounded-t-md border-b border-black/10 bg-black/5"
-                onPointerDown={(event) => handleItemPointerDown(event, item)}
-              />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-6 rounded-t-md border-b border-black/10 bg-black/5" />
               <textarea
                 value={item.text}
                 onChange={(event) => updateText(item.id, event.target.value)}
-                onPointerDown={(e) => e.stopPropagation()}
                 onFocus={() => setSelectedId(item.id)}
-                className="h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-8 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground"
+                readOnly={!selected}
+                className={cn(
+                  'h-full w-full resize-none rounded-md border-0 bg-transparent px-3 pb-3 pt-8 text-sm leading-snug text-foreground outline-none placeholder:text-muted-foreground',
+                  selected ? 'cursor-text touch-auto select-text' : 'pointer-events-none'
+                )}
                 placeholder="Idea…"
               />
               {selected && renderResizeHandles(item)}
@@ -622,26 +625,24 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
           return (
             <div
               key={item.id}
-              className={cn('absolute z-10 rounded-sm', selected && 'ring-2 ring-accent/50')}
+              className={cn(
+                'absolute z-10 touch-none select-none rounded-sm',
+                selected && 'ring-2 ring-accent/50',
+                tool === 'select' ? 'cursor-move' : ''
+              )}
               style={{ left: item.x, top: item.y, width: item.w, height: item.h }}
+              onPointerDown={(event) => handleBodyPointerDown(event, item)}
             >
-              <div
-                className="absolute -left-2 -top-2 z-20 h-4 w-4 cursor-move rounded-sm bg-accent/80 opacity-0 transition-opacity"
-                style={{ opacity: selected ? 1 : 0 }}
-                onPointerDown={(event) => handleItemPointerDown(event, item)}
-              />
               <textarea
                 value={item.text}
                 onChange={(event) => updateText(item.id, event.target.value)}
-                onPointerDown={(e) => {
-                  if (tool === 'select') {
-                    e.stopPropagation();
-                    setSelectedId(item.id);
-                  }
-                }}
                 onFocus={() => setSelectedId(item.id)}
+                readOnly={!selected}
                 style={{ fontSize: item.fontSize ?? 18, lineHeight: 1.25 }}
-                className="h-full w-full resize-none border-0 bg-transparent p-1 font-medium text-foreground outline-none placeholder:text-muted-foreground"
+                className={cn(
+                  'h-full w-full resize-none border-0 bg-transparent p-1 font-medium text-foreground outline-none placeholder:text-muted-foreground',
+                  selected ? 'cursor-text touch-auto select-text' : 'pointer-events-none'
+                )}
                 placeholder="Type…"
               />
               {selected && renderResizeHandles(item)}
