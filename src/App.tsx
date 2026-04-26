@@ -7,12 +7,14 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
+import Home from "./pages/Home";
 import Gallery from "./pages/Gallery";
 import Timeline from "./pages/Timeline";
 import TagCloud from "./pages/TagCloud";
 import ListView from "./pages/ListView";
 import MoodBoard from "./pages/MoodBoard";
 import Notes from "./pages/Notes";
+import PlaylistView from "./pages/PlaylistView";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,12 +29,15 @@ const App = () => (
           <Routes>
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/" element={<ProtectedRoute><Gallery /></ProtectedRoute>} />
+            <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+            <Route path="/playlist/:id" element={<ProtectedRoute><PlaylistView /></ProtectedRoute>} />
+            <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
+            {/* Power-user / browse views — kept available, reachable via search */}
+            <Route path="/gallery" element={<ProtectedRoute><Gallery /></ProtectedRoute>} />
             <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
             <Route path="/tags" element={<ProtectedRoute><TagCloud /></ProtectedRoute>} />
             <Route path="/list" element={<ProtectedRoute><ListView /></ProtectedRoute>} />
             <Route path="/board" element={<ProtectedRoute><MoodBoard /></ProtectedRoute>} />
-            <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
