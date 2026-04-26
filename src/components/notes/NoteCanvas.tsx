@@ -440,7 +440,7 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
     if (item.type === 'arrow') {
       return (
-        <g key={item.id}>
+        <g key={item.id} data-canvas-item>
           <line
             x1={item.x1}
             y1={item.y1}
