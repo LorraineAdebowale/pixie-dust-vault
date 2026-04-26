@@ -5,9 +5,11 @@ import { Input } from '@/components/ui/input';
 import { useNotes, Note, NoteKind } from '@/hooks/useNotes';
 import { RichTextEditor } from '@/components/notes/RichTextEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
-import { Plus, Search, Trash2, FileText, PenLine, Star } from 'lucide-react';
+import { Plus, Search, Trash2, FileText, PenLine, Star, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Sheet, SheetContent, SheetTitle, SheetHeader } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 // Extract first meaningful line of text from Tiptap JSON
 const extractTitle = (doc: any): string => {
