@@ -63,6 +63,17 @@ export const UploadZone = ({ onFileUpload, className }: UploadZoneProps) => {
 
         if (uploadError) throw uploadError;
 
+        // Ask AI for calm, descriptive tags (best-effort, never blocks upload)
+        let tags: string[] = [];
+        try {
+          const { data: tagData } = await supabase.functions.invoke('auto-tag', {
+            body: { name: file.name, type: fileType },
+          });
+          if (Array.isArray(tagData?.tags)) tags = tagData.tags;
+        } catch {
+          /* ignore — tags are optional */
+        }
+
         // Create database record
         const { error: dbError } = await supabase
           .from('files')
@@ -72,7 +83,8 @@ export const UploadZone = ({ onFileUpload, className }: UploadZoneProps) => {
             type: fileType,
             size: file.size,
             storage_path: filePath,
-            thumbnail_path: file.type.startsWith('image/') ? filePath : null
+            thumbnail_path: file.type.startsWith('image/') ? filePath : null,
+            tags,
           });
 
         if (dbError) throw dbError;
