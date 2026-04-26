@@ -97,7 +97,7 @@ export default function Auth() {
       if (error) throw error;
 
       toast.success('Welcome back!');
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err: any) {
       if (err.message?.includes('Invalid login credentials')) {
         setError('Incorrect email or password. Please try again.');
