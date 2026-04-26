@@ -123,11 +123,27 @@ const NotesPage = () => {
     if (selectedId === id) setSelectedId(null);
   };
 
-  // Manual rename — disables auto-titling for this note
+  // Manual rename — disables auto-titling for this note. Keeps an empty
+  // string in the local draft so the user can fully clear and retype.
   const handleTitle = (val: string) => {
     if (!selected) return;
+    setTitleDraft(val);
     manualTitles.current.add(selected.id);
-    updateNoteMeta(selected.id, { title: val || (selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note') });
+    // Only commit non-empty values to storage while typing; empty stays local
+    // until the user blurs (then we fall back to the default).
+    if (val.trim()) {
+      updateNoteMeta(selected.id, { title: val });
+    }
+  };
+
+  const handleTitleBlur = () => {
+    if (!selected) return;
+    if (titleDraft !== null && !titleDraft.trim()) {
+      const fallback = selected.kind === 'canvas' ? 'Untitled Canvas' : 'Untitled Note';
+      updateNoteMeta(selected.id, { title: fallback });
+      manualTitles.current.delete(selected.id);
+    }
+    setTitleDraft(null);
   };
 
   // Editor content change — save payload + maybe auto-title
