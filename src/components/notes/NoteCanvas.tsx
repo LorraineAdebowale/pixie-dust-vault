@@ -528,7 +528,11 @@ export const NoteCanvas = ({ value, onChange }: Props) => {
 
   return (
     <div className="absolute inset-0 h-full min-h-[480px] w-full overflow-hidden bg-background">
-      <div className="absolute left-3 top-3 z-20 flex items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1 shadow-lg backdrop-blur">
+      {/* Toolbar — sits in the canvas viewport (outside the scrolling surface)
+          so it stays visible no matter how the user pans. Wraps on narrow
+          screens so every tool is reachable on mobile. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center px-2 pt-2 sm:justify-start sm:px-3 sm:pt-3">
+        <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-md border border-border/70 bg-card/95 p-1 shadow-lg backdrop-blur">
         {tools.map(({ id, icon: Icon, label }) => (
           <Button
             key={id}
