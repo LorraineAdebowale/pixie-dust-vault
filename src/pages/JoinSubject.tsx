@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Navbar } from '@/components/Navbar';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { useSubjects } from '@/hooks/useSubjects';
+import { BookOpen, Tag as TagIcon, Users } from 'lucide-react';
+
+const JoinSubject = () => {
+  const { code } = useParams<{ code: string }>();
+  const navigate = useNavigate();
+  const { previewByCode, redeemInvite } = useSubjects();
+  const [preview, setPreview] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [joining, setJoining] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      if (!code) return;
+      const p = await previewByCode(code);
+      setPreview(p);
+      setLoading(false);
+    })();
+  }, [code, previewByCode]);
+
+  const handleJoin = async () => {
+    if (!code) return;
+    setJoining(true);
+    const res = await redeemInvite(code);
+    setJoining(false);
+    if (res) navigate(`/subjects/${res.subjectId}`);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <main className="max-w-xl mx-auto px-4 sm:px-6 py-12">
+        <Card className="p-6 sm:p-8 glass-card space-y-5">
+          {loading ? (
+            <p className="text-muted-foreground text-center">Looking up invite…</p>
+          ) : !preview ? (
+            <>
+              <h1 className="text-xl font-semibold">Invite not found</h1>
+              <p className="text-sm text-muted-foreground">
+                The code <span className="font-mono">{code}</span> isn't valid. Double-check and try again.
+              </p>
+              <Button onClick={() => navigate('/subjects')} variant="outline">
+                Go to subjects
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-gradient-electric flex items-center justify-center">
+                  <BookOpen className="w-6 h-6 text-primary-foreground" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs uppercase tracking-wider text-muted-foreground">You've been invited to</p>
+                  <h1 className="text-2xl font-semibold truncate">{preview.name}</h1>
+                </div>
+              </div>
+              {preview.description && (
+                <p className="text-sm text-muted-foreground">{preview.description}</p>
+              )}
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <TagIcon className="w-4 h-4" /> {preview.tag_count} tags
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Users className="w-4 h-4" /> {preview.subscriber_count} members
+                </span>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <Button onClick={handleJoin} disabled={joining} className="flex-1">
+                  {joining ? 'Joining…' : 'Join subject'}
+                </Button>
+                <Button variant="outline" onClick={() => navigate('/subjects')}>
+                  Cancel
+                </Button>
+              </div>
+            </>
+          )}
+        </Card>
+      </main>
+    </div>
+  );
+};
+
+export default JoinSubject;
