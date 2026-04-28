@@ -159,14 +159,14 @@ const Subjects = () => {
                   <Plus className="w-4 h-4 mr-1.5" /> New subject
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-lg">
-                <DialogHeader>
+              <DialogContent className="max-w-lg max-h-[90vh] flex flex-col p-0 gap-0">
+                <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
                   <DialogTitle>Create a subject</DialogTitle>
                   <DialogDescription>
                     Name it and choose which tags to share. You'll get a code to hand out straight away.
                   </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
+                <div className="space-y-4 overflow-y-auto px-6 py-4 flex-1 min-h-0">
                   <div className="space-y-1.5">
                     <Label htmlFor="subj-name">Name</Label>
                     <Input
@@ -188,9 +188,16 @@ const Subjects = () => {
                     />
                   </div>
 
-                  {/* Tags */}
-                  <div className="space-y-2">
-                    <Label>Tags to share</Label>
+                  {/* Tags — always visible */}
+                  <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="text-sm font-medium flex items-center gap-1.5">
+                        <TagIcon className="w-4 h-4 text-primary" /> Tags to share
+                      </Label>
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {newTags.length} selected
+                      </span>
+                    </div>
 
                     {/* Selected tags */}
                     {newTags.length > 0 && (
@@ -228,10 +235,10 @@ const Subjects = () => {
                     </div>
 
                     {/* Suggestions from existing files */}
-                    {suggestedTags.length > 0 && (
+                    {suggestedTags.length > 0 ? (
                       <div className="space-y-1.5 pt-1">
                         <p className="text-xs text-muted-foreground">From your files — tap to include:</p>
-                        <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                        <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
                           {suggestedTags.map((t) => {
                             const active = newTags.includes(t);
                             return (
@@ -247,6 +254,10 @@ const Subjects = () => {
                           })}
                         </div>
                       </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        No existing tags found — type one above to create the first.
+                      </p>
                     )}
 
                     {newTags.length === 0 && (
@@ -256,7 +267,7 @@ const Subjects = () => {
                     )}
                   </div>
                 </div>
-                <DialogFooter>
+                <DialogFooter className="px-6 py-4 border-t border-border/50 shrink-0">
                   <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
                   <Button onClick={handleCreate} disabled={submitting || !newName.trim()}>
                     {submitting ? 'Creating…' : 'Create subject'}

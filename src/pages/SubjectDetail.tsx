@@ -68,17 +68,24 @@ const SubjectDetail = () => {
 
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
     (async () => {
       setTagsLoading(true);
       const t = await getSubjectTags(id);
+      if (cancelled) return;
       setTags(t);
       setTagsLoading(false);
       if (isOwner) {
         const subs = await getSubscribers(id);
+        if (cancelled) return;
         setSubscribers(subs);
       }
     })();
-  }, [id, isOwner, getSubjectTags, getSubscribers]);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isOwner]);
 
   // Suggest tags from the user's own files for the editor
   useEffect(() => {
