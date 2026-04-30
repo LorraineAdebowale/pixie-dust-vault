@@ -69,12 +69,6 @@ export const Home = () => {
     else toast.error('Could not create playlist');
   };
 
-  const handleNewPlaylist = async () => {
-    const pl = await createPlaylist({ title: 'New playlist' });
-    if (pl) navigate(`/playlist/${pl.id}`);
-    else toast.error('Could not create playlist');
-  };
-
   const userPlaylists = playlists;
 
   return (
