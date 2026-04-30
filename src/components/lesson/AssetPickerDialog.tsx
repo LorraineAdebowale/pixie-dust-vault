@@ -85,13 +85,17 @@ export const AssetPickerDialog = ({ open, onOpenChange, onPick }: Props) => {
                 kind: 'link',
               };
             }
-            // Note / canvas / other → link to /c/:slug
+            // Note / canvas / upload → link to /c/:slug (file card / hyperlink)
             const target = `${origin}/c/${row.slug ?? row.id}`;
             const kind: PickedAsset['kind'] =
               k === 'note' || k === 'lesson'
                 ? 'note'
                 : k === 'canvas'
                 ? 'canvas'
+                : row.type === 'video'
+                ? 'video'
+                : row.type === 'audio'
+                ? 'audio'
                 : 'document';
             return { id: row.id, name: row.name, url: target, kind };
           })
