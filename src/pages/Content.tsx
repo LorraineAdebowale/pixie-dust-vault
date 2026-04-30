@@ -132,6 +132,26 @@ const ContentPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
+  // Fetch a signed URL for uploaded assets so we can render image/video/audio/PDF inline
+  useEffect(() => {
+    if (!item || item.kind !== 'upload') {
+      setAssetUrl(null);
+      return;
+    }
+    let cancelled = false;
+    setAssetLoading(true);
+    setAssetUrl(null);
+    getPreviewUrl(item.id).then((url) => {
+      if (cancelled) return;
+      setAssetUrl(url);
+      setAssetLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id, item?.kind]);
+
   const dirty = useMemo(() => {
     if (!item) return false;
     return (
