@@ -17,8 +17,10 @@ import {
   Clock,
   Pin,
   Focus,
+  Sparkles,
 } from 'lucide-react';
 import { GlobalSearch } from '@/components/GlobalSearch';
+import { AddNewDialog } from '@/components/AddNewDialog';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -39,6 +41,7 @@ export const Home = () => {
   const { createNote } = useNotes();
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [addNewOpen, setAddNewOpen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
 
   // Greeting uses first name from email if no name set
@@ -123,36 +126,52 @@ export const Home = () => {
             </kbd>
           </button>
 
-          {/* Create actions — only two, on purpose */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-focus-dim={focusMode ? 'true' : 'false'}>
+          {/* One unified Add New entry point + secondary quick actions */}
+          <section className="space-y-3" data-focus-dim={focusMode ? 'true' : 'false'}>
             <button
-              onClick={handleNewNote}
-              className="group flex items-center gap-4 rounded-2xl border border-border/60 bg-card/60 hover:bg-card px-5 py-5 text-left transition-colors"
+              onClick={() => setAddNewOpen(true)}
+              className="group w-full flex items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 to-accent/5 hover:from-primary/15 hover:to-accent/10 px-5 py-5 text-left transition-colors"
             >
-              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <PenLine className="w-6 h-6" />
+              <div className="w-12 h-12 rounded-xl bg-gradient-electric text-primary-foreground flex items-center justify-center shrink-0 shadow-md">
+                <Plus className="w-6 h-6" />
               </div>
-              <div>
-                <div className="font-medium">New note</div>
+              <div className="flex-1 min-w-0">
+                <div className="font-medium flex items-center gap-2">
+                  Add new
+                  <Sparkles className="w-3.5 h-3.5 text-accent" />
+                </div>
                 <div className="text-sm text-muted-foreground">
-                  Just words. No pressure.
+                  Upload a file, save a link, or write a lesson — all in one place.
                 </div>
               </div>
             </button>
-            <button
-              onClick={handleNewCanvas}
-              className="group flex items-center gap-4 rounded-2xl border border-border/60 bg-card/60 hover:bg-card px-5 py-5 text-left transition-colors"
-            >
-              <div className="w-12 h-12 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
-                <PaintbrushVertical className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="font-medium">New canvas</div>
-                <div className="text-sm text-muted-foreground">
-                  Sketch and arrange ideas freely.
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                onClick={handleNewNote}
+                className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-card/40 hover:bg-card px-4 py-3 text-left transition-colors"
+              >
+                <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <PenLine className="w-4 h-4" />
                 </div>
-              </div>
-            </button>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium">Quick note</div>
+                  <div className="text-xs text-muted-foreground">Just words.</div>
+                </div>
+              </button>
+              <button
+                onClick={handleNewCanvas}
+                className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-card/40 hover:bg-card px-4 py-3 text-left transition-colors"
+              >
+                <div className="w-9 h-9 rounded-lg bg-accent/10 text-accent flex items-center justify-center shrink-0">
+                  <PaintbrushVertical className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium">Quick canvas</div>
+                  <div className="text-xs text-muted-foreground">Sketch ideas.</div>
+                </div>
+              </button>
+            </div>
           </section>
 
           {/* Playlists */}
@@ -236,6 +255,7 @@ export const Home = () => {
       </main>
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
     </div>
   );
 };

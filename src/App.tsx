@@ -18,6 +18,7 @@ import PlaylistView from "./pages/PlaylistView";
 import Subjects from "./pages/Subjects";
 import SubjectDetail from "./pages/SubjectDetail";
 import JoinSubject from "./pages/JoinSubject";
+import Lesson from "./pages/Lesson";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +40,7 @@ const App = () => (
             <Route path="/subjects" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
             <Route path="/subjects/:id" element={<ProtectedRoute><SubjectDetail /></ProtectedRoute>} />
             <Route path="/join/:code" element={<ProtectedRoute><JoinSubject /></ProtectedRoute>} />
+            <Route path="/lessons/:slug" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             {/* Power-user / browse views — kept available, reachable via search */}
             <Route path="/gallery" element={<ProtectedRoute><Gallery /></ProtectedRoute>} />
             <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
