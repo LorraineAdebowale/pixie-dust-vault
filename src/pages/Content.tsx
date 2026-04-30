@@ -375,25 +375,19 @@ const ContentPage = () => {
                   )}
                 </Button>
 
-                {editing && !isCanvas && (
-                  <Button
-                    size="sm"
-                    onClick={handleSave}
-                    disabled={saving || !dirty}
+                {editing && (
+                  <span
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground px-2 py-1 rounded-md border border-border/60"
+                    aria-live="polite"
+                    title="Changes are saved automatically"
                   >
                     {saving ? (
-                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    ) : null}
-                    Save
-                  </Button>
-                )}
-                {editing && isCanvas && (
-                  <Button size="sm" onClick={handleSave} disabled={saving || !dirty}>
-                    {saving ? (
-                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    ) : null}
-                    Save meta
-                  </Button>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    )}
+                    {savedLabel}
+                  </span>
                 )}
               </div>
             </div>
