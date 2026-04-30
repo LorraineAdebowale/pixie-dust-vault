@@ -5,10 +5,9 @@ import { toast } from 'sonner';
 /**
  * useContent — universal CRUD for the unified Content asset model.
  *
- * Every "Content" item lives in `public.files`. The discriminator is `kind`:
+ * Every "Asset" lives in `public.files`. The discriminator is `kind`:
  *   - 'note'   → Tiptap rich-text (HTML stored in `body`, JSON payload in storage for legacy notes)
  *   - 'canvas' → Tldraw-style canvas snapshot stored as JSON in storage
- *   - 'lesson' → legacy Tiptap lesson (kept for back-compat; new writes go to 'note')
  *   - 'link'   → external URL bookmark
  *   - 'upload' → local file
  *
@@ -16,7 +15,7 @@ import { toast } from 'sonner';
  *   slug, status (draft|published), hero_image_url, hero_prompt, blog_mode.
  */
 
-export type ContentKind = 'note' | 'canvas' | 'lesson' | 'link' | 'upload';
+export type ContentKind = 'note' | 'canvas' | 'link' | 'upload';
 
 export interface ContentItem {
   id: string;
@@ -69,8 +68,8 @@ export const useContent = () => {
   }, []);
 
   /**
-   * Create a brand-new Content item. For note/canvas/lesson/link we write a
-   * tiny JSON placeholder to storage so the existing files RLS keeps working.
+   * Create a brand-new Asset. For note/canvas/link we write a tiny JSON
+   * placeholder to storage so the existing files RLS keeps working.
    */
   const createContent = useCallback(
     async (input: {
@@ -91,11 +90,11 @@ export const useContent = () => {
         const id = crypto.randomUUID();
         const storage_path = `${userId}/${input.kind}/${id}.json`;
 
-        // Initial payload: empty object for note/canvas/lesson, {url} for link.
+        // Initial payload: empty object for note, {url} for link, list for canvas.
         const initial =
           input.kind === 'link'
             ? { url: input.url ?? '' }
-            : input.kind === 'note' || input.kind === 'lesson'
+            : input.kind === 'note'
             ? {}
             : { version: 1, items: [] };
 
@@ -111,11 +110,7 @@ export const useContent = () => {
         if (upErr) throw upErr;
 
         const dbType =
-          input.kind === 'link'
-            ? 'bookmark'
-            : input.kind === 'lesson'
-            ? 'note'
-            : input.kind; // 'note' | 'canvas'
+          input.kind === 'link' ? 'bookmark' : input.kind; // 'note' | 'canvas'
 
         const fallbackName =
           input.kind === 'link'
