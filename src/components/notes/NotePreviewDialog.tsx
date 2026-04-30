@@ -69,7 +69,7 @@ export const NotePreviewDialog = ({
 
   const copyLink = async () => {
     if (!note) return;
-    const url = `${window.location.origin}/notes/${note.id}`;
+    const url = `${window.location.origin}/c/${note.id}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success('Link copied');
