@@ -14,44 +14,107 @@ export type Database = {
   }
   public: {
     Tables: {
-      files: {
+      asset_tags: {
         Row: {
           created_at: string
-          favorite: boolean | null
+          file_id: string
           id: string
+          tag_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          file_id: string
+          id?: string
+          tag_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          file_id?: string
+          id?: string
+          tag_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asset_tags_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asset_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      files: {
+        Row: {
+          blog_mode: boolean
+          body: string | null
+          created_at: string
+          favorite: boolean | null
+          hero_image_url: string | null
+          hero_prompt: string | null
+          id: string
+          kind: string
           name: string
           size: number
+          slug: string | null
+          status: string
           storage_path: string
           tags: string[] | null
           thumbnail_path: string | null
           type: string
           updated_at: string
+          url: string | null
           user_id: string
         }
         Insert: {
+          blog_mode?: boolean
+          body?: string | null
           created_at?: string
           favorite?: boolean | null
+          hero_image_url?: string | null
+          hero_prompt?: string | null
           id?: string
+          kind?: string
           name: string
           size: number
+          slug?: string | null
+          status?: string
           storage_path: string
           tags?: string[] | null
           thumbnail_path?: string | null
           type: string
           updated_at?: string
+          url?: string | null
           user_id: string
         }
         Update: {
+          blog_mode?: boolean
+          body?: string | null
           created_at?: string
           favorite?: boolean | null
+          hero_image_url?: string | null
+          hero_prompt?: string | null
           id?: string
+          kind?: string
           name?: string
           size?: number
+          slug?: string | null
+          status?: string
           storage_path?: string
           tags?: string[] | null
           thumbnail_path?: string | null
           type?: string
           updated_at?: string
+          url?: string | null
           user_id?: string
         }
         Relationships: []
@@ -258,6 +321,30 @@ export type Database = {
           },
         ]
       }
+      tags: {
+        Row: {
+          color: string | null
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -293,6 +380,7 @@ export type Database = {
           subject_id: string
         }[]
       }
+      slugify: { Args: { _input: string }; Returns: string }
       user_accessible_owner_tags: {
         Args: { _user_id: string }
         Returns: {
