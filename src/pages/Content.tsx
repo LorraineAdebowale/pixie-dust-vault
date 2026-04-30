@@ -110,7 +110,7 @@ const ContentPage = () => {
       // editor can render & re-save it as clean HTML.
       let resolvedBody = l.body ?? '';
       if (
-        (l.kind === 'note' || l.kind === 'lesson') &&
+        (l.kind === 'note' || (l.kind as string) === 'lesson') &&
         (!resolvedBody || !resolvedBody.trim())
       ) {
         const p = await loadPayload(l);
@@ -292,7 +292,7 @@ const ContentPage = () => {
     );
   }
 
-  const isWritable = item.kind === 'note' || item.kind === 'lesson';
+  const isWritable = item.kind === 'note' || (item.kind as string) === 'lesson';
   const isCanvas = item.kind === 'canvas';
   const isLink = item.kind === 'link';
   const isUpload = item.kind === 'upload';
