@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { RichTextEditor } from '@/components/notes/RichTextEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { useNotes, type Note } from '@/hooks/useNotes';
-import { ExternalLink, Pencil, Eye, Copy } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { legacyPayloadToHtml } from '@/lib/legacyNote';
+import { ExternalLink, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface NotePreviewDialogProps {
@@ -18,58 +20,104 @@ interface NotePreviewDialogProps {
   noteId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Start in edit mode rather than read-only preview. Default false. */
+  /** @deprecated edits now happen on the full /c/:slug page. */
   startInEdit?: boolean;
 }
 
 /**
- * Lightweight modal that previews a note or canvas inline (e.g. from a
- * playlist) and lets the user toggle into edit mode without leaving the page.
- * Falls back to a deep link to /notes/:id for the full standalone editor.
+ * Read-only preview modal for a note or canvas. Always pulls the freshest
+ * data from the `files` row so HTML written by the new Universal Content
+ * editor (`files.body`) is shown. Falls back to legacy JSON-in-Storage
+ * payloads for old notes that haven't been migrated yet. Editing is
+ * delegated to the full /c/:slug page via the "Open" button.
  */
 export const NotePreviewDialog = ({
   noteId,
   open,
   onOpenChange,
-  startInEdit = false,
 }: NotePreviewDialogProps) => {
-  const { notes, loadPayload, saveNotePayload } = useNotes();
-  const [payload, setPayload] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [editing, setEditing] = useState(startInEdit);
-
+  const { notes, loadPayload } = useNotes();
   const note: Note | undefined = notes.find((n) => n.id === noteId);
 
-  // Load payload whenever a note is opened
+  const [loading, setLoading] = useState(false);
+  const [title, setTitle] = useState<string>('');
+  /** Rendered HTML for notes (preferred path). */
+  const [html, setHtml] = useState<string>('');
+  /** Canvas JSON payload (canvases still live in Storage). */
+  const [canvasPayload, setCanvasPayload] = useState<any>(null);
+  const [slug, setSlug] = useState<string | null>(null);
+
   useEffect(() => {
-    if (!open || !note) {
-      setPayload(null);
+    if (!open || !noteId) {
+      setHtml('');
+      setCanvasPayload(null);
+      setTitle('');
+      setSlug(null);
       return;
     }
     let cancelled = false;
     setLoading(true);
-    setEditing(startInEdit);
-    loadPayload(note).then((p) => {
-      if (!cancelled) {
-        setPayload(p ?? {});
+
+    (async () => {
+      // Always re-fetch the file row so we have the latest body / name.
+      const { data: row, error } = await supabase
+        .from('files')
+        .select('id, name, type, kind, body, storage_path, slug')
+        .eq('id', noteId)
+        .maybeSingle();
+
+      if (cancelled) return;
+
+      if (error || !row) {
         setLoading(false);
+        return;
       }
-    });
+
+      setTitle(row.name ?? '');
+      setSlug(row.slug ?? null);
+
+      const kind = (row.kind ?? row.type) as string;
+
+      if (kind === 'canvas') {
+        // Canvases still load their payload from Storage.
+        if (note) {
+          const p = await loadPayload(note);
+          if (!cancelled) setCanvasPayload(p ?? {});
+        } else if (row.storage_path) {
+          try {
+            const { data: signed } = await supabase.storage
+              .from('files')
+              .createSignedUrl(row.storage_path, 3600);
+            if (signed?.signedUrl) {
+              const res = await fetch(signed.signedUrl);
+              const json = await res.json();
+              if (!cancelled) setCanvasPayload(json);
+            }
+          } catch {
+            if (!cancelled) setCanvasPayload({});
+          }
+        }
+      } else {
+        // Note / lesson — prefer fresh HTML body, fall back to legacy JSON.
+        if (row.body && row.body.trim()) {
+          setHtml(row.body);
+        } else if (note) {
+          const legacy = await loadPayload(note);
+          if (!cancelled) setHtml(legacyPayloadToHtml(legacy));
+        }
+      }
+
+      if (!cancelled) setLoading(false);
+    })();
+
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noteId, open]);
-
-  const handleChange = (next: any) => {
-    if (!note) return;
-    setPayload(next);
-    saveNotePayload(note, next);
-  };
+  }, [noteId, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const copyLink = async () => {
-    if (!note) return;
-    const url = `${window.location.origin}/c/${note.id}`;
+    if (!noteId) return;
+    const url = `${window.location.origin}/c/${slug ?? noteId}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success('Link copied');
@@ -78,48 +126,34 @@ export const NotePreviewDialog = ({
     }
   };
 
+  const isCanvas =
+    (note?.kind ?? '') === 'canvas' || canvasPayload !== null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl w-[95vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
         <DialogHeader className="px-4 sm:px-6 pt-4 pb-3 border-b border-border/50 shrink-0">
           <div className="flex items-center justify-between gap-2 flex-wrap pr-8">
             <DialogTitle className="truncate text-base sm:text-lg">
-              {note?.title ?? 'Loading…'}
+              {title || note?.title || 'Loading…'}
             </DialogTitle>
             <div className="flex items-center gap-1.5">
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setEditing((v) => !v)}
-                className="gap-1.5"
-                disabled={!note}
-              >
-                {editing ? (
-                  <>
-                    <Eye className="w-3.5 h-3.5" /> View
-                  </>
-                ) : (
-                  <>
-                    <Pencil className="w-3.5 h-3.5" /> Edit
-                  </>
-                )}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
                 onClick={copyLink}
                 className="gap-1.5"
-                disabled={!note}
+                disabled={!noteId}
                 title="Copy link"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Copy link</span>
               </Button>
-              {note && (
+              {noteId && (
                 <Button asChild size="sm" variant="outline" className="gap-1.5">
-                  <Link to={`/c/${note.id}`}>
+                  <Link to={`/c/${slug ?? noteId}`}>
                     <ExternalLink className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Open</span>
+                    <span className="hidden sm:inline">Open & edit</span>
                   </Link>
                 </Button>
               )}
@@ -127,42 +161,32 @@ export const NotePreviewDialog = ({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-hidden relative">
-          {!note ? (
+        <div className="flex-1 min-h-0 overflow-auto relative">
+          {!noteId ? (
             <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
-              Note not found.
+              Not found.
             </div>
-          ) : loading || payload === null ? (
+          ) : loading ? (
             <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
               Loading…
             </div>
-          ) : note.kind === 'note' ? (
-            editing ? (
-              <RichTextEditor value={payload} onChange={handleChange} />
-            ) : (
-              <ReadOnlyNote payload={payload} />
-            )
-          ) : editing ? (
-            <NoteCanvas value={payload} onChange={handleChange} />
+          ) : isCanvas ? (
+            <div className="h-full overflow-auto pointer-events-none">
+              <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+            </div>
+          ) : html ? (
+            <article
+              className="prose prose-invert max-w-3xl mx-auto px-6 py-8"
+              style={{ fontFamily: 'Merriweather, Georgia, serif' }}
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
           ) : (
-            <ReadOnlyCanvas payload={payload} />
+            <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
+              This note is empty.
+            </div>
           )}
         </div>
       </DialogContent>
     </Dialog>
   );
 };
-
-/** Render Tiptap JSON read-only via the editor in non-editable mode. */
-const ReadOnlyNote = ({ payload }: { payload: any }) => (
-  <div className="h-full overflow-auto pointer-events-none select-text">
-    <RichTextEditor value={payload} onChange={() => {}} />
-  </div>
-);
-
-/** Render canvas snapshot read-only (canvas already supports being viewed). */
-const ReadOnlyCanvas = ({ payload }: { payload: any }) => (
-  <div className="h-full overflow-auto pointer-events-none">
-    <NoteCanvas value={payload} onChange={() => {}} />
-  </div>
-);
