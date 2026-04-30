@@ -80,7 +80,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
       // RLS already filters subscribers to published-only; owners see all.
       const { data, error } = await supabase
         .from('files')
-        .select('id, name, slug, kind, status, tags, user_id')
+        .select('id, name, slug, kind, status, tags, user_id, hero_image_url, type')
         .order('updated_at', { ascending: false });
       if (error || cancelled) return;
       setItems((data ?? []) as AssetRow[]);
@@ -94,7 +94,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
         async () => {
           const { data } = await supabase
             .from('files')
-            .select('id, name, slug, kind, status, tags, user_id')
+            .select('id, name, slug, kind, status, tags, user_id, hero_image_url, type')
             .order('updated_at', { ascending: false });
           if (!cancelled) setItems((data ?? []) as AssetRow[]);
         }
