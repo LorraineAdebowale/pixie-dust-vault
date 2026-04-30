@@ -143,27 +143,82 @@ export const NotePreviewDialog = ({
     setEditing(true);
   };
 
-  const cancelEdit = () => {
-    setDraftHtml(html);
-    setDraftTitle(title);
-    setEditing(false);
-  };
+  // --- Autosave ---------------------------------------------------------
+  // Debounce draft changes and persist to the database. We track the last
+  // saved snapshot so we don't redundantly write the same content, and we
+  // expose an imperative `flushSave` for close/unmount.
+  const savedRef = useRef<{ html: string; title: string }>({ html: '', title: '' });
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
 
-  const save = async () => {
+  // Reset the saved snapshot whenever the loaded content changes.
+  useEffect(() => {
+    savedRef.current = { html, title };
+  }, [noteId, html, title]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const persist = async (nextHtml: string, nextTitle: string) => {
     if (!noteId) return;
+    const cleanTitle = nextTitle.trim() || 'Untitled';
+    if (
+      nextHtml === savedRef.current.html &&
+      cleanTitle === (savedRef.current.title || '').trim()
+    ) {
+      return;
+    }
     setSaving(true);
     const ok = await updateContent(noteId, {
-      name: draftTitle.trim() || 'Untitled',
-      body: draftHtml,
+      name: cleanTitle,
+      body: nextHtml,
     });
     setSaving(false);
     if (ok) {
-      setHtml(draftHtml);
-      setTitle(draftTitle.trim() || 'Untitled');
-      setEditing(false);
-      toast.success('Saved');
+      savedRef.current = { html: nextHtml, title: cleanTitle };
+      setHtml(nextHtml);
+      setTitle(cleanTitle);
+      setSavedAt(new Date());
     }
   };
+
+  // Debounced autosave on draft changes (only while editing).
+  useEffect(() => {
+    if (!editing || !noteId) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      persist(draftHtml, draftTitle);
+    }, 800);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftHtml, draftTitle, editing, noteId]);
+
+  // Flush pending save on dialog close / unmount.
+  const flushSave = async () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (editing) await persist(draftHtml, draftTitle);
+  };
+
+  const handleOpenChange = async (next: boolean) => {
+    if (!next) await flushSave();
+    onOpenChange(next);
+  };
+
+  const finishEditing = async () => {
+    await flushSave();
+    setEditing(false);
+  };
+
+  const savedLabel = (() => {
+    if (saving) return 'Saving…';
+    if (!savedAt) return 'Autosave on';
+    const diff = Math.max(0, Math.floor((Date.now() - savedAt.getTime()) / 1000));
+    if (diff < 5) return 'Saved';
+    if (diff < 60) return `Saved ${diff}s ago`;
+    return `Saved ${Math.floor(diff / 60)}m ago`;
+  })();
 
   const isCanvas = kind === 'canvas';
 
