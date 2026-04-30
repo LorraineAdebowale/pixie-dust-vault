@@ -26,7 +26,7 @@ interface NotePreviewDialogProps {
 }
 
 /**
- * Preview + inline-edit modal for a note/lesson/canvas. Notes & lessons are
+ * Preview + inline-edit modal for a note/canvas asset. Notes are
  * editable directly in the dialog using the same Tiptap AssetEditor used on
  * the /c/:slug page. Canvases remain read-only here (full canvas editing
  * still lives on the dedicated page).
