@@ -157,7 +157,7 @@ export const useLessons = () => {
           if (patch[f] !== undefined) dbPatch[f] = patch[f];
         }
         if (Object.keys(dbPatch).length === 0) return true;
-        const { error } = await supabase.from('files').update(dbPatch).eq('id', id);
+        const { error } = await supabase.from('files').update(dbPatch as any).eq('id', id);
         if (error) throw error;
         return true;
       } catch (e: any) {
