@@ -6,7 +6,7 @@ import {
   Search,
   LogOut,
   Sparkles,
-  StickyNote,
+  
   BookOpen,
   Plus,
 } from "lucide-react";
