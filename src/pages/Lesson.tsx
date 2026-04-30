@@ -13,6 +13,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { TagMultiSelect } from '@/components/TagMultiSelect';
+import { LessonEditor } from '@/components/lesson/LessonEditor';
 import { useLessons, type Lesson } from '@/hooks/useLessons';
 import { useTags } from '@/hooks/useTags';
 import {
@@ -379,19 +380,12 @@ const LessonPage = () => {
             )}
           >
             {editing ? (
-              <Textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Write your lesson… Markdown is welcome."
-                className={cn(
-                  'min-h-[50vh] resize-y border-0 bg-transparent focus-visible:ring-0 px-0',
-                  blogMode
-                    ? 'lesson-body--blog text-lg leading-relaxed'
-                    : 'text-base font-mono leading-relaxed'
-                )}
+              <LessonEditor value={body} onChange={setBody} />
+            ) : body && body.trim() ? (
+              <div
+                className="lesson-rendered"
+                dangerouslySetInnerHTML={{ __html: body }}
               />
-            ) : body.trim() ? (
-              <BlogRender markdown={body} blog={blogMode} />
             ) : (
               <p className="text-muted-foreground italic">
                 No content yet. Click <strong>Edit</strong> to start writing.
