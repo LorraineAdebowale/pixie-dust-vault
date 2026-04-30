@@ -11,10 +11,11 @@ import {
 import {
   ChevronDown,
   ChevronRight,
-  FileText,
-  PenLine,
+  Pencil,
+  Palette,
+  Paperclip,
   Link2,
-  File as FileIcon,
+  FileText,
   Tag as TagIcon,
   FolderOpen,
   Search,
@@ -41,15 +42,15 @@ interface Props {
 const KindIcon = ({ kind }: { kind: AssetRow['kind'] }) => {
   switch (kind) {
     case 'canvas':
-      return <PenLine className="w-3.5 h-3.5" />;
+      return <Palette className="w-3.5 h-3.5 text-cyan-500" />;
     case 'link':
-      return <Link2 className="w-3.5 h-3.5" />;
+      return <Link2 className="w-3.5 h-3.5 text-pink-500" />;
     case 'upload':
-      return <FileIcon className="w-3.5 h-3.5" />;
+      return <Paperclip className="w-3.5 h-3.5 text-blue-500" />;
     case 'note':
     case 'lesson':
     default:
-      return <FileText className="w-3.5 h-3.5" />;
+      return <Pencil className="w-3.5 h-3.5 text-amber-500" />;
   }
 };
 
