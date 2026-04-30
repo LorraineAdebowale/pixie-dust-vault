@@ -17,6 +17,7 @@ import { LessonEditor } from '@/components/lesson/LessonEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
+import { TagNavBar } from '@/components/content/TagNavBar';
 import { AudioPlayer } from '@/components/content/AudioPlayer';
 import { useContent, type ContentItem } from '@/hooks/useContent';
 import { useFiles } from '@/hooks/useFiles';
@@ -492,17 +493,25 @@ const ContentPage = () => {
                   </h1>
                 )}
 
-                {/* Tags */}
+                {/* Tags — clickable, open the /t/:tag dashboard */}
                 <div className="flex flex-wrap gap-1.5 mb-6">
                   {!editing &&
                     tags.map((t) => (
-                      <Badge
+                      <button
                         key={t}
-                        variant="secondary"
-                        className="text-xs font-normal"
+                        type="button"
+                        onClick={() =>
+                          navigate(`/t/${encodeURIComponent(t.toLowerCase())}`)
+                        }
+                        title={`Open #${t} collection`}
                       >
-                        {t}
-                      </Badge>
+                        <Badge
+                          variant="secondary"
+                          className="text-xs font-normal hover:bg-secondary/80 transition cursor-pointer"
+                        >
+                          {t}
+                        </Badge>
+                      </button>
                     ))}
                 </div>
 
@@ -716,8 +725,8 @@ const ContentPage = () => {
         </div>
       </div>
 
-      {/* Persistent playlist navigator (only when a context is active) */}
-      {params.get('pl') && item && (
+      {/* Persistent navigator — playlist takes precedence over tag context */}
+      {item && params.get('pl') ? (
         <PlaylistNavBar
           playlistId={params.get('pl')!}
           currentId={item.id}
@@ -727,7 +736,9 @@ const ContentPage = () => {
               : undefined
           }
         />
-      )}
+      ) : item && params.get('tg') ? (
+        <TagNavBar tag={params.get('tg')!.toLowerCase()} currentId={item.id} />
+      ) : null}
     </div>
   );
 };

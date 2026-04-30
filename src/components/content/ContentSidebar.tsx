@@ -168,29 +168,48 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                 setOpenTags((prev) => ({ ...prev, [tag]: v }))
               }
             >
-              <CollapsibleTrigger asChild>
-                <button
-                  className={cn(
-                    'w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-secondary/40 transition text-left'
-                  )}
-                >
-                  {isOpen ? (
-                    <ChevronDown className="w-3 h-3" />
-                  ) : (
-                    <ChevronRight className="w-3 h-3" />
-                  )}
-                  <TagIcon className="w-3 h-3 text-muted-foreground" />
-                  <span className="truncate flex-1">
-                    {tag === UNTAGGED ? 'Untagged' : tag}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">
-                    {assets.length}
-                  </span>
-                </button>
-              </CollapsibleTrigger>
+              <div className="w-full flex items-center hover:bg-secondary/40 transition group">
+                <CollapsibleTrigger asChild>
+                  <button
+                    className="flex items-center px-2 py-1.5"
+                    aria-label={isOpen ? 'Collapse' : 'Expand'}
+                  >
+                    {isOpen ? (
+                      <ChevronDown className="w-3 h-3" />
+                    ) : (
+                      <ChevronRight className="w-3 h-3" />
+                    )}
+                  </button>
+                </CollapsibleTrigger>
+                {tag === UNTAGGED ? (
+                  <div className="flex-1 flex items-center gap-1.5 pr-3 py-1.5 text-xs font-medium">
+                    <TagIcon className="w-3 h-3 text-muted-foreground" />
+                    <span className="truncate flex-1 text-left">Untagged</span>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
+                      {assets.length}
+                    </span>
+                  </div>
+                ) : (
+                  <Link
+                    to={`/t/${encodeURIComponent(tag)}`}
+                    className="flex-1 flex items-center gap-1.5 pr-3 py-1.5 text-xs font-medium hover:underline underline-offset-2"
+                    title={`Open #${tag} dashboard`}
+                  >
+                    <TagIcon className="w-3 h-3 text-muted-foreground" />
+                    <span className="truncate flex-1 text-left">{tag}</span>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
+                      {assets.length}
+                    </span>
+                  </Link>
+                )}
+              </div>
               <CollapsibleContent>
                 {assets.map((a) => {
-                  const href = a.slug ? `/c/${a.slug}` : `/c/${a.id}`;
+                  const baseHref = a.slug ? `/c/${a.slug}` : `/c/${a.id}`;
+                  const href =
+                    tag !== UNTAGGED
+                      ? `${baseHref}?tg=${encodeURIComponent(tag)}`
+                      : baseHref;
                   const active = activeSlug === a.slug;
                   const isMyDraft = a.status === 'draft' && a.user_id === meId;
                   // Map sidebar asset kinds to the editor's drop payload kind.
