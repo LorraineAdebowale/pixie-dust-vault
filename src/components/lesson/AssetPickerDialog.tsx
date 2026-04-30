@@ -20,7 +20,7 @@ export interface PickedAsset {
   /** When kind is 'image' this is a signed URL to the image. Otherwise it
    *  is the canonical /c/:slug link to the content item. */
   url: string;
-  kind: 'image' | 'note' | 'canvas' | 'link' | 'document' | 'other';
+  kind: 'image' | 'note' | 'canvas' | 'link' | 'document' | 'video' | 'audio' | 'other';
   alt?: string;
 }
 
