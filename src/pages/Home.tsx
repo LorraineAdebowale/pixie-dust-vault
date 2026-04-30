@@ -255,6 +255,7 @@ export const Home = () => {
       </main>
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
     </div>
   );
 };
