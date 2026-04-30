@@ -20,6 +20,7 @@ import SubjectDetail from "./pages/SubjectDetail";
 import JoinSubject from "./pages/JoinSubject";
 import Lesson from "./pages/Lesson";
 import Content from "./pages/Content";
+import TagPage from "./pages/TagPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -42,6 +43,7 @@ const App = () => (
             <Route path="/subjects/:id" element={<ProtectedRoute><SubjectDetail /></ProtectedRoute>} />
             <Route path="/join/:code" element={<ProtectedRoute><JoinSubject /></ProtectedRoute>} />
             <Route path="/c/:slug" element={<ProtectedRoute><Content /></ProtectedRoute>} />
+            <Route path="/t/:tag" element={<ProtectedRoute><TagPage /></ProtectedRoute>} />
             <Route path="/lessons/:slug" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             {/* Power-user / browse views — kept available, reachable via search */}
             <Route path="/gallery" element={<ProtectedRoute><Gallery /></ProtectedRoute>} />
