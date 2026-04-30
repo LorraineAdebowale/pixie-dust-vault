@@ -29,7 +29,6 @@ const slugifyTag = (s: string) =>
 
 const KIND_ICON: Record<string, any> = {
   note: PencilIcon,
-  lesson: PencilIcon,
   canvas: Palette,
   upload: Paperclip,
   link: Link2,
