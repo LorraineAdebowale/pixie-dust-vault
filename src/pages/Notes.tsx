@@ -180,14 +180,10 @@ const NotesPage = () => {
   const sidebarContent = (
     <>
       <div className="p-3 border-b border-border/50 space-y-2">
-        <div className="flex gap-1">
-          <Button onClick={() => handleNew('note')} size="sm" className="flex-1 justify-center gap-1 h-9 sm:h-8">
-            <FileText className="w-3.5 h-3.5" /> Note
-          </Button>
-          <Button onClick={() => handleNew('canvas')} size="sm" variant="secondary" className="flex-1 justify-center gap-1 h-9 sm:h-8">
-            <PenLine className="w-3.5 h-3.5" /> Canvas
-          </Button>
-        </div>
+        <p className="text-[11px] text-muted-foreground leading-snug">
+          Use <strong>Add new</strong> in the top bar to create Write or Draw
+          content — they appear here automatically.
+        </p>
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -328,14 +324,9 @@ const NotesPage = () => {
               </Button>
               <div className="text-center space-y-3 m-auto">
                 <FileText className="w-8 h-8 mx-auto opacity-40" />
-                <div>Select a note or canvas, or create one</div>
-                <div className="flex gap-2 justify-center">
-                  <Button onClick={() => handleNew('note')} size="sm" variant="outline">
-                    <Plus className="w-3.5 h-3.5 mr-1" /> Note
-                  </Button>
-                  <Button onClick={() => handleNew('canvas')} size="sm" variant="outline">
-                    <Plus className="w-3.5 h-3.5 mr-1" /> Canvas
-                  </Button>
+                <div>Select a note or canvas from the list</div>
+                <div className="text-xs text-muted-foreground">
+                  Or use <strong>Add new</strong> in the top bar to create one.
                 </div>
               </div>
             </div>

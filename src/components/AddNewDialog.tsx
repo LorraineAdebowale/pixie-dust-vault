@@ -13,20 +13,27 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { TagMultiSelect } from '@/components/TagMultiSelect';
-import { Upload, Link2, FileText, Loader2, Image as ImageIcon, Sparkles } from 'lucide-react';
+import {
+  Upload,
+  Link2,
+  PenLine,
+  FileText,
+  Loader2,
+  Image as ImageIcon,
+  Sparkles,
+} from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useLessons } from '@/hooks/useLessons';
+import { useContent, slugify } from '@/hooks/useContent';
 import { useTags } from '@/hooks/useTags';
 import { toast } from 'sonner';
 
 interface AddNewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Optional callback when an asset is created successfully. */
   onCreated?: () => void;
 }
 
-type Mode = 'upload' | 'link' | 'create';
+type Mode = 'write' | 'draw' | 'upload' | 'link';
 
 const getFileType = (mime: string): 'image' | 'document' | 'video' | 'audio' => {
   if (mime.startsWith('image/')) return 'image';
@@ -36,20 +43,22 @@ const getFileType = (mime: string): 'image' | 'document' | 'video' | 'audio' => 
 };
 
 /**
- * Unified "Add New" modal — single entry point replacing scattered upload /
- * note / link buttons. Three tabs: Upload, Link, Create.
+ * Unified "Add new" — single entry point for the Universal Content Manager.
  *
- * On success:
- *  - Upload  → toast + close
- *  - Link    → navigates to the lesson page (so hero image / prompt / blog
- *              fields can be edited)
- *  - Create  → navigates to /lessons/:slug in edit mode
+ * Tabs:
+ *   - Write  → Tiptap content (kind: 'note')
+ *   - Draw   → Canvas content (kind: 'canvas')
+ *   - Upload → Local files (kind: 'upload')
+ *   - Link   → External URL bookmark (kind: 'link')
+ *
+ * Every Write/Draw asset captures Title + Tags up front; the slug is
+ * generated server-side from the title.
  */
 export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProps) => {
   const navigate = useNavigate();
-  const { createLesson } = useLessons();
+  const { createContent } = useContent();
   const { setAssetTags } = useTags();
-  const [mode, setMode] = useState<Mode>('create');
+  const [mode, setMode] = useState<Mode>('write');
   const [busy, setBusy] = useState(false);
 
   // Shared
@@ -59,7 +68,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
   // Link
   const [linkUrl, setLinkUrl] = useState('');
 
-  // Create
+  // Write
   const [heroUrl, setHeroUrl] = useState('');
   const [heroPrompt, setHeroPrompt] = useState('');
 
@@ -69,7 +78,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
     setLinkUrl('');
     setHeroUrl('');
     setHeroPrompt('');
-    setMode('create');
+    setMode('write');
   }, []);
 
   const handleClose = (next: boolean) => {
@@ -139,18 +148,19 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
       } catch {
         throw new Error('Please enter a valid URL');
       }
-      const lesson = await createLesson({
+      const item = await createContent({
         kind: 'link',
-        title: title.trim() || new URL(linkUrl).hostname.replace(/^www\./, ''),
+        title:
+          title.trim() || new URL(linkUrl).hostname.replace(/^www\./, ''),
         url: linkUrl.trim(),
         status: 'draft',
       });
-      if (!lesson) throw new Error('Could not save link');
-      if (tags.length) await setAssetTags(lesson.id, tags);
+      if (!item) throw new Error('Could not save link');
+      if (tags.length) await setAssetTags(item.id, tags);
       toast.success('Link saved');
       onCreated?.();
       handleClose(false);
-      navigate(`/lessons/${lesson.slug}`);
+      navigate(`/c/${item.slug}`);
     } catch (e: any) {
       toast.error(e.message ?? 'Failed to save link');
     } finally {
@@ -158,28 +168,56 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
     }
   };
 
-  // ============= Create =============
-  const handleCreateLesson = async () => {
+  // ============= Write =============
+  const handleCreateWrite = async () => {
     if (!title.trim()) {
-      toast.error('Give your lesson a title first');
+      toast.error('Give it a title first');
       return;
     }
     setBusy(true);
     try {
-      const lesson = await createLesson({
-        kind: 'lesson',
+      const item = await createContent({
+        kind: 'note',
         title: title.trim(),
         body: '',
         hero_image_url: heroUrl.trim() || undefined,
         hero_prompt: heroPrompt.trim() || undefined,
         status: 'draft',
       });
-      if (!lesson) throw new Error('Could not create lesson');
-      if (tags.length) await setAssetTags(lesson.id, tags);
-      toast.success('Lesson started');
+      if (!item) throw new Error('Could not create');
+      if (tags.length) await setAssetTags(item.id, tags);
+      toast.success('Started');
       onCreated?.();
       handleClose(false);
-      navigate(`/lessons/${lesson.slug}?edit=1`);
+      navigate(`/c/${item.slug}?edit=1`);
+    } catch (e: any) {
+      toast.error(e.message ?? 'Failed to create');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ============= Draw =============
+  const handleCreateDraw = async () => {
+    if (!title.trim()) {
+      toast.error('Give it a title first');
+      return;
+    }
+    setBusy(true);
+    try {
+      const item = await createContent({
+        kind: 'canvas',
+        title: title.trim(),
+        hero_image_url: heroUrl.trim() || undefined,
+        hero_prompt: heroPrompt.trim() || undefined,
+        status: 'draft',
+      });
+      if (!item) throw new Error('Could not create');
+      if (tags.length) await setAssetTags(item.id, tags);
+      toast.success('Canvas ready');
+      onCreated?.();
+      handleClose(false);
+      navigate(`/c/${item.slug}?edit=1`);
     } catch (e: any) {
       toast.error(e.message ?? 'Failed to create');
     } finally {
@@ -193,22 +231,151 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
         <DialogHeader>
           <DialogTitle>Add new</DialogTitle>
           <DialogDescription>
-            One place to upload a file, save a link, or start a lesson.
+            Write, draw, upload, or save a link — every asset becomes part of
+            your library.
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+        <Tabs
+          value={mode}
+          onValueChange={(v) => setMode(v as Mode)}
+          className="w-full"
+        >
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="write" className="gap-1.5">
+              <FileText className="w-3.5 h-3.5" /> Write
+            </TabsTrigger>
+            <TabsTrigger value="draw" className="gap-1.5">
+              <PenLine className="w-3.5 h-3.5" /> Draw
+            </TabsTrigger>
             <TabsTrigger value="upload" className="gap-1.5">
               <Upload className="w-3.5 h-3.5" /> Upload
             </TabsTrigger>
             <TabsTrigger value="link" className="gap-1.5">
               <Link2 className="w-3.5 h-3.5" /> Link
             </TabsTrigger>
-            <TabsTrigger value="create" className="gap-1.5">
-              <FileText className="w-3.5 h-3.5" /> Create
-            </TabsTrigger>
           </TabsList>
+
+          {/* WRITE */}
+          <TabsContent value="write" className="space-y-4 pt-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="write-title">Title</Label>
+              <Input
+                id="write-title"
+                placeholder="e.g. Week 3 — The Industrial Revolution"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                disabled={busy}
+                autoFocus
+              />
+              {title.trim() && (
+                <p className="text-[11px] text-muted-foreground">
+                  URL will be{' '}
+                  <span className="font-mono">/c/{slugify(title)}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="hero-url" className="flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5" /> Hero image URL (optional)
+              </Label>
+              <Input
+                id="hero-url"
+                type="url"
+                placeholder="https://…"
+                value={heroUrl}
+                onChange={(e) => setHeroUrl(e.target.value)}
+                disabled={busy}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="hero-prompt" className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" /> AI prompt archive (optional)
+              </Label>
+              <Textarea
+                id="hero-prompt"
+                placeholder="Paste the prompt you used to generate the hero image."
+                value={heroPrompt}
+                onChange={(e) => setHeroPrompt(e.target.value)}
+                disabled={busy}
+                rows={2}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Tags</Label>
+              <TagMultiSelect value={tags} onChange={setTags} />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => handleClose(false)}
+                disabled={busy}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleCreateWrite} disabled={busy || !title.trim()}>
+                {busy ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <FileText className="w-4 h-4 mr-2" />
+                )}
+                Start writing
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* DRAW */}
+          <TabsContent value="draw" className="space-y-4 pt-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="draw-title">Title</Label>
+              <Input
+                id="draw-title"
+                placeholder="e.g. Mind map — atomic theory"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                disabled={busy}
+                autoFocus
+              />
+              {title.trim() && (
+                <p className="text-[11px] text-muted-foreground">
+                  URL will be{' '}
+                  <span className="font-mono">/c/{slugify(title)}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Tags</Label>
+              <TagMultiSelect value={tags} onChange={setTags} />
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              You'll land in a clean canvas. Sticky notes, shapes, arrows and free
+              text are all available from the toolbar.
+            </p>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => handleClose(false)}
+                disabled={busy}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleCreateDraw} disabled={busy || !title.trim()}>
+                {busy ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <PenLine className="w-4 h-4 mr-2" />
+                )}
+                Start drawing
+              </Button>
+            </div>
+          </TabsContent>
 
           {/* UPLOAD */}
           <TabsContent value="upload" className="space-y-4 pt-4">
@@ -247,7 +414,9 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
             </label>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">Tags (auto-files into matching folders & subjects)</Label>
+              <Label className="text-xs">
+                Tags (auto-files into matching folders & subjects)
+              </Label>
               <TagMultiSelect value={tags} onChange={setTags} />
             </div>
           </TabsContent>
@@ -280,80 +449,21 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
               <Label className="text-xs">Tags</Label>
               <TagMultiSelect value={tags} onChange={setTags} />
             </div>
-            <div className="text-xs text-muted-foreground">
-              You'll be taken to the lesson view next, where you can add a
-              hero image, AI prompt and notes.
-            </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => handleClose(false)} disabled={busy}>
+              <Button
+                variant="outline"
+                onClick={() => handleClose(false)}
+                disabled={busy}
+              >
                 Cancel
               </Button>
               <Button onClick={handleSaveLink} disabled={busy || !linkUrl.trim()}>
-                {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Link2 className="w-4 h-4 mr-2" />}
+                {busy ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Link2 className="w-4 h-4 mr-2" />
+                )}
                 Save link
-              </Button>
-            </div>
-          </TabsContent>
-
-          {/* CREATE */}
-          <TabsContent value="create" className="space-y-4 pt-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="lesson-title">Lesson title</Label>
-              <Input
-                id="lesson-title"
-                placeholder="e.g. Week 3 — The Industrial Revolution"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                disabled={busy}
-                autoFocus
-              />
-              {title.trim() && (
-                <p className="text-[11px] text-muted-foreground">
-                  URL will be <span className="font-mono">/lessons/{title.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s-]+/g, '-').slice(0, 80)}</span>
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="hero-url" className="flex items-center gap-1.5">
-                <ImageIcon className="w-3.5 h-3.5" /> Hero image URL (optional)
-              </Label>
-              <Input
-                id="hero-url"
-                type="url"
-                placeholder="https://…"
-                value={heroUrl}
-                onChange={(e) => setHeroUrl(e.target.value)}
-                disabled={busy}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="hero-prompt" className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> AI prompt archive (optional)
-              </Label>
-              <Textarea
-                id="hero-prompt"
-                placeholder="Paste the prompt you used to generate the hero image, so future-you can recreate the style."
-                value={heroPrompt}
-                onChange={(e) => setHeroPrompt(e.target.value)}
-                disabled={busy}
-                rows={3}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs">Tags</Label>
-              <TagMultiSelect value={tags} onChange={setTags} />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => handleClose(false)} disabled={busy}>
-                Cancel
-              </Button>
-              <Button onClick={handleCreateLesson} disabled={busy || !title.trim()}>
-                {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <FileText className="w-4 h-4 mr-2" />}
-                Start writing
               </Button>
             </div>
           </TabsContent>

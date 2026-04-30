@@ -6,15 +6,12 @@ import { Card } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useFiles } from '@/hooks/useFiles';
-import { useNotes } from '@/hooks/useNotes';
+
 import {
   Search,
-  PenLine,
-  PaintbrushVertical,
   Plus,
   Heart,
   Library,
-  Clock,
   Pin,
   Focus,
   Sparkles,
@@ -38,7 +35,6 @@ export const Home = () => {
   const navigate = useNavigate();
   const { playlists, loading, createPlaylist, togglePin } = usePlaylists();
   const { files } = useFiles();
-  const { createNote } = useNotes();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
@@ -67,14 +63,10 @@ export const Home = () => {
     return () => document.body.classList.remove('focus-mode');
   }, [focusMode]);
 
-  const handleNewNote = async () => {
-    const note = await createNote('note');
-    if (note) navigate('/notes', { state: { fileId: note.id } });
-  };
-
-  const handleNewCanvas = async () => {
-    const note = await createNote('canvas');
-    if (note) navigate('/notes', { state: { fileId: note.id } });
+  const handleNewPlaylist = async () => {
+    const pl = await createPlaylist({ title: 'New playlist' });
+    if (pl) navigate(`/playlist/${pl.id}`);
+    else toast.error('Could not create playlist');
   };
 
   const handleNewPlaylist = async () => {
@@ -146,32 +138,6 @@ export const Home = () => {
               </div>
             </button>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                onClick={handleNewNote}
-                className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-card/40 hover:bg-card px-4 py-3 text-left transition-colors"
-              >
-                <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <PenLine className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-medium">Quick note</div>
-                  <div className="text-xs text-muted-foreground">Just words.</div>
-                </div>
-              </button>
-              <button
-                onClick={handleNewCanvas}
-                className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-card/40 hover:bg-card px-4 py-3 text-left transition-colors"
-              >
-                <div className="w-9 h-9 rounded-lg bg-accent/10 text-accent flex items-center justify-center shrink-0">
-                  <PaintbrushVertical className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-medium">Quick canvas</div>
-                  <div className="text-xs text-muted-foreground">Sketch ideas.</div>
-                </div>
-              </button>
-            </div>
           </section>
 
           {/* Playlists */}

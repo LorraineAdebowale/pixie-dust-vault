@@ -1,0 +1,223 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import {
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  PenLine,
+  Link2,
+  File as FileIcon,
+  Tag as TagIcon,
+  FolderOpen,
+  Search,
+  Circle,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface AssetRow {
+  id: string;
+  name: string;
+  slug: string | null;
+  kind: 'note' | 'canvas' | 'lesson' | 'link' | 'upload';
+  status: 'draft' | 'published';
+  tags: string[];
+  user_id: string;
+}
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  activeSlug?: string;
+}
+
+const KindIcon = ({ kind }: { kind: AssetRow['kind'] }) => {
+  switch (kind) {
+    case 'canvas':
+      return <PenLine className="w-3.5 h-3.5" />;
+    case 'link':
+      return <Link2 className="w-3.5 h-3.5" />;
+    case 'upload':
+      return <FileIcon className="w-3.5 h-3.5" />;
+    case 'note':
+    case 'lesson':
+    default:
+      return <FileText className="w-3.5 h-3.5" />;
+  }
+};
+
+const UNTAGGED = '__untagged__';
+
+/**
+ * Tag-folder sidebar for the Content page. Groups every Universal Asset
+ * (note/canvas/lesson/link/upload) by its tags, hides drafts of OTHER users,
+ * and lets the current user see their own drafts (marked with a small dot).
+ */
+export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
+  const [items, setItems] = useState<AssetRow[]>([]);
+  const [meId, setMeId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [openTags, setOpenTags] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data: userData } = await supabase.auth.getUser();
+      if (cancelled) return;
+      const uid = userData.user?.id ?? null;
+      setMeId(uid);
+
+      // RLS already filters subscribers to published-only; owners see all.
+      const { data, error } = await supabase
+        .from('files')
+        .select('id, name, slug, kind, status, tags, user_id')
+        .order('updated_at', { ascending: false });
+      if (error || cancelled) return;
+      setItems((data ?? []) as AssetRow[]);
+    })();
+
+    const channel = supabase
+      .channel(`content-sidebar-${Math.random().toString(36).slice(2)}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'files' },
+        async () => {
+          const { data } = await supabase
+            .from('files')
+            .select('id, name, slug, kind, status, tags, user_id')
+            .order('updated_at', { ascending: false });
+          if (!cancelled) setItems((data ?? []) as AssetRow[]);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const grouped = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const map = new Map<string, AssetRow[]>();
+
+    for (const it of items) {
+      // Search filter
+      if (q && !it.name.toLowerCase().includes(q)) continue;
+
+      const tagList = it.tags?.length ? it.tags : [UNTAGGED];
+      for (const tag of tagList) {
+        if (!map.has(tag)) map.set(tag, []);
+        map.get(tag)!.push(it);
+      }
+    }
+
+    // Sort tags alphabetically, untagged last
+    const entries = Array.from(map.entries()).sort(([a], [b]) => {
+      if (a === UNTAGGED) return 1;
+      if (b === UNTAGGED) return -1;
+      return a.localeCompare(b);
+    });
+    return entries;
+  }, [items, query]);
+
+  if (!open) return null;
+
+  return (
+    <aside className="hidden md:flex w-64 shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px]">
+      <div className="p-3 border-b border-border/50 space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <FolderOpen className="w-3.5 h-3.5" /> Library
+          </p>
+        </div>
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search…"
+            className="h-8 pl-7 text-xs"
+          />
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto py-1">
+        {grouped.length === 0 && (
+          <p className="px-3 py-4 text-xs text-muted-foreground">
+            Nothing here yet.
+          </p>
+        )}
+        {grouped.map(([tag, assets]) => {
+          const isOpen = openTags[tag] ?? true;
+          return (
+            <Collapsible
+              key={tag}
+              open={isOpen}
+              onOpenChange={(v) =>
+                setOpenTags((prev) => ({ ...prev, [tag]: v }))
+              }
+            >
+              <CollapsibleTrigger asChild>
+                <button
+                  className={cn(
+                    'w-full flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-secondary/40 transition text-left'
+                  )}
+                >
+                  {isOpen ? (
+                    <ChevronDown className="w-3 h-3" />
+                  ) : (
+                    <ChevronRight className="w-3 h-3" />
+                  )}
+                  <TagIcon className="w-3 h-3 text-muted-foreground" />
+                  <span className="truncate flex-1">
+                    {tag === UNTAGGED ? 'Untagged' : tag}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                    {assets.length}
+                  </span>
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                {assets.map((a) => {
+                  const href = a.slug ? `/c/${a.slug}` : '#';
+                  const active = activeSlug === a.slug;
+                  const isMyDraft = a.status === 'draft' && a.user_id === meId;
+                  return (
+                    <Link
+                      key={a.id}
+                      to={href}
+                      className={cn(
+                        'flex items-center gap-2 pl-7 pr-3 py-1.5 text-xs hover:bg-secondary/40 transition',
+                        active &&
+                          'bg-secondary/70 border-l-2 border-primary text-foreground'
+                      )}
+                    >
+                      <KindIcon kind={a.kind} />
+                      <span className="truncate flex-1">
+                        {a.name || 'Untitled'}
+                      </span>
+                      {isMyDraft && (
+                        <Circle
+                          className="w-2 h-2 fill-muted-foreground/50 text-muted-foreground/50 shrink-0"
+                          aria-label="Draft"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </CollapsibleContent>
+            </Collapsible>
+          );
+        })}
+      </div>
+    </aside>
+  );
+};
