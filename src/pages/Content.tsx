@@ -80,6 +80,8 @@ const ContentPage = () => {
   const [tags, setTags] = useState<string[]>([]);
   const [promptOpen, setPromptOpen] = useState(false);
   const [canvasPayload, setCanvasPayload] = useState<any>(null);
+  const [assetUrl, setAssetUrl] = useState<string | null>(null);
+  const [assetLoading, setAssetLoading] = useState(false);
 
   // Load
   useEffect(() => {
