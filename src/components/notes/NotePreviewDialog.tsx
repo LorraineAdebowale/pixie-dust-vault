@@ -14,7 +14,7 @@ import { useNotes, type Note } from '@/hooks/useNotes';
 import { useContent } from '@/hooks/useContent';
 import { supabase } from '@/integrations/supabase/client';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
-import { ExternalLink, Copy, Pencil, Save, X } from 'lucide-react';
+import { ExternalLink, Copy, Pencil, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface NotePreviewDialogProps {
