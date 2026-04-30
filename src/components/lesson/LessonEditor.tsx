@@ -8,6 +8,7 @@ import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableHeader } from '@tiptap/extension-table-header';
 import { TableCell } from '@tiptap/extension-table-cell';
+import Image from '@tiptap/extension-image';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -260,6 +261,10 @@ export const LessonEditor = ({ value, onChange }: Props) => {
       TableRow,
       TableHeader,
       TableCell,
+      Image.configure({
+        inline: false,
+        HTMLAttributes: { class: 'rounded-xl shadow-md my-6' },
+      }),
     ],
     content: value || '',
     editorProps: {
