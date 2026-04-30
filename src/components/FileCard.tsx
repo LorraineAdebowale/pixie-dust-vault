@@ -134,11 +134,10 @@ export const FileCard = ({
   const handleDragStart = (e: React.DragEvent) => {
     const origin = window.location.origin;
     const isImage = file.type === 'image' && !!file.thumbnail;
-    const target = isImage
-      ? file.thumbnail!
-      : file.type === 'bookmark' && file.url
-      ? file.url
-      : `${origin}/c/${file.id}`;
+    // For non-images, always link back to the file's own content page so
+    // the dropped link opens the file in this app (instead of, e.g., the
+    // bookmark's external URL or a raw thumbnail URL).
+    const target = isImage ? file.thumbnail! : `${origin}/c/${file.id}`;
     const payload = {
       id: file.id,
       name: file.name,
@@ -150,8 +149,11 @@ export const FileCard = ({
         : file.type, // 'note' | 'canvas' | 'document' | etc.
     };
     e.dataTransfer.setData('application/x-lovable-asset', JSON.stringify(payload));
+    // Plain-text fallbacks: use the file name so that if a consumer ignores
+    // our custom MIME type, it still ends up with sensible link text rather
+    // than a raw URL pasted into the document.
     e.dataTransfer.setData('text/uri-list', target);
-    e.dataTransfer.setData('text/plain', target);
+    e.dataTransfer.setData('text/plain', file.name);
     e.dataTransfer.effectAllowed = 'copyLink';
   };
 

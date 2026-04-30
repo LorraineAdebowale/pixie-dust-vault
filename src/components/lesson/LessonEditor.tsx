@@ -279,7 +279,8 @@ export const LessonEditor = ({ value, onChange }: Props) => {
         const dt = (event as DragEvent).dataTransfer;
         if (!dt) return false;
         const json = dt.getData('application/x-lovable-asset');
-        const uri = dt.getData('text/uri-list') || dt.getData('text/plain');
+        const uriList = dt.getData('text/uri-list');
+        const plain = dt.getData('text/plain');
         let asset: { url: string; name?: string; kind?: string } | null = null;
         if (json) {
           try {
@@ -288,7 +289,12 @@ export const LessonEditor = ({ value, onChange }: Props) => {
             asset = null;
           }
         }
-        const url = asset?.url || (uri && /^https?:\/\//i.test(uri) ? uri.split('\n')[0].trim() : '');
+        // Prefer the structured asset payload. Otherwise fall back to a
+        // dropped URL (uri-list wins; plain text only if it looks like a URL).
+        const fallbackUrl =
+          (uriList && uriList.split('\n').map((s) => s.trim()).find((s) => /^https?:\/\//i.test(s))) ||
+          (plain && /^https?:\/\//i.test(plain.trim()) ? plain.trim() : '');
+        const url = asset?.url || fallbackUrl;
         if (!url) return false;
 
         event.preventDefault();
@@ -305,7 +311,13 @@ export const LessonEditor = ({ value, onChange }: Props) => {
           if (pos !== undefined) tr.insert(pos, node);
           else tr.replaceSelectionWith(node);
         } else {
-          const label = asset?.name || url;
+          // Always show the file/asset name as link text — never the raw URL.
+          // Plain-text fallback (when no structured payload) may itself be
+          // the human-readable name we set in FileCard's drag handler.
+          const label =
+            asset?.name ||
+            (plain && !/^https?:\/\//i.test(plain.trim()) ? plain.trim() : '') ||
+            url;
           const linkMark = view.state.schema.marks.link.create({ href: url });
           const text = view.state.schema.text(label, [linkMark]);
           if (pos !== undefined) tr.insert(pos, text);
