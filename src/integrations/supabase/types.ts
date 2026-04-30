@@ -348,18 +348,174 @@ export type Database = {
         }
         Relationships: []
       }
+      topic_assets: {
+        Row: {
+          created_at: string
+          file_id: string
+          id: string
+          position: number
+          topic_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          file_id: string
+          id?: string
+          position?: number
+          topic_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          file_id?: string
+          id?: string
+          position?: number
+          topic_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_assets_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topic_subscriptions: {
+        Row: {
+          created_at: string
+          id: string
+          topic_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          topic_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          topic_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_subscriptions_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topic_tags: {
+        Row: {
+          created_at: string
+          id: string
+          tag: string
+          topic_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          tag: string
+          topic_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          tag?: string
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_tags_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topics: {
+        Row: {
+          color: string
+          created_at: string
+          description: string | null
+          icon: string
+          id: string
+          invite_code: string | null
+          legacy_playlist_id: string | null
+          legacy_subject_id: string | null
+          name: string
+          pinned: boolean
+          slug: string | null
+          smart_type: string | null
+          updated_at: string
+          user_id: string
+          visibility: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          invite_code?: string | null
+          legacy_playlist_id?: string | null
+          legacy_subject_id?: string | null
+          name: string
+          pinned?: boolean
+          slug?: string | null
+          smart_type?: string | null
+          updated_at?: string
+          user_id: string
+          visibility?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          icon?: string
+          id?: string
+          invite_code?: string | null
+          legacy_playlist_id?: string | null
+          legacy_subject_id?: string | null
+          name?: string
+          pinned?: boolean
+          slug?: string | null
+          smart_type?: string | null
+          updated_at?: string
+          user_id?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       generate_invite_code: { Args: { _name: string }; Returns: string }
+      generate_topic_invite_code: { Args: { _name: string }; Returns: string }
       is_subject_owner: {
         Args: { _subject_id: string; _user_id: string }
         Returns: boolean
       }
       is_subject_subscriber: {
         Args: { _subject_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_topic_owner: {
+        Args: { _topic_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_topic_subscriber: {
+        Args: { _topic_id: string; _user_id: string }
         Returns: boolean
       }
       preview_subject_by_code: {
@@ -375,6 +531,20 @@ export type Database = {
           tag_count: number
         }[]
       }
+      preview_topic_by_code: {
+        Args: { _code: string }
+        Returns: {
+          asset_count: number
+          color: string
+          description: string
+          icon: string
+          id: string
+          name: string
+          owner_id: string
+          slug: string
+          subscriber_count: number
+        }[]
+      }
       redeem_subject_invite: {
         Args: { _code: string }
         Returns: {
@@ -383,8 +553,24 @@ export type Database = {
           subject_id: string
         }[]
       }
+      redeem_topic_invite: {
+        Args: { _code: string }
+        Returns: {
+          already_subscribed: boolean
+          name: string
+          slug: string
+          topic_id: string
+        }[]
+      }
       slugify: { Args: { _input: string }; Returns: string }
       user_accessible_owner_tags: {
+        Args: { _user_id: string }
+        Returns: {
+          owner_id: string
+          tag: string
+        }[]
+      }
+      user_accessible_topic_owner_tags: {
         Args: { _user_id: string }
         Returns: {
           owner_id: string
