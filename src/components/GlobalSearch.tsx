@@ -87,12 +87,9 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
   };
 
   const previewFile = (file: FileItem) => {
-    const idx = matchingFiles.findIndex((f) => f.id === file.id);
-    setSlideshowFiles(matchingFiles);
-    setSlideshowStart(idx >= 0 ? idx : 0);
+    // Universal navigation: every asset opens via /c/:slug, no matter the type.
     onOpenChange(false);
-    // Slight delay so the command dialog finishes closing before slideshow opens
-    setTimeout(() => setSlideshowOpen(true), 50);
+    navigate(`/c/${file.slug || file.id}`);
   };
 
   return (
