@@ -254,24 +254,25 @@ export const NotePreviewDialog = ({
               )}
               {editing && (
                 <>
+                  <span
+                    className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground px-2"
+                    aria-live="polite"
+                  >
+                    {saving ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    )}
+                    {savedLabel}
+                  </span>
                   <Button
                     size="sm"
-                    variant="ghost"
-                    onClick={cancelEdit}
+                    onClick={finishEditing}
                     className="gap-1.5"
                     disabled={saving}
                   >
-                    <X className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Cancel</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={save}
-                    className="gap-1.5"
-                    disabled={saving}
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    {saving ? 'Saving…' : 'Save'}
+                    <Check className="w-3.5 h-3.5" />
+                    Done
                   </Button>
                 </>
               )}
