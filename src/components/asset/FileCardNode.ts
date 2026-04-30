@@ -1,4 +1,4 @@
-import { Node, mergeAttributes } from '@tiptap/core';
+import { Node, mergeAttributes } from '@tiptap/react';
 
 /**
  * Tiptap inline-block node that renders an uploaded file (PDF, document,
@@ -23,7 +23,7 @@ export interface FileCardAttrs {
   size?: string | null;
 }
 
-declare module '@tiptap/core' {
+declare module '@tiptap/react' {
   interface Commands<ReturnType> {
     fileCard: {
       insertFileCard: (attrs: FileCardAttrs) => ReturnType;
