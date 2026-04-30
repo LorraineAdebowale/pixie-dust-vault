@@ -335,3 +335,111 @@ body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
   box-shadow: 0 10px 30px -12px hsl(220 40% 4% / 0.6);
   margin: 2rem auto;
 }
+
+/* ===========================================================
+ * Tiptap Lesson Editor — clean, distraction-free writing surface
+ * =========================================================== */
+.lesson-editor {
+  font-family: 'Merriweather', Georgia, 'Times New Roman', serif;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: hsl(var(--foreground));
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: 2rem 1rem 6rem;
+  min-height: 60vh;
+}
+.lesson-editor:focus { outline: none; }
+.lesson-editor h1,
+.lesson-editor h2,
+.lesson-editor h3 {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.lesson-editor h1 { font-size: 2.25rem; line-height: 1.2; margin: 2.25rem 0 1rem; }
+.lesson-editor h2 { font-size: 1.6rem; line-height: 1.25; margin: 1.75rem 0 0.85rem; }
+.lesson-editor h3 { font-size: 1.25rem; line-height: 1.3; margin: 1.25rem 0 0.6rem; }
+.lesson-editor p { margin: 1rem 0; }
+.lesson-editor ul, .lesson-editor ol { padding-left: 1.5rem; margin: 0.75rem 0; }
+.lesson-editor ul { list-style: disc; }
+.lesson-editor ol { list-style: decimal; }
+.lesson-editor li { margin: 0.25rem 0; }
+.lesson-editor blockquote {
+  font-style: italic;
+  border-left: 3px solid hsl(var(--primary) / 0.6);
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  margin: 1.25rem 0;
+  color: hsl(var(--muted-foreground));
+}
+.lesson-editor a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lesson-editor img {
+  border-radius: 12px;
+  box-shadow: 0 10px 30px -12px hsl(220 40% 4% / 0.6);
+  margin: 2rem auto;
+  max-width: 100%;
+  height: auto;
+}
+.lesson-editor table {
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  width: 100%;
+  table-layout: fixed;
+  overflow: hidden;
+}
+.lesson-editor th, .lesson-editor td {
+  border: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+  position: relative;
+}
+.lesson-editor th {
+  background: hsl(var(--muted) / 0.5);
+  font-weight: 600;
+  text-align: left;
+}
+.lesson-editor .selectedCell::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: hsl(var(--primary) / 0.12);
+  pointer-events: none;
+}
+.lesson-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: hsl(var(--muted-foreground));
+  float: left;
+  height: 0;
+  pointer-events: none;
+  font-style: italic;
+}
+
+/* Rendered (read-only) HTML output — inherit lesson-body--blog/--bland */
+.lesson-rendered img {
+  max-width: 100%;
+  height: auto;
+}
+.lesson-rendered table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.25rem 0;
+}
+.lesson-rendered th,
+.lesson-rendered td {
+  border: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+}
+.lesson-rendered th {
+  background: hsl(var(--muted) / 0.5);
+  font-weight: 600;
+  text-align: left;
+}
+.lesson-rendered a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
