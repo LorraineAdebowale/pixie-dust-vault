@@ -349,7 +349,7 @@ export const AssetEditor = ({ value, onChange }: Props) => {
     },
   });
 
-  // Sync external value changes (e.g. switching lessons)
+  // Sync external value changes (e.g. switching assets)
   useEffect(() => {
     if (!editor) return;
     const incoming = value || '';
