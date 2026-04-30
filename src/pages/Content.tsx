@@ -291,7 +291,13 @@ const ContentPage = () => {
   const isWritable = item.kind === 'note' || item.kind === 'lesson';
   const isCanvas = item.kind === 'canvas';
   const isLink = item.kind === 'link';
+  const isUpload = item.kind === 'upload';
   const showProfessionalToggle = isWritable;
+  const isPdf = isUpload && /\.pdf$/i.test(item.name);
+  const handleDownload = async () => {
+    const res = await getDownloadUrl(item.id);
+    if (res?.url) window.open(res.url, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <div className="min-h-screen bg-background">
