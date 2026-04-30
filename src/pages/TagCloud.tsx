@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FileCard, FileItem } from "@/components/FileCard";
 import { Navbar } from "@/components/Navbar";
 import { Card } from "@/components/ui/card";
@@ -92,10 +93,9 @@ export const TagCloud = () => {
     document.body.removeChild(a);
   };
 
+  const navigate = useNavigate();
   const handlePreview = (file: FileItem) => {
-    const idx = selectedFiles.findIndex((f) => f.id === file.id);
-    setSlideshowStart(idx >= 0 ? idx : 0);
-    setSlideshowOpen(true);
+    navigate(`/c/${file.slug || file.id}`);
   };
 
   if (loading) {
