@@ -16,11 +16,12 @@ import MoodBoard from "./pages/MoodBoard";
 import Notes from "./pages/Notes";
 import PlaylistView from "./pages/PlaylistView";
 import Subjects from "./pages/Subjects";
-import SubjectDetail from "./pages/SubjectDetail";
 import JoinSubject from "./pages/JoinSubject";
 import Lesson from "./pages/Lesson";
 import Content from "./pages/Content";
 import TagPage from "./pages/TagPage";
+import TopicHub from "./pages/TopicHub";
+import { LegacyTopicRedirect } from "./components/LegacyTopicRedirect";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,14 +37,20 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-            <Route path="/playlist/:id" element={<ProtectedRoute><PlaylistView /></ProtectedRoute>} />
             <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
             <Route path="/notes/:id" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
-            <Route path="/subjects" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
-            <Route path="/subjects/:id" element={<ProtectedRoute><SubjectDetail /></ProtectedRoute>} />
+            {/* Universal Topic Hub — replaces playlists + subjects */}
+            <Route path="/t/:slug" element={<ProtectedRoute><TopicHub /></ProtectedRoute>} />
+            {/* Tag dashboards moved off /t/:tag to /tag/:tag */}
+            <Route path="/tag/:tag" element={<ProtectedRoute><TagPage /></ProtectedRoute>} />
             <Route path="/join/:code" element={<ProtectedRoute><JoinSubject /></ProtectedRoute>} />
             <Route path="/c/:slug" element={<ProtectedRoute><Content /></ProtectedRoute>} />
-            <Route path="/t/:tag" element={<ProtectedRoute><TagPage /></ProtectedRoute>} />
+            {/* Backwards-compat redirects to the new Topic Hub */}
+            <Route path="/playlist/:id" element={<ProtectedRoute><LegacyTopicRedirect source="playlist" /></ProtectedRoute>} />
+            <Route path="/subjects/:id" element={<ProtectedRoute><LegacyTopicRedirect source="subject" /></ProtectedRoute>} />
+            <Route path="/subjects" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
+            <Route path="/playlist/smart-favorites" element={<ProtectedRoute><PlaylistView /></ProtectedRoute>} />
+            <Route path="/playlist/smart-all" element={<ProtectedRoute><PlaylistView /></ProtectedRoute>} />
             <Route path="/lessons/:slug" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             {/* Power-user / browse views — kept available, reachable via search */}
             <Route path="/gallery" element={<ProtectedRoute><Gallery /></ProtectedRoute>} />
