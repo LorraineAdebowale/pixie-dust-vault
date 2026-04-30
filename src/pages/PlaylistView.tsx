@@ -246,12 +246,12 @@ const PlaylistView = () => {
                   onRename={(f, name) => renameFile(f.id, name)}
                   onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                   onPreview={(f) => {
-                    if (f.type === 'note' || f.type === 'canvas') {
-                      setNotePreviewId(f.id);
-                      return;
-                    }
-                    setSlideshowStart(index);
-                    setSlideshowOpen(true);
+                    // Universal navigation: every asset opens at /c/:slug,
+                    // carrying playlist context so the floating Prev/Next bar
+                    // stays active.
+                    const target = f.slug || f.id;
+                    const ctx = id ? `?pl=${encodeURIComponent(id)}&i=${index}` : '';
+                    navigate(`/c/${target}${ctx}`);
                   }}
                 />
               ))}
