@@ -13,6 +13,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { TagMultiSelect } from '@/components/TagMultiSelect';
+import { LessonEditor } from '@/components/lesson/LessonEditor';
 import { useLessons, type Lesson } from '@/hooks/useLessons';
 import { useTags } from '@/hooks/useTags';
 import {
@@ -379,19 +380,12 @@ const LessonPage = () => {
             )}
           >
             {editing ? (
-              <Textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Write your lesson… Markdown is welcome."
-                className={cn(
-                  'min-h-[50vh] resize-y border-0 bg-transparent focus-visible:ring-0 px-0',
-                  blogMode
-                    ? 'lesson-body--blog text-lg leading-relaxed'
-                    : 'text-base font-mono leading-relaxed'
-                )}
+              <LessonEditor value={body} onChange={setBody} />
+            ) : body && body.trim() ? (
+              <div
+                className="lesson-rendered"
+                dangerouslySetInnerHTML={{ __html: body }}
               />
-            ) : body.trim() ? (
-              <BlogRender markdown={body} blog={blogMode} />
             ) : (
               <p className="text-muted-foreground italic">
                 No content yet. Click <strong>Edit</strong> to start writing.
@@ -427,84 +421,6 @@ const LessonPage = () => {
   );
 };
 
-/**
- * Very small markdown-ish renderer — keeps Phase 1 self-contained
- * (no new deps). Handles: # / ## / ### headers, blank-line paragraphs,
- * **bold**, *italic*, `code`, > quotes, - list items, and image lines.
- * In blog mode, images are rounded with a drop-shadow.
- */
-const BlogRender = ({ markdown, blog }: { markdown: string; blog: boolean }) => {
-  const lines = markdown.split(/\n/);
-  const blocks: { kind: string; content: string }[] = [];
-  let buf: string[] = [];
-  const flush = () => {
-    if (buf.length) {
-      blocks.push({ kind: 'p', content: buf.join(' ') });
-      buf = [];
-    }
-  };
-  for (const raw of lines) {
-    const line = raw.trimEnd();
-    if (!line.trim()) {
-      flush();
-      continue;
-    }
-    if (line.startsWith('### ')) { flush(); blocks.push({ kind: 'h3', content: line.slice(4) }); continue; }
-    if (line.startsWith('## ')) { flush(); blocks.push({ kind: 'h2', content: line.slice(3) }); continue; }
-    if (line.startsWith('# ')) { flush(); blocks.push({ kind: 'h1', content: line.slice(2) }); continue; }
-    if (line.startsWith('> ')) { flush(); blocks.push({ kind: 'quote', content: line.slice(2) }); continue; }
-    if (/^[-*]\s+/.test(line)) { flush(); blocks.push({ kind: 'li', content: line.replace(/^[-*]\s+/, '') }); continue; }
-    const img = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-    if (img) { flush(); blocks.push({ kind: 'img', content: `${img[2]}|${img[1]}` }); continue; }
-    buf.push(line);
-  }
-  flush();
 
-  const inline = (text: string) => {
-    const parts: (string | JSX.Element)[] = [];
-    const regex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
-    let last = 0;
-    let m: RegExpExecArray | null;
-    let key = 0;
-    while ((m = regex.exec(text))) {
-      if (m.index > last) parts.push(text.slice(last, m.index));
-      const tok = m[0];
-      if (tok.startsWith('**')) parts.push(<strong key={key++}>{tok.slice(2, -2)}</strong>);
-      else if (tok.startsWith('*')) parts.push(<em key={key++}>{tok.slice(1, -1)}</em>);
-      else parts.push(<code key={key++}>{tok.slice(1, -1)}</code>);
-      last = m.index + tok.length;
-    }
-    if (last < text.length) parts.push(text.slice(last));
-    return parts;
-  };
-
-  return (
-    <>
-      {blocks.map((b, i) => {
-        if (b.kind === 'h1') return <h1 key={i}>{inline(b.content)}</h1>;
-        if (b.kind === 'h2') return <h2 key={i}>{inline(b.content)}</h2>;
-        if (b.kind === 'h3') return <h3 key={i}>{inline(b.content)}</h3>;
-        if (b.kind === 'quote') return <blockquote key={i}>{inline(b.content)}</blockquote>;
-        if (b.kind === 'li') return <li key={i}>{inline(b.content)}</li>;
-        if (b.kind === 'img') {
-          const [src, alt] = b.content.split('|');
-          return (
-            <img
-              key={i}
-              src={src}
-              alt={alt}
-              loading="lazy"
-              className={cn(
-                'my-6 w-full',
-                blog && 'rounded-xl shadow-lg'
-              )}
-            />
-          );
-        }
-        return <p key={i}>{inline(b.content)}</p>;
-      })}
-    </>
-  );
-};
 
 export default LessonPage;
