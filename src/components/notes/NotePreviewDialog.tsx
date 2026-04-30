@@ -321,11 +321,12 @@ export const NotePreviewDialog = ({
               <LessonEditor value={draftHtml} onChange={setDraftHtml} />
             </div>
           ) : html ? (
-            <article
-              className="prose prose-invert max-w-3xl mx-auto px-6 py-8"
-              style={{ fontFamily: 'Merriweather, Georgia, serif' }}
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
+            <article className="lesson-body lesson-body--blog max-w-3xl mx-auto px-6 py-8">
+              <div
+                className="lesson-rendered"
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
+            </article>
           ) : (
             <div className="flex flex-col items-center justify-center h-full gap-3 text-sm text-muted-foreground">
               <p>This note is empty.</p>

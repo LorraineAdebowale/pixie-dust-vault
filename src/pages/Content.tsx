@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ import {
   CheckCircle2,
   Circle,
   PanelLeft,
+  Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -135,37 +136,84 @@ const ContentPage = () => {
     );
   }, [item, title, body, heroUrl, heroPrompt, linkUrl, blogMode, status]);
 
-  const handleSave = async () => {
+  // ---- Autosave -------------------------------------------------------
+  // Debounced background persistence: every change to title/body/meta/tags
+  // is committed ~800ms after the user stops editing. We expose a status
+  // pill so the user always knows whether their work is safe.
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const lastTagsSaved = useRef<string>('');
+
+  const persist = useCallback(async () => {
     if (!item) return;
+    const cleanTitle = (title || '').trim() || 'Untitled';
+    const patch = {
+      name: cleanTitle,
+      body,
+      hero_image_url: heroUrl.trim() || null,
+      hero_prompt: heroPrompt.trim() || null,
+      url: linkUrl.trim() || null,
+      blog_mode: blogMode,
+      status,
+    };
     setSaving(true);
     try {
-      const ok = await updateContent(item.id, {
-        name: title,
-        body,
-        hero_image_url: heroUrl.trim() || null,
-        hero_prompt: heroPrompt.trim() || null,
-        url: linkUrl.trim() || null,
-        blog_mode: blogMode,
-        status,
-      });
+      const ok = await updateContent(item.id, patch);
       if (ok) {
-        await setAssetTags(item.id, tags);
-        setItem({
-          ...item,
-          name: title,
-          body,
-          hero_image_url: heroUrl.trim() || null,
-          hero_prompt: heroPrompt.trim() || null,
-          url: linkUrl.trim() || null,
-          blog_mode: blogMode,
-          status,
-        });
-        toast.success('Saved');
+        const tagsKey = JSON.stringify([...tags].sort());
+        if (tagsKey !== lastTagsSaved.current) {
+          await setAssetTags(item.id, tags);
+          lastTagsSaved.current = tagsKey;
+        }
+        setItem((prev) => (prev ? { ...prev, ...patch } : prev));
+        setSavedAt(new Date());
       }
     } finally {
       setSaving(false);
     }
-  };
+  }, [item, title, body, heroUrl, heroPrompt, linkUrl, blogMode, status, tags, updateContent, setAssetTags]);
+
+  // Reset the tag baseline whenever a new item loads
+  useEffect(() => {
+    if (item) lastTagsSaved.current = JSON.stringify([...tags].sort());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id]);
+
+  // Debounced autosave while editing
+  useEffect(() => {
+    if (!item || !editing) return;
+    const tagsDirty = JSON.stringify([...tags].sort()) !== lastTagsSaved.current;
+    if (!dirty && !tagsDirty) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      persist();
+    }, 800);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [dirty, tags, editing, item, persist]);
+
+  // Flush pending save on unmount
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current);
+        persist();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSave = persist;
+
+  const savedLabel = (() => {
+    if (saving) return 'Saving…';
+    if (!savedAt) return editing ? 'Autosave on' : '';
+    const diff = Math.max(0, Math.floor((Date.now() - savedAt.getTime()) / 1000));
+    if (diff < 5) return 'Saved';
+    if (diff < 60) return `Saved ${diff}s ago`;
+    return `Saved ${Math.floor(diff / 60)}m ago`;
+  })();
 
   // Canvas: persist payload changes (debounced inside NoteCanvas)
   const handleCanvasChange = useCallback(
@@ -327,25 +375,19 @@ const ContentPage = () => {
                   )}
                 </Button>
 
-                {editing && !isCanvas && (
-                  <Button
-                    size="sm"
-                    onClick={handleSave}
-                    disabled={saving || !dirty}
+                {editing && (
+                  <span
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground px-2 py-1 rounded-md border border-border/60"
+                    aria-live="polite"
+                    title="Changes are saved automatically"
                   >
                     {saving ? (
-                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    ) : null}
-                    Save
-                  </Button>
-                )}
-                {editing && isCanvas && (
-                  <Button size="sm" onClick={handleSave} disabled={saving || !dirty}>
-                    {saving ? (
-                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    ) : null}
-                    Save meta
-                  </Button>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    )}
+                    {savedLabel}
+                  </span>
                 )}
               </div>
             </div>
