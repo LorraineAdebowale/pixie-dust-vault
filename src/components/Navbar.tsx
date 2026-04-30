@@ -8,10 +8,12 @@ import {
   Sparkles,
   StickyNote,
   BookOpen,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { AddNewDialog } from "@/components/AddNewDialog";
 
 // Calm nav: just Home and Notes. Other views are reachable via search (⌘K).
 const navItems = [
@@ -24,6 +26,7 @@ export const Navbar = () => {
   const location = useLocation();
   const { signOut } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [addNewOpen, setAddNewOpen] = useState(false);
 
   // Cmd/Ctrl+K to open search
   useEffect(() => {
@@ -77,6 +80,15 @@ export const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+            <Button
+              size="sm"
+              onClick={() => setAddNewOpen(true)}
+              className="gap-1.5 px-2.5 sm:px-3 electric-glow"
+              title="Add new (file, link or lesson)"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Add new</span>
+            </Button>
             <Button
               variant="ghost"
               size="sm"
