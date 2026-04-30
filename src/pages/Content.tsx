@@ -701,6 +701,19 @@ const ContentPage = () => {
           )}
         </div>
       </div>
+
+      {/* Persistent playlist navigator (only when a context is active) */}
+      {params.get('pl') && item && (
+        <PlaylistNavBar
+          playlistId={params.get('pl')!}
+          currentId={item.id}
+          initialIndex={
+            params.get('i') !== null && !Number.isNaN(Number(params.get('i')))
+              ? Number(params.get('i'))
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 };
