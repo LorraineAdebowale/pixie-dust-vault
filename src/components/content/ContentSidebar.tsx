@@ -205,7 +205,11 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
               </div>
               <CollapsibleContent>
                 {assets.map((a) => {
-                  const href = a.slug ? `/c/${a.slug}` : `/c/${a.id}`;
+                  const baseHref = a.slug ? `/c/${a.slug}` : `/c/${a.id}`;
+                  const href =
+                    tag !== UNTAGGED
+                      ? `${baseHref}?tg=${encodeURIComponent(tag)}`
+                      : baseHref;
                   const active = activeSlug === a.slug;
                   const isMyDraft = a.status === 'draft' && a.user_id === meId;
                   // Map sidebar asset kinds to the editor's drop payload kind.
