@@ -6,7 +6,7 @@ import {
   Search,
   LogOut,
   Sparkles,
-  StickyNote,
+  
   BookOpen,
   Plus,
 } from "lucide-react";
@@ -15,10 +15,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
 
-// Calm nav: just Home and Notes. Other views are reachable via search (⌘K).
+// Calm nav: Home and Subjects. Other views are reachable via search (⌘K).
+// Notes/canvases are part of unified content and live on Home.
 const navItems = [
   { href: "/", icon: HomeIcon, label: "Home" },
-  { href: "/notes", icon: StickyNote, label: "Notes" },
   { href: "/subjects", icon: BookOpen, label: "Subjects" },
 ];
 
