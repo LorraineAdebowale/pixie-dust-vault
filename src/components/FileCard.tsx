@@ -211,12 +211,12 @@ export const FileCard = ({
                 </DropdownMenuItem>
                 {(file.type === 'note' || file.type === 'canvas') && (
                   <>
-                    <DropdownMenuItem onClick={(e) => { stop(e); window.open(`/notes/${file.id}`, '_blank', 'noopener,noreferrer'); }}>
+                    <DropdownMenuItem onClick={(e) => { stop(e); window.open(`/c/${file.id}`, '_blank', 'noopener,noreferrer'); }}>
                       <ExternalLink className="w-4 h-4 mr-2" /> Open in new tab
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={async (e) => {
                       stop(e);
-                      const url = `${window.location.origin}/notes/${file.id}`;
+                      const url = `${window.location.origin}/c/${file.id}`;
                       try { await navigator.clipboard.writeText(url); } catch {}
                     }}>
                       <Share className="w-4 h-4 mr-2" /> Copy link
