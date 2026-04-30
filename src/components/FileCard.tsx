@@ -129,29 +129,34 @@ export const FileCard = ({
     e.preventDefault();
   };
 
-  // Drag payload — lets users drop a card into the lesson editor as a link
-  // (or inline image, when the file is an image with a thumbnail).
+  // Drag payload — every uploaded file is a "Universal Asset". Images embed
+  // inline in the Tiptap editor; PDFs / documents / video / audio / bookmarks
+  // become a styled FileCard node (icon + filename) that opens the file's
+  // content page.
   const handleDragStart = (e: React.DragEvent) => {
     const origin = window.location.origin;
     const isImage = file.type === 'image' && !!file.thumbnail;
-    // For non-images, always link back to the file's own content page so
-    // the dropped link opens the file in this app (instead of, e.g., the
-    // bookmark's external URL or a raw thumbnail URL).
     const target = isImage ? file.thumbnail! : `${origin}/c/${file.id}`;
+    // Map our internal file types to a richer "kind" for the editor.
+    const kind: string = isImage
+      ? 'image'
+      : file.type === 'note' || file.type === 'canvas'
+      ? file.type // notes/canvases stay as plain hyperlinks
+      : file.type === 'bookmark'
+      ? 'bookmark'
+      : file.type === 'video'
+      ? 'video'
+      : file.type === 'audio'
+      ? 'audio'
+      : 'document'; // pdf and other uploads
     const payload = {
       id: file.id,
       name: file.name,
       url: target,
-      kind: isImage
-        ? 'image'
-        : file.type === 'bookmark'
-        ? 'link'
-        : file.type, // 'note' | 'canvas' | 'document' | etc.
+      kind,
+      size: file.size,
     };
     e.dataTransfer.setData('application/x-lovable-asset', JSON.stringify(payload));
-    // Plain-text fallbacks: use the file name so that if a consumer ignores
-    // our custom MIME type, it still ends up with sensible link text rather
-    // than a raw URL pasted into the document.
     e.dataTransfer.setData('text/uri-list', target);
     e.dataTransfer.setData('text/plain', file.name);
     e.dataTransfer.effectAllowed = 'copyLink';
