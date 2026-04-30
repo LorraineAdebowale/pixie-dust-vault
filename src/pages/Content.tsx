@@ -256,7 +256,11 @@ const ContentPage = () => {
   const toggleEdit = () => {
     const next = !editing;
     setEditing(next);
-    setParams(next ? { edit: '1' } : {}, { replace: true });
+    // Preserve playlist context (pl, i) when flipping edit mode.
+    const newParams = new URLSearchParams(params);
+    if (next) newParams.set('edit', '1');
+    else newParams.delete('edit');
+    setParams(newParams, { replace: true });
   };
 
   if (loading) {
