@@ -12,7 +12,7 @@ import Image from '@tiptap/extension-image';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { AssetPickerDialog } from './AssetPickerDialog';
+import { AssetPickerDialog, type PickedAsset } from './AssetPickerDialog';
 import {
   Bold,
   Italic,
@@ -271,6 +271,49 @@ export const LessonEditor = ({ value, onChange }: Props) => {
       attributes: {
         class: 'lesson-editor focus:outline-none',
       },
+      // Drop a library item / external URL as a hyperlink, or as an inline
+      // image when the dropped data is an image URL. Tiptap's defaults
+      // ignore plain text/uri-list drops, which is why dragging a card from
+      // the library used to seemingly do nothing.
+      handleDrop: (view, event) => {
+        const dt = (event as DragEvent).dataTransfer;
+        if (!dt) return false;
+        const json = dt.getData('application/x-lovable-asset');
+        const uri = dt.getData('text/uri-list') || dt.getData('text/plain');
+        let asset: { url: string; name?: string; kind?: string } | null = null;
+        if (json) {
+          try {
+            asset = JSON.parse(json);
+          } catch {
+            asset = null;
+          }
+        }
+        const url = asset?.url || (uri && /^https?:\/\//i.test(uri) ? uri.split('\n')[0].trim() : '');
+        if (!url) return false;
+
+        event.preventDefault();
+        const isImage =
+          asset?.kind === 'image' ||
+          /\.(png|jpe?g|gif|webp|svg|avif)(\?|$)/i.test(url);
+        const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        const tr = view.state.tr;
+        if (isImage) {
+          const node = view.state.schema.nodes.image.create({
+            src: url,
+            alt: asset?.name ?? '',
+          });
+          if (pos !== undefined) tr.insert(pos, node);
+          else tr.replaceSelectionWith(node);
+        } else {
+          const label = asset?.name || url;
+          const linkMark = view.state.schema.marks.link.create({ href: url });
+          const text = view.state.schema.text(label, [linkMark]);
+          if (pos !== undefined) tr.insert(pos, text);
+          else tr.replaceSelectionWith(text);
+        }
+        view.dispatch(tr);
+        return true;
+      },
     },
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
@@ -294,6 +337,28 @@ export const LessonEditor = ({ value, onChange }: Props) => {
 
   if (!editor) return null;
 
+  const insertAsset = (asset: PickedAsset) => {
+    if (asset.kind === 'image') {
+      editor
+        .chain()
+        .focus()
+        .setImage({ src: asset.url, alt: asset.alt ?? asset.name })
+        .run();
+      return;
+    }
+    // For notes, canvases, links, documents → insert a labelled hyperlink
+    const label = asset.name || asset.url;
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: 'text',
+        text: label,
+        marks: [{ type: 'link', attrs: { href: asset.url } }],
+      })
+      .run();
+  };
+
   return (
     <div className="flex flex-col">
       <Toolbar editor={editor} onInsertAsset={() => setPickerOpen(true)} />
@@ -303,13 +368,7 @@ export const LessonEditor = ({ value, onChange }: Props) => {
       <AssetPickerDialog
         open={pickerOpen}
         onOpenChange={setPickerOpen}
-        onPick={(asset) => {
-          editor
-            .chain()
-            .focus()
-            .setImage({ src: asset.url, alt: asset.alt ?? asset.name })
-            .run();
-        }}
+        onPick={insertAsset}
       />
     </div>
   );
