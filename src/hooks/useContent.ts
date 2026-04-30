@@ -132,7 +132,7 @@ export const useContent = () => {
             body: input.body ?? '',
             hero_image_url: input.hero_image_url ?? null,
             hero_prompt: input.hero_prompt ?? null,
-            blog_mode: input.kind === 'note' || input.kind === 'lesson',
+            blog_mode: input.kind === 'note',
             status: input.status ?? 'draft',
             size: blob.size,
             storage_path,
