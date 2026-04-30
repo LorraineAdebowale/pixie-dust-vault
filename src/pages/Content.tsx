@@ -36,8 +36,6 @@ import {
   Download,
   FileText,
   Music,
-  Video as VideoIcon,
-  Image as ImageLucide,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
