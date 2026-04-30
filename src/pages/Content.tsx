@@ -18,6 +18,7 @@ import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { useContent, type ContentItem } from '@/hooks/useContent';
 import { useTags } from '@/hooks/useTags';
+import { legacyPayloadToHtml } from '@/lib/legacyNote';
 import {
   ArrowLeft,
   Eye,
@@ -86,7 +87,6 @@ const ContentPage = () => {
       }
       setItem(l);
       setTitle(l.name);
-      setBody(l.body ?? '');
       setHeroUrl(l.hero_image_url ?? '');
       setHeroPrompt(l.hero_prompt ?? '');
       setLinkUrl(l.url ?? '');
@@ -94,6 +94,20 @@ const ContentPage = () => {
       setStatus((l.status as any) ?? 'draft');
       const names = await getAssetTagNames(l.id);
       if (!cancelled) setTags(names);
+
+      // Body resolution: prefer files.body. For legacy notes whose Tiptap
+      // doc was saved as JSON in storage, hydrate from the payload so the
+      // editor can render & re-save it as clean HTML.
+      let resolvedBody = l.body ?? '';
+      if (
+        (l.kind === 'note' || l.kind === 'lesson') &&
+        (!resolvedBody || !resolvedBody.trim())
+      ) {
+        const p = await loadPayload(l);
+        const html = legacyPayloadToHtml(p);
+        if (html) resolvedBody = html;
+      }
+      if (!cancelled) setBody(resolvedBody);
 
       // Canvas needs payload from storage
       if (l.kind === 'canvas') {
