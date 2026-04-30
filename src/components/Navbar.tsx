@@ -113,6 +113,7 @@ export const Navbar = () => {
       </nav>
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
     </>
   );
 };
