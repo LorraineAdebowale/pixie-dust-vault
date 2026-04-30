@@ -303,23 +303,34 @@ export const LessonEditor = ({ value, onChange }: Props) => {
         const isImage =
           asset?.kind === 'image' ||
           /\.(png|jpe?g|gif|webp|svg|avif)(\?|$)/i.test(url);
+        const isFileCard =
+          asset?.kind === 'document' ||
+          asset?.kind === 'video' ||
+          asset?.kind === 'audio' ||
+          asset?.kind === 'bookmark' ||
+          asset?.kind === 'file';
         const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
         const tr = view.state.tr;
+        const label =
+          asset?.name ||
+          (plain && !/^https?:\/\//i.test(plain.trim()) ? plain.trim() : '') ||
+          url;
         if (isImage) {
-          const node = view.state.schema.nodes.image.create({
-            src: url,
-            alt: asset?.name ?? '',
+          const node = view.state.schema.nodes.image.create({ src: url, alt: label });
+          if (pos !== undefined) tr.insert(pos, node);
+          else tr.replaceSelectionWith(node);
+        } else if (isFileCard && view.state.schema.nodes.fileCard) {
+          const node = view.state.schema.nodes.fileCard.create({
+            id: (asset as any)?.id ?? '',
+            href: url,
+            name: label,
+            kind: asset?.kind ?? 'file',
+            mime: (asset as any)?.mime ?? null,
+            size: (asset as any)?.size ?? null,
           });
           if (pos !== undefined) tr.insert(pos, node);
           else tr.replaceSelectionWith(node);
         } else {
-          // Always show the file/asset name as link text — never the raw URL.
-          // Plain-text fallback (when no structured payload) may itself be
-          // the human-readable name we set in FileCard's drag handler.
-          const label =
-            asset?.name ||
-            (plain && !/^https?:\/\//i.test(plain.trim()) ? plain.trim() : '') ||
-            url;
           const linkMark = view.state.schema.marks.link.create({ href: url });
           const text = view.state.schema.text(label, [linkMark]);
           if (pos !== undefined) tr.insert(pos, text);
