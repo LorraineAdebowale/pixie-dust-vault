@@ -46,7 +46,7 @@ import { cn } from '@/lib/utils';
  * Universal Content page — /c/:slug
  *
  * Smart-renders any content kind:
- *   - 'note' / 'lesson' → Tiptap (Professional View toggle = Merriweather/Inter)
+ *   - 'note' → Tiptap (Professional View toggle = Merriweather/Inter)
  *   - 'canvas'          → NoteCanvas in read-only Presentation View, edit-toggle
  *                         flips to interactive
  *   - 'link'            → external URL card with optional notes body
