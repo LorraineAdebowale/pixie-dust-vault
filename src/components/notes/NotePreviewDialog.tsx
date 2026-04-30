@@ -223,7 +223,7 @@ export const NotePreviewDialog = ({
   const isCanvas = kind === 'canvas';
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-5xl w-[95vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
         <DialogHeader className="px-4 sm:px-6 pt-4 pb-3 border-b border-border/50 shrink-0">
           <div className="flex items-center justify-between gap-2 flex-wrap pr-8">
