@@ -6,15 +6,12 @@ import { Card } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePlaylists } from '@/hooks/usePlaylists';
 import { useFiles } from '@/hooks/useFiles';
-import { useNotes } from '@/hooks/useNotes';
+
 import {
   Search,
-  PenLine,
-  PaintbrushVertical,
   Plus,
   Heart,
   Library,
-  Clock,
   Pin,
   Focus,
   Sparkles,
@@ -38,7 +35,6 @@ export const Home = () => {
   const navigate = useNavigate();
   const { playlists, loading, createPlaylist, togglePin } = usePlaylists();
   const { files } = useFiles();
-  const { createNote } = useNotes();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
@@ -67,14 +63,10 @@ export const Home = () => {
     return () => document.body.classList.remove('focus-mode');
   }, [focusMode]);
 
-  const handleNewNote = async () => {
-    const note = await createNote('note');
-    if (note) navigate('/notes', { state: { fileId: note.id } });
-  };
-
-  const handleNewCanvas = async () => {
-    const note = await createNote('canvas');
-    if (note) navigate('/notes', { state: { fileId: note.id } });
+  const handleNewPlaylist = async () => {
+    const pl = await createPlaylist({ title: 'New playlist' });
+    if (pl) navigate(`/playlist/${pl.id}`);
+    else toast.error('Could not create playlist');
   };
 
   const handleNewPlaylist = async () => {
