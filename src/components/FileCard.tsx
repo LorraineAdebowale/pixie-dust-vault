@@ -129,6 +129,32 @@ export const FileCard = ({
     e.preventDefault();
   };
 
+  // Drag payload — lets users drop a card into the lesson editor as a link
+  // (or inline image, when the file is an image with a thumbnail).
+  const handleDragStart = (e: React.DragEvent) => {
+    const origin = window.location.origin;
+    const isImage = file.type === 'image' && !!file.thumbnail;
+    const target = isImage
+      ? file.thumbnail!
+      : file.type === 'bookmark' && file.url
+      ? file.url
+      : `${origin}/c/${file.id}`;
+    const payload = {
+      id: file.id,
+      name: file.name,
+      url: target,
+      kind: isImage
+        ? 'image'
+        : file.type === 'bookmark'
+        ? 'link'
+        : file.type, // 'note' | 'canvas' | 'document' | etc.
+    };
+    e.dataTransfer.setData('application/x-lovable-asset', JSON.stringify(payload));
+    e.dataTransfer.setData('text/uri-list', target);
+    e.dataTransfer.setData('text/plain', target);
+    e.dataTransfer.effectAllowed = 'copyLink';
+  };
+
   return (
     <>
       <Card
@@ -138,6 +164,8 @@ export const FileCard = ({
           className
         )}
         style={style}
+        draggable
+        onDragStart={handleDragStart}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={() => onPreview?.(file)}
