@@ -60,6 +60,7 @@ const ContentPage = () => {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { fetchBySlug, updateContent, loadPayload, savePayload } = useContent();
+  const { getPreviewUrl, getDownloadUrl } = useFiles();
   const { getAssetTagNames, setAssetTags } = useTags();
 
   const [item, setItem] = useState<ContentItem | null>(null);
