@@ -17,6 +17,7 @@ import { LessonEditor } from '@/components/lesson/LessonEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
+import { AudioPlayer } from '@/components/content/AudioPlayer';
 import { useContent, type ContentItem } from '@/hooks/useContent';
 import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
@@ -36,7 +37,6 @@ import {
   Check,
   Download,
   FileText,
-  Music,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -595,14 +595,25 @@ const ContentPage = () => {
                         <Loader2 className="w-4 h-4 animate-spin" /> Loading asset…
                       </div>
                     ) : item.type === 'image' && assetUrl ? (
-                      <div className="rounded-2xl overflow-hidden border border-border/40 bg-muted shadow-lg">
-                        <img
-                          src={assetUrl}
-                          alt={item.name}
-                          className="w-full max-h-[80vh] object-contain bg-background"
-                          loading="lazy"
-                        />
-                      </div>
+                      <figure className="space-y-4">
+                        <div className="rounded-2xl overflow-hidden border border-border/40 bg-gradient-to-br from-muted/30 to-muted shadow-2xl ring-1 ring-black/5">
+                          <img
+                            src={assetUrl}
+                            alt={item.name}
+                            className="w-full max-h-[85vh] object-contain bg-background/40"
+                            loading="lazy"
+                          />
+                        </div>
+                        <figcaption
+                          className="text-center text-sm text-muted-foreground italic"
+                          style={{
+                            fontFamily:
+                              "'Merriweather', Georgia, 'Times New Roman', serif",
+                          }}
+                        >
+                          {item.name}
+                        </figcaption>
+                      </figure>
                     ) : item.type === 'video' && assetUrl ? (
                       <video
                         src={assetUrl}
@@ -610,17 +621,16 @@ const ContentPage = () => {
                         className="w-full max-h-[80vh] rounded-2xl shadow-lg bg-black"
                       />
                     ) : item.type === 'audio' && assetUrl ? (
-                      <div className="p-6 rounded-2xl border border-border/40 bg-card/40 flex flex-col items-center gap-4">
-                        <Music className="w-16 h-16 text-primary" />
-                        <p className="text-sm font-medium">{item.name}</p>
-                        <audio src={assetUrl} controls className="w-full max-w-xl" />
-                      </div>
+                      <AudioPlayer src={assetUrl} title={item.name} />
                     ) : isPdf && assetUrl ? (
-                      <iframe
-                        src={assetUrl}
-                        title={item.name}
-                        className="w-full h-[80vh] rounded-2xl border border-border/40 shadow-lg bg-white"
-                      />
+                      <div className="rounded-2xl overflow-hidden border border-border/40 shadow-2xl bg-white ring-1 ring-black/5">
+                        <iframe
+                          src={`${assetUrl}#view=FitH&toolbar=1`}
+                          title={item.name}
+                          className="w-full bg-white"
+                          style={{ height: 'calc(100vh - 180px)', minHeight: '600px' }}
+                        />
+                      </div>
                     ) : (
                       <div className="p-8 rounded-2xl border border-border/40 bg-card/40 flex flex-col items-center gap-4 text-center">
                         <FileText className="w-16 h-16 text-primary" />
@@ -636,7 +646,7 @@ const ContentPage = () => {
                       </div>
                     )}
 
-                    {assetUrl && item.type !== 'image' && (
+                    {assetUrl && item.type !== 'image' && item.type !== 'audio' && (
                       <div className="flex justify-end mt-3">
                         <Button
                           variant="outline"
