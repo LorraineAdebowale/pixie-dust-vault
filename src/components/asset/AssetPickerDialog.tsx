@@ -31,7 +31,7 @@ interface Props {
 }
 
 /**
- * Library picker for the lesson editor. Shows all of the user's content —
+ * Library picker for the asset editor. Shows all of the user's content —
  * images get a signed URL (so they can be embedded inline), everything
  * else returns a link to its /c/:slug page so the editor can drop in a
  * hyperlink.
@@ -88,7 +88,7 @@ export const AssetPickerDialog = ({ open, onOpenChange, onPick }: Props) => {
             // Note / canvas / upload → link to /c/:slug (file card / hyperlink)
             const target = `${origin}/c/${row.slug ?? row.id}`;
             const kind: PickedAsset['kind'] =
-              k === 'note' || k === 'lesson'
+              k === 'note'
                 ? 'note'
                 : k === 'canvas'
                 ? 'canvas'

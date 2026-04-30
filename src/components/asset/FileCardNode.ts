@@ -10,7 +10,7 @@ import { Node, mergeAttributes } from '@tiptap/core';
  *   <a data-type="file-card"
  *      data-id="..."  data-kind="document" data-mime="application/pdf"
  *      data-size="123456"
- *      href="/c/<id>" class="lesson-file-card">
+ *      href="/c/<id>" class="asset-file-card">
  *     File name.pdf
  *   </a>
  */
@@ -83,7 +83,7 @@ export const FileCardNode = Node.create({
         href,
         target: '_blank',
         rel: 'noopener noreferrer',
-        class: 'lesson-file-card',
+        class: 'asset-file-card',
       }),
       name,
     ];
