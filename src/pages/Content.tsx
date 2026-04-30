@@ -13,7 +13,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { TagMultiSelect } from '@/components/TagMultiSelect';
-import { LessonEditor } from '@/components/lesson/LessonEditor';
+import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
@@ -674,15 +674,15 @@ const ContentPage = () => {
                 {isWritable && (
                   <article
                     className={cn(
-                      'lesson-body',
-                      blogMode ? 'lesson-body--blog' : 'lesson-body--bland'
+                      'asset-body',
+                      blogMode ? 'asset-body--blog' : 'asset-body--bland'
                     )}
                   >
                     {editing ? (
-                      <LessonEditor value={body} onChange={setBody} />
+                      <AssetEditor value={body} onChange={setBody} />
                     ) : body && body.trim() ? (
                       <div
-                        className="lesson-rendered"
+                        className="asset-rendered"
                         dangerouslySetInnerHTML={{ __html: body }}
                       />
                     ) : (
