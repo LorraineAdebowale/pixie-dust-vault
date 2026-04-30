@@ -69,7 +69,7 @@ export const NotePreviewDialog = ({
 
   const copyLink = async () => {
     if (!note) return;
-    const url = `${window.location.origin}/notes/${note.id}`;
+    const url = `${window.location.origin}/c/${note.id}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success('Link copied');
@@ -117,7 +117,7 @@ export const NotePreviewDialog = ({
               </Button>
               {note && (
                 <Button asChild size="sm" variant="outline" className="gap-1.5">
-                  <Link to={`/notes/${note.id}`}>
+                  <Link to={`/c/${note.id}`}>
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Open</span>
                   </Link>
