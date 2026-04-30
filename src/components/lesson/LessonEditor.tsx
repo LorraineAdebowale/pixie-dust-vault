@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AssetPickerDialog, type PickedAsset } from './AssetPickerDialog';
+import { FileCardNode } from './FileCardNode';
 import {
   Bold,
   Italic,
@@ -265,6 +266,7 @@ export const LessonEditor = ({ value, onChange }: Props) => {
         inline: false,
         HTMLAttributes: { class: 'rounded-xl shadow-md my-6' },
       }),
+      FileCardNode,
     ],
     content: value || '',
     editorProps: {
