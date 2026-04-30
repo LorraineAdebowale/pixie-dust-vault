@@ -127,7 +127,7 @@ export const Home = () => {
                   <Sparkles className="w-3.5 h-3.5 text-accent" />
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  Upload a file, save a link, or write a lesson — all in one place.
+                  Upload a file, save a link, or write a note — all in one place.
                 </div>
               </div>
             </button>
