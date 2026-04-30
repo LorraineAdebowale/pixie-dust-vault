@@ -17,6 +17,7 @@ import { LessonEditor } from '@/components/lesson/LessonEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
+import { AudioPlayer } from '@/components/content/AudioPlayer';
 import { useContent, type ContentItem } from '@/hooks/useContent';
 import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
