@@ -45,6 +45,12 @@ export const useFiles = () => {
             thumbnail = signed?.signedUrl;
           }
 
+          // For canvases without a thumbnail, fall back to the hero image so
+          // dragging the asset into a Tiptap note can embed a real preview.
+          if (!thumbnail && file.type === 'canvas' && file.hero_image_url) {
+            thumbnail = file.hero_image_url;
+          }
+
           return {
             id: file.id,
             name: file.name,
@@ -55,6 +61,9 @@ export const useFiles = () => {
             tags: file.tags || [],
             favorite: !!file.favorite,
             url,
+            slug: file.slug ?? null,
+            heroImage: file.hero_image_url ?? null,
+            status: (file.status as 'draft' | 'published') ?? 'published',
           };
         })
       );

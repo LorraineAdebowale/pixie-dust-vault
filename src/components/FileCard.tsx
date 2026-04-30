@@ -60,6 +60,12 @@ export interface FileItem {
   favorite: boolean;
   /** Only set for bookmarks — the external URL to navigate to. */
   url?: string;
+  /** Universal Asset slug (preferred over id for /c/:slug links). */
+  slug?: string | null;
+  /** Optional hero image — used as canvas drag-snapshot. */
+  heroImage?: string | null;
+  /** Draft/published status for the universal content row. */
+  status?: 'draft' | 'published';
 }
 
 interface FileCardProps {
