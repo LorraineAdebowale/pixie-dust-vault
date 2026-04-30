@@ -20,7 +20,7 @@ export interface PickedAsset {
   /** When kind is 'image' this is a signed URL to the image. Otherwise it
    *  is the canonical /c/:slug link to the content item. */
   url: string;
-  kind: 'image' | 'note' | 'canvas' | 'link' | 'document' | 'other';
+  kind: 'image' | 'note' | 'canvas' | 'link' | 'document' | 'video' | 'audio' | 'other';
   alt?: string;
 }
 
@@ -85,13 +85,17 @@ export const AssetPickerDialog = ({ open, onOpenChange, onPick }: Props) => {
                 kind: 'link',
               };
             }
-            // Note / canvas / other → link to /c/:slug
+            // Note / canvas / upload → link to /c/:slug (file card / hyperlink)
             const target = `${origin}/c/${row.slug ?? row.id}`;
             const kind: PickedAsset['kind'] =
               k === 'note' || k === 'lesson'
                 ? 'note'
                 : k === 'canvas'
                 ? 'canvas'
+                : row.type === 'video'
+                ? 'video'
+                : row.type === 'audio'
+                ? 'audio'
                 : 'document';
             return { id: row.id, name: row.name, url: target, kind };
           })
