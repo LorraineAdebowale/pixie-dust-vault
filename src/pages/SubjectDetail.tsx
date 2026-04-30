@@ -381,9 +381,7 @@ const SubjectDetail = () => {
                   onDownload={handleDownload}
                   onShare={handleShare}
                   onPreview={(file) => {
-                    if (file.type === 'note' || file.type === 'canvas') {
-                      setNotePreviewId(file.id);
-                    }
+                    navigate(`/c/${file.slug || file.id}`);
                   }}
                 />
               ))}

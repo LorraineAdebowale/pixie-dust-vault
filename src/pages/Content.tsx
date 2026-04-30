@@ -16,6 +16,7 @@ import { TagMultiSelect } from '@/components/TagMultiSelect';
 import { LessonEditor } from '@/components/lesson/LessonEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
+import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
 import { useContent, type ContentItem } from '@/hooks/useContent';
 import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
@@ -255,7 +256,11 @@ const ContentPage = () => {
   const toggleEdit = () => {
     const next = !editing;
     setEditing(next);
-    setParams(next ? { edit: '1' } : {}, { replace: true });
+    // Preserve playlist context (pl, i) when flipping edit mode.
+    const newParams = new URLSearchParams(params);
+    if (next) newParams.set('edit', '1');
+    else newParams.delete('edit');
+    setParams(newParams, { replace: true });
   };
 
   if (loading) {
@@ -700,6 +705,19 @@ const ContentPage = () => {
           )}
         </div>
       </div>
+
+      {/* Persistent playlist navigator (only when a context is active) */}
+      {params.get('pl') && item && (
+        <PlaylistNavBar
+          playlistId={params.get('pl')!}
+          currentId={item.id}
+          initialIndex={
+            params.get('i') !== null && !Number.isNaN(Number(params.get('i')))
+              ? Number(params.get('i'))
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 };

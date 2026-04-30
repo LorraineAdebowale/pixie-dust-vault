@@ -60,6 +60,12 @@ export interface FileItem {
   favorite: boolean;
   /** Only set for bookmarks — the external URL to navigate to. */
   url?: string;
+  /** Universal Asset slug (preferred over id for /c/:slug links). */
+  slug?: string | null;
+  /** Optional hero image — used as canvas drag-snapshot. */
+  heroImage?: string | null;
+  /** Draft/published status for the universal content row. */
+  status?: 'draft' | 'published';
 }
 
 interface FileCardProps {
@@ -129,19 +135,22 @@ export const FileCard = ({
     e.preventDefault();
   };
 
-  // Drag payload — every uploaded file is a "Universal Asset". Images embed
-  // inline in the Tiptap editor; PDFs / documents / video / audio / bookmarks
-  // become a styled FileCard node (icon + filename) that opens the file's
-  // content page.
+  // Drag payload — every uploaded file is a "Universal Asset". Images and
+  // canvases (with a hero/snapshot) embed inline in the Tiptap editor; PDFs /
+  // documents / video / audio / bookmarks become a styled FileCard node
+  // (icon + filename) that opens the asset's content page.
   const handleDragStart = (e: React.DragEvent) => {
     const origin = window.location.origin;
+    const slugOrId = file.slug || file.id;
     const isImage = file.type === 'image' && !!file.thumbnail;
-    const target = isImage ? file.thumbnail! : `${origin}/c/${file.id}`;
-    // Map our internal file types to a richer "kind" for the editor.
-    const kind: string = isImage
+    // Canvas with a stored hero image → drag as image so it embeds visually.
+    const isCanvasSnap = file.type === 'canvas' && !!file.heroImage;
+    const imageSrc = isImage ? file.thumbnail! : isCanvasSnap ? file.heroImage! : null;
+    const target = imageSrc ?? `${origin}/c/${slugOrId}`;
+    const kind: string = imageSrc
       ? 'image'
       : file.type === 'note' || file.type === 'canvas'
-      ? file.type // notes/canvases stay as plain hyperlinks
+      ? 'note' // hyperlink for write/draw without snapshot
       : file.type === 'bookmark'
       ? 'bookmark'
       : file.type === 'video'
@@ -155,6 +164,7 @@ export const FileCard = ({
       url: target,
       kind,
       size: file.size,
+      slug: file.slug ?? null,
     };
     e.dataTransfer.setData('application/x-lovable-asset', JSON.stringify(payload));
     e.dataTransfer.setData('text/uri-list', target);
@@ -246,12 +256,12 @@ export const FileCard = ({
                 </DropdownMenuItem>
                 {(file.type === 'note' || file.type === 'canvas') && (
                   <>
-                    <DropdownMenuItem onClick={(e) => { stop(e); window.open(`/c/${file.id}`, '_blank', 'noopener,noreferrer'); }}>
+                    <DropdownMenuItem onClick={(e) => { stop(e); window.open(`/c/${file.slug || file.id}`, '_blank', 'noopener,noreferrer'); }}>
                       <ExternalLink className="w-4 h-4 mr-2" /> Open in new tab
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={async (e) => {
                       stop(e);
-                      const url = `${window.location.origin}/c/${file.id}`;
+                      const url = `${window.location.origin}/c/${file.slug || file.id}`;
                       try { await navigator.clipboard.writeText(url); } catch {}
                     }}>
                       <Share className="w-4 h-4 mr-2" /> Copy link

@@ -252,13 +252,8 @@ export const Gallery = () => {
                     onRename={(f, name) => renameFile(f.id, name)}
                     onUpdateTags={(f, tags) => updateTags(f.id, tags)}
                     onPreview={(f) => {
-                      if (f.type === 'note' || f.type === 'canvas') {
-                        navigate('/notes', { state: { fileId: f.id } });
-                        return;
-                      }
-                      const idx = filteredFiles.findIndex(x => x.id === f.id);
-                      setSlideshowStart(idx >= 0 ? idx : 0);
-                      setSlideshowOpen(true);
+                      // Universal navigation — every asset opens at /c/:slug.
+                      navigate(`/c/${f.slug || f.id}`);
                     }}
                   />
                 ))}

@@ -11,10 +11,11 @@ import {
 import {
   ChevronDown,
   ChevronRight,
-  FileText,
-  PenLine,
+  Pencil,
+  Palette,
+  Paperclip,
   Link2,
-  File as FileIcon,
+  FileText,
   Tag as TagIcon,
   FolderOpen,
   Search,
@@ -30,6 +31,8 @@ interface AssetRow {
   status: 'draft' | 'published';
   tags: string[];
   user_id: string;
+  hero_image_url: string | null;
+  type: string;
 }
 
 interface Props {
@@ -41,15 +44,15 @@ interface Props {
 const KindIcon = ({ kind }: { kind: AssetRow['kind'] }) => {
   switch (kind) {
     case 'canvas':
-      return <PenLine className="w-3.5 h-3.5" />;
+      return <Palette className="w-3.5 h-3.5 text-cyan-500" />;
     case 'link':
-      return <Link2 className="w-3.5 h-3.5" />;
+      return <Link2 className="w-3.5 h-3.5 text-pink-500" />;
     case 'upload':
-      return <FileIcon className="w-3.5 h-3.5" />;
+      return <Paperclip className="w-3.5 h-3.5 text-blue-500" />;
     case 'note':
     case 'lesson':
     default:
-      return <FileText className="w-3.5 h-3.5" />;
+      return <Pencil className="w-3.5 h-3.5 text-amber-500" />;
   }
 };
 
@@ -77,7 +80,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
       // RLS already filters subscribers to published-only; owners see all.
       const { data, error } = await supabase
         .from('files')
-        .select('id, name, slug, kind, status, tags, user_id')
+        .select('id, name, slug, kind, status, tags, user_id, hero_image_url, type')
         .order('updated_at', { ascending: false });
       if (error || cancelled) return;
       setItems((data ?? []) as AssetRow[]);
@@ -91,7 +94,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
         async () => {
           const { data } = await supabase
             .from('files')
-            .select('id, name, slug, kind, status, tags, user_id')
+            .select('id, name, slug, kind, status, tags, user_id, hero_image_url, type')
             .order('updated_at', { ascending: false });
           if (!cancelled) setItems((data ?? []) as AssetRow[]);
         }
@@ -190,29 +193,35 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                   const href = a.slug ? `/c/${a.slug}` : `/c/${a.id}`;
                   const active = activeSlug === a.slug;
                   const isMyDraft = a.status === 'draft' && a.user_id === meId;
-                  // Map sidebar asset kinds to the editor's drop payload kind
-                  const dragKind: string =
-                    a.kind === 'note' || a.kind === 'lesson'
-                      ? 'note'
-                      : a.kind === 'canvas'
-                      ? 'canvas'
-                      : a.kind === 'link'
-                      ? 'bookmark'
-                      : 'document';
+                  // Map sidebar asset kinds to the editor's drop payload kind.
+                  // Canvases with a hero snapshot drag as 'image' so they
+                  // embed inline in a Tiptap note.
+                  const canvasSnap = a.kind === 'canvas' && !!a.hero_image_url;
+                  const dragKind: string = canvasSnap
+                    ? 'image'
+                    : a.kind === 'note' || a.kind === 'lesson'
+                    ? 'note'
+                    : a.kind === 'canvas'
+                    ? 'canvas'
+                    : a.kind === 'link'
+                    ? 'bookmark'
+                    : 'document';
                   const handleDragStart = (e: React.DragEvent) => {
                     const origin = window.location.origin;
-                    const target = `${origin}${href}`;
+                    const linkTarget = `${origin}${href}`;
+                    const dragUrl = canvasSnap ? a.hero_image_url! : linkTarget;
                     const payload = {
                       id: a.id,
                       name: a.name || 'Untitled',
-                      url: target,
+                      url: dragUrl,
                       kind: dragKind,
+                      slug: a.slug,
                     };
                     e.dataTransfer.setData(
                       'application/x-lovable-asset',
                       JSON.stringify(payload)
                     );
-                    e.dataTransfer.setData('text/uri-list', target);
+                    e.dataTransfer.setData('text/uri-list', dragUrl);
                     e.dataTransfer.setData('text/plain', a.name || 'Untitled');
                     e.dataTransfer.effectAllowed = 'copyLink';
                   };
