@@ -157,19 +157,30 @@ export const useContent = () => {
     [uniqueSlug]
   );
 
-  /** Look up Content by its slug (any kind). */
+  /** Look up Content by its slug (any kind), falling back to id lookup. */
   const fetchBySlug = useCallback(
-    async (slug: string): Promise<ContentItem | null> => {
-      const { data, error } = await supabase
+    async (slugOrId: string): Promise<ContentItem | null> => {
+      // Try slug first
+      const { data: bySlug } = await supabase
         .from('files')
         .select('*')
-        .eq('slug', slug)
+        .eq('slug', slugOrId)
+        .maybeSingle();
+      if (bySlug) return bySlug as unknown as ContentItem;
+
+      // Fallback: treat as UUID id (legacy /notes/:id links)
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
+      if (!isUuid) return null;
+      const { data: byId, error } = await supabase
+        .from('files')
+        .select('*')
+        .eq('id', slugOrId)
         .maybeSingle();
       if (error) {
         console.error(error);
         return null;
       }
-      return (data as unknown as ContentItem) ?? null;
+      return (byId as unknown as ContentItem) ?? null;
     },
     []
   );
