@@ -117,7 +117,7 @@ export const NotePreviewDialog = ({
               </Button>
               {note && (
                 <Button asChild size="sm" variant="outline" className="gap-1.5">
-                  <Link to={`/notes/${note.id}`}>
+                  <Link to={`/c/${note.id}`}>
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Open</span>
                   </Link>
