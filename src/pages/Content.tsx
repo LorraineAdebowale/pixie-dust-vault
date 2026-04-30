@@ -584,6 +584,70 @@ const ContentPage = () => {
                   </div>
                 )}
 
+                {/* Uploaded asset preview — image / video / audio / PDF / document */}
+                {isUpload && (
+                  <div className="mb-8">
+                    {assetLoading && !assetUrl ? (
+                      <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" /> Loading asset…
+                      </div>
+                    ) : item.type === 'image' && assetUrl ? (
+                      <div className="rounded-2xl overflow-hidden border border-border/40 bg-muted shadow-lg">
+                        <img
+                          src={assetUrl}
+                          alt={item.name}
+                          className="w-full max-h-[80vh] object-contain bg-background"
+                          loading="lazy"
+                        />
+                      </div>
+                    ) : item.type === 'video' && assetUrl ? (
+                      <video
+                        src={assetUrl}
+                        controls
+                        className="w-full max-h-[80vh] rounded-2xl shadow-lg bg-black"
+                      />
+                    ) : item.type === 'audio' && assetUrl ? (
+                      <div className="p-6 rounded-2xl border border-border/40 bg-card/40 flex flex-col items-center gap-4">
+                        <Music className="w-16 h-16 text-primary" />
+                        <p className="text-sm font-medium">{item.name}</p>
+                        <audio src={assetUrl} controls className="w-full max-w-xl" />
+                      </div>
+                    ) : isPdf && assetUrl ? (
+                      <iframe
+                        src={assetUrl}
+                        title={item.name}
+                        className="w-full h-[80vh] rounded-2xl border border-border/40 shadow-lg bg-white"
+                      />
+                    ) : (
+                      <div className="p-8 rounded-2xl border border-border/40 bg-card/40 flex flex-col items-center gap-4 text-center">
+                        <FileText className="w-16 h-16 text-primary" />
+                        <div>
+                          <p className="font-medium">{item.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Preview not available for this file type
+                          </p>
+                        </div>
+                        <Button onClick={handleDownload} className="gap-2">
+                          <Download className="w-4 h-4" /> Download
+                        </Button>
+                      </div>
+                    )}
+
+                    {assetUrl && item.type !== 'image' && (
+                      <div className="flex justify-end mt-3">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleDownload}
+                          className="gap-2"
+                        >
+                          <Download className="w-4 h-4" /> Download
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Body — Tiptap for write kinds */}
                 {isWritable && (
                   <article
