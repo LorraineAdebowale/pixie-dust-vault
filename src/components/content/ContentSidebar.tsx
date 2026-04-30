@@ -187,15 +187,43 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
               </CollapsibleTrigger>
               <CollapsibleContent>
                 {assets.map((a) => {
-                  const href = a.slug ? `/c/${a.slug}` : '#';
+                  const href = a.slug ? `/c/${a.slug}` : `/c/${a.id}`;
                   const active = activeSlug === a.slug;
                   const isMyDraft = a.status === 'draft' && a.user_id === meId;
+                  // Map sidebar asset kinds to the editor's drop payload kind
+                  const dragKind: string =
+                    a.kind === 'note' || a.kind === 'lesson'
+                      ? 'note'
+                      : a.kind === 'canvas'
+                      ? 'canvas'
+                      : a.kind === 'link'
+                      ? 'bookmark'
+                      : 'document';
+                  const handleDragStart = (e: React.DragEvent) => {
+                    const origin = window.location.origin;
+                    const target = `${origin}${href}`;
+                    const payload = {
+                      id: a.id,
+                      name: a.name || 'Untitled',
+                      url: target,
+                      kind: dragKind,
+                    };
+                    e.dataTransfer.setData(
+                      'application/x-lovable-asset',
+                      JSON.stringify(payload)
+                    );
+                    e.dataTransfer.setData('text/uri-list', target);
+                    e.dataTransfer.setData('text/plain', a.name || 'Untitled');
+                    e.dataTransfer.effectAllowed = 'copyLink';
+                  };
                   return (
                     <Link
                       key={a.id}
                       to={href}
+                      draggable
+                      onDragStart={handleDragStart}
                       className={cn(
-                        'flex items-center gap-2 pl-7 pr-3 py-1.5 text-xs hover:bg-secondary/40 transition',
+                        'flex items-center gap-2 pl-7 pr-3 py-1.5 text-xs hover:bg-secondary/40 transition cursor-grab active:cursor-grabbing',
                         active &&
                           'bg-secondary/70 border-l-2 border-primary text-foreground'
                       )}
