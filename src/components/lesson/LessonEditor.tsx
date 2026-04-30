@@ -371,8 +371,38 @@ export const LessonEditor = ({ value, onChange }: Props) => {
         .run();
       return;
     }
-    // For notes, canvases, links, documents → insert a labelled hyperlink
     const label = asset.name || asset.url;
+    // Uploaded files (documents, video, audio, bookmarks) → file card node
+    if (
+      asset.kind === 'document' ||
+      asset.kind === 'video' ||
+      asset.kind === 'audio' ||
+      asset.kind === 'link'
+    ) {
+      // 'link' (bookmark) → still hyperlink to keep external URL behaviour
+      if (asset.kind === 'link') {
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'text',
+            text: label,
+            marks: [{ type: 'link', attrs: { href: asset.url } }],
+          })
+          .run();
+        return;
+      }
+      editor.commands.insertFileCard({
+        id: asset.id,
+        href: asset.url,
+        name: label,
+        kind: asset.kind,
+        mime: null,
+        size: null,
+      });
+      return;
+    }
+    // Notes / canvases → simple hyperlink
     editor
       .chain()
       .focus()
