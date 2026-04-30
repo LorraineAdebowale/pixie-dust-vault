@@ -193,29 +193,35 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                   const href = a.slug ? `/c/${a.slug}` : `/c/${a.id}`;
                   const active = activeSlug === a.slug;
                   const isMyDraft = a.status === 'draft' && a.user_id === meId;
-                  // Map sidebar asset kinds to the editor's drop payload kind
-                  const dragKind: string =
-                    a.kind === 'note' || a.kind === 'lesson'
-                      ? 'note'
-                      : a.kind === 'canvas'
-                      ? 'canvas'
-                      : a.kind === 'link'
-                      ? 'bookmark'
-                      : 'document';
+                  // Map sidebar asset kinds to the editor's drop payload kind.
+                  // Canvases with a hero snapshot drag as 'image' so they
+                  // embed inline in a Tiptap note.
+                  const canvasSnap = a.kind === 'canvas' && !!a.hero_image_url;
+                  const dragKind: string = canvasSnap
+                    ? 'image'
+                    : a.kind === 'note' || a.kind === 'lesson'
+                    ? 'note'
+                    : a.kind === 'canvas'
+                    ? 'canvas'
+                    : a.kind === 'link'
+                    ? 'bookmark'
+                    : 'document';
                   const handleDragStart = (e: React.DragEvent) => {
                     const origin = window.location.origin;
-                    const target = `${origin}${href}`;
+                    const linkTarget = `${origin}${href}`;
+                    const dragUrl = canvasSnap ? a.hero_image_url! : linkTarget;
                     const payload = {
                       id: a.id,
                       name: a.name || 'Untitled',
-                      url: target,
+                      url: dragUrl,
                       kind: dragKind,
+                      slug: a.slug,
                     };
                     e.dataTransfer.setData(
                       'application/x-lovable-asset',
                       JSON.stringify(payload)
                     );
-                    e.dataTransfer.setData('text/uri-list', target);
+                    e.dataTransfer.setData('text/uri-list', dragUrl);
                     e.dataTransfer.setData('text/plain', a.name || 'Untitled');
                     e.dataTransfer.effectAllowed = 'copyLink';
                   };
