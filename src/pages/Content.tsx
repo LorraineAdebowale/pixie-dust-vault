@@ -717,8 +717,8 @@ const ContentPage = () => {
         </div>
       </div>
 
-      {/* Persistent playlist navigator (only when a context is active) */}
-      {params.get('pl') && item && (
+      {/* Persistent navigator — playlist takes precedence over tag context */}
+      {item && params.get('pl') ? (
         <PlaylistNavBar
           playlistId={params.get('pl')!}
           currentId={item.id}
@@ -728,7 +728,9 @@ const ContentPage = () => {
               : undefined
           }
         />
-      )}
+      ) : item && params.get('tg') ? (
+        <TagNavBar tag={params.get('tg')!.toLowerCase()} currentId={item.id} />
+      ) : null}
     </div>
   );
 };
