@@ -84,7 +84,7 @@ export const Navbar = () => {
               size="sm"
               onClick={() => setAddNewOpen(true)}
               className="gap-1.5 px-2.5 sm:px-3 electric-glow"
-              title="Add new (file, link or lesson)"
+              title="Add new — write, draw, upload or link"
             >
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add new</span>
