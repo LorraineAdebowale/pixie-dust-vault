@@ -7,59 +7,66 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { RichTextEditor } from '@/components/notes/RichTextEditor';
+import { Input } from '@/components/ui/input';
+import { LessonEditor } from '@/components/lesson/LessonEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { useNotes, type Note } from '@/hooks/useNotes';
+import { useContent } from '@/hooks/useContent';
 import { supabase } from '@/integrations/supabase/client';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
-import { ExternalLink, Copy } from 'lucide-react';
+import { ExternalLink, Copy, Pencil, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface NotePreviewDialogProps {
-  /** The note/canvas file id (from the `files` table). */
   noteId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** @deprecated edits now happen on the full /c/:slug page. */
+  /** If true, opens directly into edit mode. */
   startInEdit?: boolean;
 }
 
 /**
- * Read-only preview modal for a note or canvas. Always pulls the freshest
- * data from the `files` row so HTML written by the new Universal Content
- * editor (`files.body`) is shown. Falls back to legacy JSON-in-Storage
- * payloads for old notes that haven't been migrated yet. Editing is
- * delegated to the full /c/:slug page via the "Open" button.
+ * Preview + inline-edit modal for a note/lesson/canvas. Notes & lessons are
+ * editable directly in the dialog using the same Tiptap LessonEditor used on
+ * the /c/:slug page. Canvases remain read-only here (full canvas editing
+ * still lives on the dedicated page).
  */
 export const NotePreviewDialog = ({
   noteId,
   open,
   onOpenChange,
+  startInEdit = false,
 }: NotePreviewDialogProps) => {
   const { notes, loadPayload } = useNotes();
+  const { updateContent } = useContent();
   const note: Note | undefined = notes.find((n) => n.id === noteId);
 
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState<string>('');
-  /** Rendered HTML for notes (preferred path). */
   const [html, setHtml] = useState<string>('');
-  /** Canvas JSON payload (canvases still live in Storage). */
+  const [draftHtml, setDraftHtml] = useState<string>('');
+  const [draftTitle, setDraftTitle] = useState<string>('');
   const [canvasPayload, setCanvasPayload] = useState<any>(null);
   const [slug, setSlug] = useState<string | null>(null);
+  const [kind, setKind] = useState<string>('note');
 
   useEffect(() => {
     if (!open || !noteId) {
       setHtml('');
+      setDraftHtml('');
       setCanvasPayload(null);
       setTitle('');
+      setDraftTitle('');
       setSlug(null);
+      setEditing(false);
       return;
     }
     let cancelled = false;
     setLoading(true);
 
     (async () => {
-      // Always re-fetch the file row so we have the latest body / name.
       const { data: row, error } = await supabase
         .from('files')
         .select('id, name, type, kind, body, storage_path, slug')
@@ -67,19 +74,18 @@ export const NotePreviewDialog = ({
         .maybeSingle();
 
       if (cancelled) return;
-
       if (error || !row) {
         setLoading(false);
         return;
       }
 
       setTitle(row.name ?? '');
+      setDraftTitle(row.name ?? '');
       setSlug(row.slug ?? null);
+      const k = (row.kind ?? row.type) as string;
+      setKind(k);
 
-      const kind = (row.kind ?? row.type) as string;
-
-      if (kind === 'canvas') {
-        // Canvases still load their payload from Storage.
+      if (k === 'canvas') {
         if (note) {
           const p = await loadPayload(note);
           if (!cancelled) setCanvasPayload(p ?? {});
@@ -98,12 +104,17 @@ export const NotePreviewDialog = ({
           }
         }
       } else {
-        // Note / lesson — prefer fresh HTML body, fall back to legacy JSON.
+        let resolved = '';
         if (row.body && row.body.trim()) {
-          setHtml(row.body);
+          resolved = row.body;
         } else if (note) {
           const legacy = await loadPayload(note);
-          if (!cancelled) setHtml(legacyPayloadToHtml(legacy));
+          resolved = legacyPayloadToHtml(legacy);
+        }
+        if (!cancelled) {
+          setHtml(resolved);
+          setDraftHtml(resolved);
+          setEditing(startInEdit && k !== 'canvas');
         }
       }
 
@@ -126,36 +137,111 @@ export const NotePreviewDialog = ({
     }
   };
 
-  const isCanvas =
-    (note?.kind ?? '') === 'canvas' || canvasPayload !== null;
+  const startEdit = () => {
+    setDraftHtml(html);
+    setDraftTitle(title);
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setDraftHtml(html);
+    setDraftTitle(title);
+    setEditing(false);
+  };
+
+  const save = async () => {
+    if (!noteId) return;
+    setSaving(true);
+    const ok = await updateContent(noteId, {
+      name: draftTitle.trim() || 'Untitled',
+      body: draftHtml,
+    });
+    setSaving(false);
+    if (ok) {
+      setHtml(draftHtml);
+      setTitle(draftTitle.trim() || 'Untitled');
+      setEditing(false);
+      toast.success('Saved');
+    }
+  };
+
+  const isCanvas = kind === 'canvas';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl w-[95vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
         <DialogHeader className="px-4 sm:px-6 pt-4 pb-3 border-b border-border/50 shrink-0">
           <div className="flex items-center justify-between gap-2 flex-wrap pr-8">
-            <DialogTitle className="truncate text-base sm:text-lg">
-              {title || note?.title || 'Loading…'}
-            </DialogTitle>
+            {editing ? (
+              <Input
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                placeholder="Untitled"
+                className="h-9 max-w-md text-base font-semibold"
+              />
+            ) : (
+              <DialogTitle className="truncate text-base sm:text-lg">
+                {title || note?.title || 'Loading…'}
+              </DialogTitle>
+            )}
             <div className="flex items-center gap-1.5">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={copyLink}
-                className="gap-1.5"
-                disabled={!noteId}
-                title="Copy link"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Copy link</span>
-              </Button>
-              {noteId && (
-                <Button asChild size="sm" variant="outline" className="gap-1.5">
-                  <Link to={`/c/${slug ?? noteId}`}>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Open & edit</span>
-                  </Link>
+              {!editing && !isCanvas && !loading && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={startEdit}
+                  className="gap-1.5"
+                  disabled={!noteId}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Edit</span>
                 </Button>
+              )}
+              {editing && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={cancelEdit}
+                    className="gap-1.5"
+                    disabled={saving}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Cancel</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={save}
+                    className="gap-1.5"
+                    disabled={saving}
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {saving ? 'Saving…' : 'Save'}
+                  </Button>
+                </>
+              )}
+              {!editing && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={copyLink}
+                    className="gap-1.5"
+                    disabled={!noteId}
+                    title="Copy link"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Copy link</span>
+                  </Button>
+                  {noteId && (
+                    <Button asChild size="sm" variant="ghost" className="gap-1.5">
+                      <Link to={`/c/${slug ?? noteId}`}>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Full page</span>
+                      </Link>
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -174,6 +260,10 @@ export const NotePreviewDialog = ({
             <div className="h-full overflow-auto pointer-events-none">
               <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
             </div>
+          ) : editing ? (
+            <div className="max-w-3xl mx-auto px-6 py-6">
+              <LessonEditor value={draftHtml} onChange={setDraftHtml} />
+            </div>
           ) : html ? (
             <article
               className="prose prose-invert max-w-3xl mx-auto px-6 py-8"
@@ -181,8 +271,12 @@ export const NotePreviewDialog = ({
               dangerouslySetInnerHTML={{ __html: html }}
             />
           ) : (
-            <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
-              This note is empty.
+            <div className="flex flex-col items-center justify-center h-full gap-3 text-sm text-muted-foreground">
+              <p>This note is empty.</p>
+              <Button size="sm" variant="outline" onClick={startEdit} className="gap-1.5">
+                <Pencil className="w-3.5 h-3.5" />
+                Start writing
+              </Button>
             </div>
           )}
         </div>
