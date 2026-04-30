@@ -1,0 +1,554 @@
+import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navbar } from '@/components/Navbar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { TagMultiSelect } from '@/components/TagMultiSelect';
+import { LessonEditor } from '@/components/lesson/LessonEditor';
+import { NoteCanvas } from '@/components/notes/NoteCanvas';
+import { ContentSidebar } from '@/components/content/ContentSidebar';
+import { useContent, type ContentItem } from '@/hooks/useContent';
+import { useTags } from '@/hooks/useTags';
+import {
+  ArrowLeft,
+  Eye,
+  Pencil,
+  Sparkles,
+  Image as ImageIcon,
+  ChevronDown,
+  ExternalLink,
+  Loader2,
+  CheckCircle2,
+  Circle,
+  PanelLeft,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+
+/**
+ * Universal Content page — /c/:slug
+ *
+ * Smart-renders any content kind:
+ *   - 'note' / 'lesson' → Tiptap (Professional View toggle = Merriweather/Inter)
+ *   - 'canvas'          → NoteCanvas in read-only Presentation View, edit-toggle
+ *                         flips to interactive
+ *   - 'link'            → external URL card with optional notes body
+ *   - 'upload'          → minimal preview redirecting to file action
+ *
+ * View ⇄ Edit stays in place (no route jump). Status toggle (Draft/Published)
+ * controls visibility for shared subjects.
+ */
+const ContentPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { fetchBySlug, updateContent, loadPayload, savePayload } = useContent();
+  const { getAssetTagNames, setAssetTags } = useTags();
+
+  const [item, setItem] = useState<ContentItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(params.get('edit') === '1');
+  const [saving, setSaving] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  // Editable state
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [heroUrl, setHeroUrl] = useState('');
+  const [heroPrompt, setHeroPrompt] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
+  const [blogMode, setBlogMode] = useState(true);
+  const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [tags, setTags] = useState<string[]>([]);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [canvasPayload, setCanvasPayload] = useState<any>(null);
+
+  // Load
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    setLoading(true);
+    setCanvasPayload(null);
+    fetchBySlug(slug).then(async (l) => {
+      if (cancelled) return;
+      if (!l) {
+        setLoading(false);
+        return;
+      }
+      setItem(l);
+      setTitle(l.name);
+      setBody(l.body ?? '');
+      setHeroUrl(l.hero_image_url ?? '');
+      setHeroPrompt(l.hero_prompt ?? '');
+      setLinkUrl(l.url ?? '');
+      setBlogMode(!!l.blog_mode);
+      setStatus((l.status as any) ?? 'draft');
+      const names = await getAssetTagNames(l.id);
+      if (!cancelled) setTags(names);
+
+      // Canvas needs payload from storage
+      if (l.kind === 'canvas') {
+        const p = await loadPayload(l);
+        if (!cancelled) setCanvasPayload(p);
+      }
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+
+  const dirty = useMemo(() => {
+    if (!item) return false;
+    return (
+      title !== item.name ||
+      body !== (item.body ?? '') ||
+      heroUrl !== (item.hero_image_url ?? '') ||
+      heroPrompt !== (item.hero_prompt ?? '') ||
+      linkUrl !== (item.url ?? '') ||
+      blogMode !== !!item.blog_mode ||
+      status !== ((item.status as any) ?? 'draft')
+    );
+  }, [item, title, body, heroUrl, heroPrompt, linkUrl, blogMode, status]);
+
+  const handleSave = async () => {
+    if (!item) return;
+    setSaving(true);
+    try {
+      const ok = await updateContent(item.id, {
+        name: title,
+        body,
+        hero_image_url: heroUrl.trim() || null,
+        hero_prompt: heroPrompt.trim() || null,
+        url: linkUrl.trim() || null,
+        blog_mode: blogMode,
+        status,
+      });
+      if (ok) {
+        await setAssetTags(item.id, tags);
+        setItem({
+          ...item,
+          name: title,
+          body,
+          hero_image_url: heroUrl.trim() || null,
+          hero_prompt: heroPrompt.trim() || null,
+          url: linkUrl.trim() || null,
+          blog_mode: blogMode,
+          status,
+        });
+        toast.success('Saved');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Canvas: persist payload changes (debounced inside NoteCanvas)
+  const handleCanvasChange = useCallback(
+    (snap: any) => {
+      if (!item) return;
+      setCanvasPayload(snap);
+      savePayload(item, snap);
+    },
+    [item, savePayload]
+  );
+
+  const toggleEdit = () => {
+    const next = !editing;
+    setEditing(next);
+    setParams(next ? { edit: '1' } : {}, { replace: true });
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="flex items-center justify-center py-32 text-muted-foreground gap-2">
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+        </div>
+      </div>
+    );
+  }
+
+  if (!item) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="max-w-md mx-auto py-32 text-center space-y-3">
+          <h2 className="text-lg font-medium">Content not found</h2>
+          <p className="text-sm text-muted-foreground">
+            This may have been deleted or its URL changed.
+          </p>
+          <Button onClick={() => navigate('/')} variant="outline">
+            <ArrowLeft className="w-4 h-4 mr-2" /> Back home
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const isWritable = item.kind === 'note' || item.kind === 'lesson';
+  const isCanvas = item.kind === 'canvas';
+  const isLink = item.kind === 'link';
+  const showProfessionalToggle = isWritable;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+
+      <div className="flex">
+        {/* Tag-folder sidebar */}
+        <ContentSidebar
+          open={sidebarOpen}
+          onOpenChange={setSidebarOpen}
+          activeSlug={slug}
+        />
+
+        <div className="flex-1 min-w-0">
+          {/* Sticky toolbar */}
+          <div className="sticky top-0 z-20 bg-background/80 backdrop-blur border-b border-border/50">
+            <div className="max-w-4xl mx-auto px-4 py-2 flex items-center gap-2 flex-wrap">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSidebarOpen((v) => !v)}
+                className="h-8 w-8 p-0"
+                title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+              >
+                <PanelLeft className="w-4 h-4" />
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate(-1)}
+                className="gap-1.5"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">Back</span>
+              </Button>
+
+              <div className="text-xs text-muted-foreground hidden md:block truncate max-w-[24ch]">
+                /c/{item.slug}
+              </div>
+
+              <span
+                className={cn(
+                  'hidden sm:inline-flex items-center text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border',
+                  isWritable && 'border-primary/40 text-primary',
+                  isCanvas && 'border-accent/40 text-accent',
+                  isLink && 'border-border text-muted-foreground'
+                )}
+              >
+                {isWritable ? 'Write' : isCanvas ? 'Draw' : isLink ? 'Link' : 'File'}
+              </span>
+
+              <div className="ml-auto flex items-center gap-1.5 flex-wrap">
+                <button
+                  onClick={() =>
+                    setStatus(status === 'published' ? 'draft' : 'published')
+                  }
+                  className={cn(
+                    'flex items-center gap-1 text-xs px-2 py-1 rounded-md border transition',
+                    status === 'published'
+                      ? 'border-primary/40 bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:text-foreground'
+                  )}
+                  title="Drafts are hidden from subject subscribers"
+                >
+                  {status === 'published' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <Circle className="w-3.5 h-3.5" />
+                  )}
+                  {status === 'published' ? 'Published' : 'Draft'}
+                </button>
+
+                {showProfessionalToggle && (
+                  <div className="flex items-center gap-1.5 text-xs px-2 py-1 rounded-md border border-border">
+                    <span
+                      className={cn(
+                        'text-muted-foreground',
+                        blogMode && 'text-foreground'
+                      )}
+                    >
+                      Pro
+                    </span>
+                    <Switch checked={blogMode} onCheckedChange={setBlogMode} />
+                    <span
+                      className={cn(
+                        'text-muted-foreground',
+                        !blogMode && 'text-foreground'
+                      )}
+                    >
+                      Plain
+                    </span>
+                  </div>
+                )}
+
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={toggleEdit}
+                  className="gap-1.5"
+                >
+                  {editing ? (
+                    <>
+                      <Eye className="w-3.5 h-3.5" /> View
+                    </>
+                  ) : (
+                    <>
+                      <Pencil className="w-3.5 h-3.5" /> Edit
+                    </>
+                  )}
+                </Button>
+
+                {editing && !isCanvas && (
+                  <Button
+                    size="sm"
+                    onClick={handleSave}
+                    disabled={saving || !dirty}
+                  >
+                    {saving ? (
+                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                    ) : null}
+                    Save
+                  </Button>
+                )}
+                {editing && isCanvas && (
+                  <Button size="sm" onClick={handleSave} disabled={saving || !dirty}>
+                    {saving ? (
+                      <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                    ) : null}
+                    Save meta
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Canvas (Draw) — full-bleed presentation view */}
+          {isCanvas ? (
+            <div className="relative h-[calc(100vh-105px)] w-full">
+              <NoteCanvas
+                key={`${item.id}-${editing ? 'edit' : 'view'}`}
+                value={canvasPayload ?? { version: 1, items: [] }}
+                onChange={editing ? handleCanvasChange : () => {}}
+              />
+              {!editing && (
+                <div className="pointer-events-none absolute inset-0">
+                  {/* Block all pointer interaction in view mode for a clean
+                      Presentation View while keeping the canvas visible. */}
+                  <div className="pointer-events-auto absolute inset-0 bg-transparent" />
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {/* Hero banner */}
+              {heroUrl && (
+                <div className="w-full">
+                  <div className="max-w-5xl mx-auto px-4 pt-6">
+                    <div className="aspect-[21/9] w-full overflow-hidden rounded-2xl shadow-lg border border-border/40 bg-muted">
+                      <img
+                        src={heroUrl}
+                        alt={title}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <main className="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+                {/* Title */}
+                {editing ? (
+                  <Input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Untitled"
+                    className={cn(
+                      'border-0 bg-transparent px-0 focus-visible:ring-0 mb-2',
+                      blogMode && isWritable
+                        ? 'font-sans text-3xl sm:text-4xl font-bold tracking-tight h-auto'
+                        : 'text-2xl font-semibold h-auto'
+                    )}
+                  />
+                ) : (
+                  <h1
+                    className={cn(
+                      'mb-2',
+                      blogMode && isWritable
+                        ? 'font-sans text-3xl sm:text-4xl font-bold tracking-tight'
+                        : 'text-2xl font-semibold'
+                    )}
+                  >
+                    {title || 'Untitled'}
+                  </h1>
+                )}
+
+                {/* Tags */}
+                <div className="flex flex-wrap gap-1.5 mb-6">
+                  {!editing &&
+                    tags.map((t) => (
+                      <Badge
+                        key={t}
+                        variant="secondary"
+                        className="text-xs font-normal"
+                      >
+                        {t}
+                      </Badge>
+                    ))}
+                </div>
+
+                {/* Link card */}
+                {isLink && (
+                  <div className="mb-8 p-4 rounded-xl border border-border bg-card/40 space-y-2">
+                    <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                      External link
+                    </Label>
+                    {editing ? (
+                      <Input
+                        type="url"
+                        value={linkUrl}
+                        onChange={(e) => setLinkUrl(e.target.value)}
+                        placeholder="https://…"
+                      />
+                    ) : linkUrl ? (
+                      <a
+                        href={linkUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-primary hover:underline break-all"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                        {linkUrl}
+                      </a>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No URL set yet</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Edit-mode metadata panel */}
+                {editing && (
+                  <div className="space-y-4 mb-8 p-4 rounded-xl border border-border/60 bg-card/30">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="hero"
+                        className="flex items-center gap-1.5 text-xs"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" /> Hero image URL
+                      </Label>
+                      <Input
+                        id="hero"
+                        type="url"
+                        value={heroUrl}
+                        onChange={(e) => setHeroUrl(e.target.value)}
+                        placeholder="https://…"
+                      />
+                    </div>
+
+                    <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>
+                      <CollapsibleTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          AI prompt archive
+                          <ChevronDown
+                            className={cn(
+                              'w-3 h-3 transition-transform',
+                              promptOpen && 'rotate-180'
+                            )}
+                          />
+                        </button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="pt-2">
+                        <Textarea
+                          rows={3}
+                          value={heroPrompt}
+                          onChange={(e) => setHeroPrompt(e.target.value)}
+                          placeholder="Save the prompt you used to generate the hero image so you can replicate the style later."
+                        />
+                      </CollapsibleContent>
+                    </Collapsible>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Tags</Label>
+                      <TagMultiSelect value={tags} onChange={setTags} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Body — Tiptap for write kinds */}
+                {isWritable && (
+                  <article
+                    className={cn(
+                      'lesson-body',
+                      blogMode ? 'lesson-body--blog' : 'lesson-body--bland'
+                    )}
+                  >
+                    {editing ? (
+                      <LessonEditor value={body} onChange={setBody} />
+                    ) : body && body.trim() ? (
+                      <div
+                        className="lesson-rendered"
+                        dangerouslySetInnerHTML={{ __html: body }}
+                      />
+                    ) : (
+                      <p className="text-muted-foreground italic">
+                        No content yet. Click <strong>Edit</strong> to start writing.
+                      </p>
+                    )}
+                  </article>
+                )}
+
+                {/* AI prompt archive (read-only view) */}
+                {!editing && heroPrompt && (
+                  <Collapsible
+                    open={promptOpen}
+                    onOpenChange={setPromptOpen}
+                    className="mt-12"
+                  >
+                    <CollapsibleTrigger asChild>
+                      <button className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Show AI prompt used for hero image
+                        <ChevronDown
+                          className={cn(
+                            'w-3 h-3 transition-transform',
+                            promptOpen && 'rotate-180'
+                          )}
+                        />
+                      </button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="pt-2">
+                      <pre className="text-xs whitespace-pre-wrap rounded-lg bg-muted/40 border border-border/50 p-3 font-mono">
+                        {heroPrompt}
+                      </pre>
+                    </CollapsibleContent>
+                  </Collapsible>
+                )}
+              </main>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ContentPage;
