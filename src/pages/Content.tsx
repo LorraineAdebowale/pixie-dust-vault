@@ -493,17 +493,25 @@ const ContentPage = () => {
                   </h1>
                 )}
 
-                {/* Tags */}
+                {/* Tags — clickable, open the /t/:tag dashboard */}
                 <div className="flex flex-wrap gap-1.5 mb-6">
                   {!editing &&
                     tags.map((t) => (
-                      <Badge
+                      <button
                         key={t}
-                        variant="secondary"
-                        className="text-xs font-normal"
+                        type="button"
+                        onClick={() =>
+                          navigate(`/t/${encodeURIComponent(t.toLowerCase())}`)
+                        }
+                        title={`Open #${t} collection`}
                       >
-                        {t}
-                      </Badge>
+                        <Badge
+                          variant="secondary"
+                          className="text-xs font-normal hover:bg-secondary/80 transition cursor-pointer"
+                        >
+                          {t}
+                        </Badge>
+                      </button>
                     ))}
                 </div>
 
