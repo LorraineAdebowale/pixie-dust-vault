@@ -31,6 +31,8 @@ interface AssetRow {
   status: 'draft' | 'published';
   tags: string[];
   user_id: string;
+  hero_image_url: string | null;
+  type: string;
 }
 
 interface Props {
