@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Dialog,
@@ -14,7 +14,7 @@ import { useNotes, type Note } from '@/hooks/useNotes';
 import { useContent } from '@/hooks/useContent';
 import { supabase } from '@/integrations/supabase/client';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
-import { ExternalLink, Copy, Pencil, Save, X } from 'lucide-react';
+import { ExternalLink, Copy, Pencil, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface NotePreviewDialogProps {
@@ -143,32 +143,87 @@ export const NotePreviewDialog = ({
     setEditing(true);
   };
 
-  const cancelEdit = () => {
-    setDraftHtml(html);
-    setDraftTitle(title);
-    setEditing(false);
-  };
+  // --- Autosave ---------------------------------------------------------
+  // Debounce draft changes and persist to the database. We track the last
+  // saved snapshot so we don't redundantly write the same content, and we
+  // expose an imperative `flushSave` for close/unmount.
+  const savedRef = useRef<{ html: string; title: string }>({ html: '', title: '' });
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
 
-  const save = async () => {
+  // Reset the saved snapshot whenever the loaded content changes.
+  useEffect(() => {
+    savedRef.current = { html, title };
+  }, [noteId, html, title]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const persist = async (nextHtml: string, nextTitle: string) => {
     if (!noteId) return;
+    const cleanTitle = nextTitle.trim() || 'Untitled';
+    if (
+      nextHtml === savedRef.current.html &&
+      cleanTitle === (savedRef.current.title || '').trim()
+    ) {
+      return;
+    }
     setSaving(true);
     const ok = await updateContent(noteId, {
-      name: draftTitle.trim() || 'Untitled',
-      body: draftHtml,
+      name: cleanTitle,
+      body: nextHtml,
     });
     setSaving(false);
     if (ok) {
-      setHtml(draftHtml);
-      setTitle(draftTitle.trim() || 'Untitled');
-      setEditing(false);
-      toast.success('Saved');
+      savedRef.current = { html: nextHtml, title: cleanTitle };
+      setHtml(nextHtml);
+      setTitle(cleanTitle);
+      setSavedAt(new Date());
     }
   };
+
+  // Debounced autosave on draft changes (only while editing).
+  useEffect(() => {
+    if (!editing || !noteId) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      persist(draftHtml, draftTitle);
+    }, 800);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftHtml, draftTitle, editing, noteId]);
+
+  // Flush pending save on dialog close / unmount.
+  const flushSave = async () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (editing) await persist(draftHtml, draftTitle);
+  };
+
+  const handleOpenChange = async (next: boolean) => {
+    if (!next) await flushSave();
+    onOpenChange(next);
+  };
+
+  const finishEditing = async () => {
+    await flushSave();
+    setEditing(false);
+  };
+
+  const savedLabel = (() => {
+    if (saving) return 'Saving…';
+    if (!savedAt) return 'Autosave on';
+    const diff = Math.max(0, Math.floor((Date.now() - savedAt.getTime()) / 1000));
+    if (diff < 5) return 'Saved';
+    if (diff < 60) return `Saved ${diff}s ago`;
+    return `Saved ${Math.floor(diff / 60)}m ago`;
+  })();
 
   const isCanvas = kind === 'canvas';
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-5xl w-[95vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
         <DialogHeader className="px-4 sm:px-6 pt-4 pb-3 border-b border-border/50 shrink-0">
           <div className="flex items-center justify-between gap-2 flex-wrap pr-8">
@@ -199,24 +254,25 @@ export const NotePreviewDialog = ({
               )}
               {editing && (
                 <>
+                  <span
+                    className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground px-2"
+                    aria-live="polite"
+                  >
+                    {saving ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    )}
+                    {savedLabel}
+                  </span>
                   <Button
                     size="sm"
-                    variant="ghost"
-                    onClick={cancelEdit}
+                    onClick={finishEditing}
                     className="gap-1.5"
                     disabled={saving}
                   >
-                    <X className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Cancel</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={save}
-                    className="gap-1.5"
-                    disabled={saving}
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    {saving ? 'Saving…' : 'Save'}
+                    <Check className="w-3.5 h-3.5" />
+                    Done
                   </Button>
                 </>
               )}
