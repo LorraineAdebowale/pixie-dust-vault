@@ -264,32 +264,32 @@ body.focus-mode [data-focus-dim="true"] { opacity: 0.15; pointer-events: none; f
 body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
 
 /* ---------------------------------------------------------------------- */
-/* Lesson body — Blog vs Bland                                            */
+/* Asset body — Blog vs Bland                                            */
 /* ---------------------------------------------------------------------- */
-.lesson-body { color: hsl(var(--foreground)); }
+.asset-body { color: hsl(var(--foreground)); }
 
-.lesson-body--bland {
+.asset-body--bland {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.95rem;
   line-height: 1.6;
 }
-.lesson-body--bland h1,
-.lesson-body--bland h2,
-.lesson-body--bland h3 { font-family: inherit; font-weight: 600; margin: 1rem 0 0.4rem; }
-.lesson-body--bland h1 { font-size: 1.4rem; }
-.lesson-body--bland h2 { font-size: 1.2rem; }
-.lesson-body--bland h3 { font-size: 1.05rem; }
-.lesson-body--bland p { margin: 0.5rem 0; }
-.lesson-body--bland blockquote {
+.asset-body--bland h1,
+.asset-body--bland h2,
+.asset-body--bland h3 { font-family: inherit; font-weight: 600; margin: 1rem 0 0.4rem; }
+.asset-body--bland h1 { font-size: 1.4rem; }
+.asset-body--bland h2 { font-size: 1.2rem; }
+.asset-body--bland h3 { font-size: 1.05rem; }
+.asset-body--bland p { margin: 0.5rem 0; }
+.asset-body--bland blockquote {
   border-left: 2px solid hsl(var(--border));
   padding-left: 0.75rem;
   color: hsl(var(--muted-foreground));
   margin: 0.5rem 0;
 }
-.lesson-body--bland li { margin-left: 1.25rem; list-style: disc; }
+.asset-body--bland li { margin-left: 1.25rem; list-style: disc; }
 
 /* Premium magazine-style blog view */
-.lesson-body--blog {
+.asset-body--blog {
   font-family: 'Merriweather', Georgia, 'Times New Roman', serif;
   font-size: 1.0625rem;
   line-height: 1.8;
@@ -297,49 +297,49 @@ body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
   max-width: 68ch;
   margin: 0 auto;
 }
-.lesson-body--blog h1,
-.lesson-body--blog h2,
-.lesson-body--blog h3 {
+.asset-body--blog h1,
+.asset-body--blog h2,
+.asset-body--blog h3 {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: hsl(var(--foreground));
 }
-.lesson-body--blog h1 { font-size: 2.25rem; line-height: 1.2; margin: 2.5rem 0 1rem; }
-.lesson-body--blog h2 { font-size: 1.6rem; line-height: 1.25; margin: 2rem 0 0.85rem; }
-.lesson-body--blog h3 { font-size: 1.25rem; line-height: 1.3; margin: 1.5rem 0 0.6rem; }
-.lesson-body--blog p { margin: 1rem 0; }
-.lesson-body--blog em { font-style: italic; }
-.lesson-body--blog strong { font-weight: 700; }
-.lesson-body--blog code {
+.asset-body--blog h1 { font-size: 2.25rem; line-height: 1.2; margin: 2.5rem 0 1rem; }
+.asset-body--blog h2 { font-size: 1.6rem; line-height: 1.25; margin: 2rem 0 0.85rem; }
+.asset-body--blog h3 { font-size: 1.25rem; line-height: 1.3; margin: 1.5rem 0 0.6rem; }
+.asset-body--blog p { margin: 1rem 0; }
+.asset-body--blog em { font-style: italic; }
+.asset-body--blog strong { font-weight: 700; }
+.asset-body--blog code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   background: hsl(var(--muted) / 0.5);
   border-radius: 4px;
   padding: 0.05rem 0.35rem;
   font-size: 0.9em;
 }
-.lesson-body--blog blockquote {
+.asset-body--blog blockquote {
   font-style: italic;
   border-left: 3px solid hsl(var(--primary) / 0.6);
   padding: 0.25rem 0 0.25rem 1.25rem;
   margin: 1.25rem 0;
   color: hsl(var(--muted-foreground));
 }
-.lesson-body--blog li {
+.asset-body--blog li {
   margin-left: 1.5rem;
   list-style: disc;
   padding-left: 0.25rem;
 }
-.lesson-body--blog img {
+.asset-body--blog img {
   border-radius: 12px;
   box-shadow: 0 10px 30px -12px hsl(220 40% 4% / 0.6);
   margin: 2rem auto;
 }
 
 /* ===========================================================
- * Tiptap Lesson Editor — clean, distraction-free writing surface
+ * Tiptap Asset Editor — clean, distraction-free writing surface
  * =========================================================== */
-.lesson-editor {
+.asset-editor {
   font-family: 'Merriweather', Georgia, 'Times New Roman', serif;
   font-size: 1.0625rem;
   line-height: 1.8;
@@ -349,66 +349,66 @@ body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
   padding: 2rem 1rem 6rem;
   min-height: 60vh;
 }
-.lesson-editor:focus { outline: none; }
-.lesson-editor h1,
-.lesson-editor h2,
-.lesson-editor h3 {
+.asset-editor:focus { outline: none; }
+.asset-editor h1,
+.asset-editor h2,
+.asset-editor h3 {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
-.lesson-editor h1 { font-size: 2.25rem; line-height: 1.2; margin: 2.25rem 0 1rem; }
-.lesson-editor h2 { font-size: 1.6rem; line-height: 1.25; margin: 1.75rem 0 0.85rem; }
-.lesson-editor h3 { font-size: 1.25rem; line-height: 1.3; margin: 1.25rem 0 0.6rem; }
-.lesson-editor p { margin: 1rem 0; }
-.lesson-editor ul, .lesson-editor ol { padding-left: 1.5rem; margin: 0.75rem 0; }
-.lesson-editor ul { list-style: disc; }
-.lesson-editor ol { list-style: decimal; }
-.lesson-editor li { margin: 0.25rem 0; }
-.lesson-editor blockquote {
+.asset-editor h1 { font-size: 2.25rem; line-height: 1.2; margin: 2.25rem 0 1rem; }
+.asset-editor h2 { font-size: 1.6rem; line-height: 1.25; margin: 1.75rem 0 0.85rem; }
+.asset-editor h3 { font-size: 1.25rem; line-height: 1.3; margin: 1.25rem 0 0.6rem; }
+.asset-editor p { margin: 1rem 0; }
+.asset-editor ul, .asset-editor ol { padding-left: 1.5rem; margin: 0.75rem 0; }
+.asset-editor ul { list-style: disc; }
+.asset-editor ol { list-style: decimal; }
+.asset-editor li { margin: 0.25rem 0; }
+.asset-editor blockquote {
   font-style: italic;
   border-left: 3px solid hsl(var(--primary) / 0.6);
   padding: 0.25rem 0 0.25rem 1.25rem;
   margin: 1.25rem 0;
   color: hsl(var(--muted-foreground));
 }
-.lesson-editor a {
+.asset-editor a {
   color: hsl(var(--primary));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.lesson-editor img {
+.asset-editor img {
   border-radius: 12px;
   box-shadow: 0 10px 30px -12px hsl(220 40% 4% / 0.6);
   margin: 2rem auto;
   max-width: 100%;
   height: auto;
 }
-.lesson-editor table {
+.asset-editor table {
   border-collapse: collapse;
   margin: 1.25rem 0;
   width: 100%;
   table-layout: fixed;
   overflow: hidden;
 }
-.lesson-editor th, .lesson-editor td {
+.asset-editor th, .asset-editor td {
   border: 1px solid hsl(var(--border));
   padding: 0.5rem 0.75rem;
   vertical-align: top;
   position: relative;
 }
-.lesson-editor th {
+.asset-editor th {
   background: hsl(var(--muted) / 0.5);
   font-weight: 600;
   text-align: left;
 }
-.lesson-editor .selectedCell::after {
+.asset-editor .selectedCell::after {
   content: '';
   position: absolute; inset: 0;
   background: hsl(var(--primary) / 0.12);
   pointer-events: none;
 }
-.lesson-editor p.is-editor-empty:first-child::before {
+.asset-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: hsl(var(--muted-foreground));
   float: left;
@@ -417,27 +417,27 @@ body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
   font-style: italic;
 }
 
-/* Rendered (read-only) HTML output — inherit lesson-body--blog/--bland */
-.lesson-rendered img {
+/* Rendered (read-only) HTML output — inherit asset-body--blog/--bland */
+.asset-rendered img {
   max-width: 100%;
   height: auto;
 }
-.lesson-rendered table {
+.asset-rendered table {
   border-collapse: collapse;
   width: 100%;
   margin: 1.25rem 0;
 }
-.lesson-rendered th,
-.lesson-rendered td {
+.asset-rendered th,
+.asset-rendered td {
   border: 1px solid hsl(var(--border));
   padding: 0.5rem 0.75rem;
 }
-.lesson-rendered th {
+.asset-rendered th {
   background: hsl(var(--muted) / 0.5);
   font-weight: 600;
   text-align: left;
 }
-.lesson-rendered a {
+.asset-rendered a {
   color: hsl(var(--primary));
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -446,9 +446,9 @@ body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
 /* ===========================================================
  * File card embeds (uploaded PDFs / docs / media inside Tiptap)
  * =========================================================== */
-.lesson-file-card,
-.lesson-rendered a.lesson-file-card,
-.lesson-body a.lesson-file-card {
+.asset-file-card,
+.asset-rendered a.asset-file-card,
+.asset-body a.asset-file-card {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -466,12 +466,12 @@ body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
   max-width: 100%;
   cursor: pointer;
 }
-.lesson-file-card:hover {
+.asset-file-card:hover {
   border-color: hsl(var(--primary) / 0.6);
   background: hsl(var(--card));
   transform: translateY(-1px);
 }
-.lesson-file-card::before {
+.asset-file-card::before {
   content: '';
   flex: 0 0 auto;
   width: 36px;
@@ -479,23 +479,23 @@ body.focus-mode [data-focus="on"] { transition: all 0.4s ease; }
   border-radius: 8px;
   background: hsl(var(--primary) / 0.12) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><polyline points='14 2 14 8 20 8'/></svg>") center / 18px no-repeat;
 }
-.lesson-file-card[data-kind="video"]::before {
+.asset-file-card[data-kind="video"]::before {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polygon points='23 7 16 12 23 17 23 7'/><rect x='1' y='5' width='15' height='14' rx='2' ry='2'/></svg>");
 }
-.lesson-file-card[data-kind="audio"]::before {
+.asset-file-card[data-kind="audio"]::before {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M9 18V5l12-2v13'/><circle cx='6' cy='18' r='3'/><circle cx='18' cy='16' r='3'/></svg>");
 }
-.lesson-file-card[data-kind="bookmark"]::before {
+.asset-file-card[data-kind="bookmark"]::before {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z'/></svg>");
 }
-.lesson-file-card .lfc-name {
+.asset-file-card .lfc-name {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lesson-file-card .lfc-meta {
+.asset-file-card .lfc-meta {
   flex: 0 0 auto;
   font-size: 0.75rem;
   color: hsl(var(--muted-foreground));

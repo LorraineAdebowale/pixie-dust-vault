@@ -13,7 +13,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { TagMultiSelect } from '@/components/TagMultiSelect';
-import { LessonEditor } from '@/components/lesson/LessonEditor';
+import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
@@ -46,7 +46,7 @@ import { cn } from '@/lib/utils';
  * Universal Content page — /c/:slug
  *
  * Smart-renders any content kind:
- *   - 'note' / 'lesson' → Tiptap (Professional View toggle = Merriweather/Inter)
+ *   - 'note' → Tiptap (Professional View toggle = Merriweather/Inter)
  *   - 'canvas'          → NoteCanvas in read-only Presentation View, edit-toggle
  *                         flips to interactive
  *   - 'link'            → external URL card with optional notes body
@@ -110,7 +110,7 @@ const ContentPage = () => {
       // editor can render & re-save it as clean HTML.
       let resolvedBody = l.body ?? '';
       if (
-        (l.kind === 'note' || l.kind === 'lesson') &&
+        (l.kind === 'note' || (l.kind as string) === 'lesson') &&
         (!resolvedBody || !resolvedBody.trim())
       ) {
         const p = await loadPayload(l);
@@ -292,7 +292,7 @@ const ContentPage = () => {
     );
   }
 
-  const isWritable = item.kind === 'note' || item.kind === 'lesson';
+  const isWritable = item.kind === 'note' || (item.kind as string) === 'lesson';
   const isCanvas = item.kind === 'canvas';
   const isLink = item.kind === 'link';
   const isUpload = item.kind === 'upload';
@@ -674,15 +674,15 @@ const ContentPage = () => {
                 {isWritable && (
                   <article
                     className={cn(
-                      'lesson-body',
-                      blogMode ? 'lesson-body--blog' : 'lesson-body--bland'
+                      'asset-body',
+                      blogMode ? 'asset-body--blog' : 'asset-body--bland'
                     )}
                   >
                     {editing ? (
-                      <LessonEditor value={body} onChange={setBody} />
+                      <AssetEditor value={body} onChange={setBody} />
                     ) : body && body.trim() ? (
                       <div
-                        className="lesson-rendered"
+                        className="asset-rendered"
                         dangerouslySetInnerHTML={{ __html: body }}
                       />
                     ) : (

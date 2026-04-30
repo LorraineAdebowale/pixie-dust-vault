@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LessonEditor } from '@/components/lesson/LessonEditor';
+import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { useNotes, type Note } from '@/hooks/useNotes';
 import { useContent } from '@/hooks/useContent';
@@ -26,8 +26,8 @@ interface NotePreviewDialogProps {
 }
 
 /**
- * Preview + inline-edit modal for a note/lesson/canvas. Notes & lessons are
- * editable directly in the dialog using the same Tiptap LessonEditor used on
+ * Preview + inline-edit modal for a note/canvas asset. Notes are
+ * editable directly in the dialog using the same Tiptap AssetEditor used on
  * the /c/:slug page. Canvases remain read-only here (full canvas editing
  * still lives on the dedicated page).
  */
@@ -318,12 +318,12 @@ export const NotePreviewDialog = ({
             </div>
           ) : editing ? (
             <div className="max-w-3xl mx-auto px-6 py-6">
-              <LessonEditor value={draftHtml} onChange={setDraftHtml} />
+              <AssetEditor value={draftHtml} onChange={setDraftHtml} />
             </div>
           ) : html ? (
-            <article className="lesson-body lesson-body--blog max-w-3xl mx-auto px-6 py-8">
+            <article className="asset-body asset-body--blog max-w-3xl mx-auto px-6 py-8">
               <div
-                className="lesson-rendered"
+                className="asset-rendered"
                 dangerouslySetInnerHTML={{ __html: html }}
               />
             </article>

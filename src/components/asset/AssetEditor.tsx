@@ -241,7 +241,7 @@ const Toolbar = ({
   );
 };
 
-export const LessonEditor = ({ value, onChange }: Props) => {
+export const AssetEditor = ({ value, onChange }: Props) => {
   const lastEmitted = useRef<string>(value || '');
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -271,7 +271,7 @@ export const LessonEditor = ({ value, onChange }: Props) => {
     content: value || '',
     editorProps: {
       attributes: {
-        class: 'lesson-editor focus:outline-none',
+        class: 'asset-editor focus:outline-none',
       },
       // Drop a library item / external URL as a hyperlink, or as an inline
       // image when the dropped data is an image URL. Tiptap's defaults
@@ -349,7 +349,7 @@ export const LessonEditor = ({ value, onChange }: Props) => {
     },
   });
 
-  // Sync external value changes (e.g. switching lessons)
+  // Sync external value changes (e.g. switching assets)
   useEffect(() => {
     if (!editor) return;
     const incoming = value || '';

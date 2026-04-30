@@ -27,7 +27,7 @@ interface AssetRow {
   id: string;
   name: string;
   slug: string | null;
-  kind: 'note' | 'canvas' | 'lesson' | 'link' | 'upload';
+  kind: 'note' | 'canvas' | 'link' | 'upload';
   status: 'draft' | 'published';
   tags: string[];
   user_id: string;
@@ -50,7 +50,6 @@ const KindIcon = ({ kind }: { kind: AssetRow['kind'] }) => {
     case 'upload':
       return <Paperclip className="w-3.5 h-3.5 text-blue-500" />;
     case 'note':
-    case 'lesson':
     default:
       return <Pencil className="w-3.5 h-3.5 text-amber-500" />;
   }
@@ -60,7 +59,7 @@ const UNTAGGED = '__untagged__';
 
 /**
  * Tag-folder sidebar for the Content page. Groups every Universal Asset
- * (note/canvas/lesson/link/upload) by its tags, hides drafts of OTHER users,
+ * (note/canvas/link/upload) by its tags, hides drafts of OTHER users,
  * and lets the current user see their own drafts (marked with a small dot).
  */
 export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
@@ -218,7 +217,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                   const canvasSnap = a.kind === 'canvas' && !!a.hero_image_url;
                   const dragKind: string = canvasSnap
                     ? 'image'
-                    : a.kind === 'note' || a.kind === 'lesson'
+                    : a.kind === 'note'
                     ? 'note'
                     : a.kind === 'canvas'
                     ? 'canvas'
