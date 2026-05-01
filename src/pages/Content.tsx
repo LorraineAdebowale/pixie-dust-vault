@@ -18,6 +18,8 @@ import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
 import { TagNavBar } from '@/components/content/TagNavBar';
+import { TopicNavBar } from '@/components/content/TopicNavBar';
+import { supabase } from '@/integrations/supabase/client';
 import { AudioPlayer } from '@/components/content/AudioPlayer';
 import { useContent, type ContentItem } from '@/hooks/useContent';
 import { useFiles } from '@/hooks/useFiles';
@@ -501,7 +503,7 @@ const ContentPage = () => {
                         key={t}
                         type="button"
                         onClick={() =>
-                          navigate(`/t/${encodeURIComponent(t.toLowerCase())}`)
+                          navigate(`/tag/${encodeURIComponent(t.toLowerCase())}`)
                         }
                         title={`Open #${t} collection`}
                       >
