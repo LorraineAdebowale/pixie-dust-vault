@@ -155,6 +155,28 @@ const ContentPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, item?.kind]);
 
+  // Resolve `?t=<slug-or-id>` to a topic id for the floating Topic navigator.
+  const tParam = params.get('t');
+  useEffect(() => {
+    if (!tParam) {
+      setTopicId(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      // UUID-ish? Try id first; otherwise slug.
+      const isUuid = /^[0-9a-f-]{36}$/i.test(tParam);
+      const q = supabase.from('topics').select('id').limit(1);
+      const { data } = isUuid
+        ? await q.eq('id', tParam).maybeSingle()
+        : await q.eq('slug', tParam).maybeSingle();
+      if (!cancelled) setTopicId(data?.id ?? null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tParam]);
+
   const dirty = useMemo(() => {
     if (!item) return false;
     return (
