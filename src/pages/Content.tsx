@@ -750,8 +750,19 @@ const ContentPage = () => {
         </div>
       </div>
 
-      {/* Persistent navigator — playlist takes precedence over tag context */}
-      {item && params.get('pl') ? (
+      {/* Persistent navigator — Topic > Playlist > Tag context */}
+      {item && topicId ? (
+        <TopicNavBar
+          topicId={topicId}
+          topicSlug={tParam}
+          currentId={item.id}
+          initialIndex={
+            params.get('i') !== null && !Number.isNaN(Number(params.get('i')))
+              ? Number(params.get('i'))
+              : undefined
+          }
+        />
+      ) : item && params.get('pl') ? (
         <PlaylistNavBar
           playlistId={params.get('pl')!}
           currentId={item.id}
