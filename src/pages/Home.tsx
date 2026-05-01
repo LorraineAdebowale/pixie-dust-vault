@@ -4,7 +4,7 @@ import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
-import { usePlaylists } from '@/hooks/usePlaylists';
+import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
 
 import {
@@ -33,7 +33,7 @@ const greetingFor = (date = new Date()) => {
 export const Home = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { playlists, loading, createPlaylist, togglePin } = usePlaylists();
+  const { topics, loading, createTopic, togglePin } = useTopics();
   const { files } = useFiles();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -63,13 +63,13 @@ export const Home = () => {
     return () => document.body.classList.remove('focus-mode');
   }, [focusMode]);
 
-  const handleNewPlaylist = async () => {
-    const pl = await createPlaylist({ title: 'New playlist' });
-    if (pl) navigate(`/playlist/${pl.id}`);
-    else toast.error('Could not create playlist');
+  const handleNewTopic = async () => {
+    const t = await createTopic({ name: 'New topic' });
+    if (t) navigate(`/t/${t.slug || t.id}`);
+    else toast.error('Could not create topic');
   };
 
-  const userPlaylists = playlists;
+  const userTopics = topics;
 
   return (
     <div className="min-h-screen bg-gradient-calm">
@@ -134,24 +134,24 @@ export const Home = () => {
 
           </section>
 
-          {/* Playlists */}
+          {/* Topics */}
           <section className="space-y-4" data-focus-dim={focusMode ? 'true' : 'false'}>
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-medium flex items-center gap-2">
                 <Library className="w-4 h-4 text-muted-foreground" />
-                Your playlists
+                Your topics
               </h2>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleNewPlaylist}
+                onClick={handleNewTopic}
                 className="gap-1"
               >
                 <Plus className="w-4 h-4" /> New
               </Button>
             </div>
 
-            {/* Smart playlists — always present, simple */}
+            {/* Smart collections — always present, simple */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <PlaylistTile
                 title="Favorites"
@@ -169,28 +169,28 @@ export const Home = () => {
               />
             </div>
 
-            {/* User playlists */}
+            {/* User topics */}
             {loading ? (
               <p className="text-sm text-muted-foreground py-4">Loading…</p>
-            ) : userPlaylists.length === 0 ? (
+            ) : userTopics.length === 0 ? (
               <Card className="bg-card/40 border-border/60 p-6 text-center">
                 <p className="text-sm text-muted-foreground mb-3">
-                  No playlists yet. Make one when you're ready — group anything that belongs together.
+                  No topics yet. Make one when you're ready — group anything that belongs together.
                 </p>
-                <Button variant="outline" size="sm" onClick={handleNewPlaylist}>
-                  <Plus className="w-4 h-4 mr-1" /> Create your first playlist
+                <Button variant="outline" size="sm" onClick={handleNewTopic}>
+                  <Plus className="w-4 h-4 mr-1" /> Create your first topic
                 </Button>
               </Card>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {userPlaylists.map((p) => (
+                {userTopics.map((p) => (
                   <PlaylistTile
                     key={p.id}
-                    title={p.title}
-                    subtitle={`${p.item_count} ${p.item_count === 1 ? 'item' : 'items'}`}
+                    title={p.name}
+                    subtitle={`${p.asset_count} ${p.asset_count === 1 ? 'item' : 'items'}`}
                     icon={<Library className="w-5 h-5" />}
                     tone="muted"
-                    to={`/playlist/${p.id}`}
+                    to={`/t/${p.slug || p.id}`}
                     pinned={p.pinned}
                     onPin={() => togglePin(p.id, p.pinned)}
                   />
