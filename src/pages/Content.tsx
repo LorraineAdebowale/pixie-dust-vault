@@ -84,6 +84,7 @@ const ContentPage = () => {
   const [canvasPayload, setCanvasPayload] = useState<any>(null);
   const [assetUrl, setAssetUrl] = useState<string | null>(null);
   const [assetLoading, setAssetLoading] = useState(false);
+  const [topicId, setTopicId] = useState<string | null>(null);
 
   // Load
   useEffect(() => {
