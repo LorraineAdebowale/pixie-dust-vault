@@ -18,6 +18,8 @@ import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
 import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
 import { TagNavBar } from '@/components/content/TagNavBar';
+import { TopicNavBar } from '@/components/content/TopicNavBar';
+import { supabase } from '@/integrations/supabase/client';
 import { AudioPlayer } from '@/components/content/AudioPlayer';
 import { useContent, type ContentItem } from '@/hooks/useContent';
 import { useFiles } from '@/hooks/useFiles';
@@ -82,6 +84,7 @@ const ContentPage = () => {
   const [canvasPayload, setCanvasPayload] = useState<any>(null);
   const [assetUrl, setAssetUrl] = useState<string | null>(null);
   const [assetLoading, setAssetLoading] = useState(false);
+  const [topicId, setTopicId] = useState<string | null>(null);
 
   // Load
   useEffect(() => {
@@ -151,6 +154,28 @@ const ContentPage = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, item?.kind]);
+
+  // Resolve `?t=<slug-or-id>` to a topic id for the floating Topic navigator.
+  const tParam = params.get('t');
+  useEffect(() => {
+    if (!tParam) {
+      setTopicId(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      // UUID-ish? Try id first; otherwise slug.
+      const isUuid = /^[0-9a-f-]{36}$/i.test(tParam);
+      const q = supabase.from('topics').select('id').limit(1);
+      const { data } = isUuid
+        ? await q.eq('id', tParam).maybeSingle()
+        : await q.eq('slug', tParam).maybeSingle();
+      if (!cancelled) setTopicId(data?.id ?? null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tParam]);
 
   const dirty = useMemo(() => {
     if (!item) return false;
@@ -501,7 +526,7 @@ const ContentPage = () => {
                         key={t}
                         type="button"
                         onClick={() =>
-                          navigate(`/t/${encodeURIComponent(t.toLowerCase())}`)
+                          navigate(`/tag/${encodeURIComponent(t.toLowerCase())}`)
                         }
                         title={`Open #${t} collection`}
                       >
@@ -725,8 +750,19 @@ const ContentPage = () => {
         </div>
       </div>
 
-      {/* Persistent navigator — playlist takes precedence over tag context */}
-      {item && params.get('pl') ? (
+      {/* Persistent navigator — Topic > Playlist > Tag context */}
+      {item && topicId ? (
+        <TopicNavBar
+          topicId={topicId}
+          topicSlug={tParam}
+          currentId={item.id}
+          initialIndex={
+            params.get('i') !== null && !Number.isNaN(Number(params.get('i')))
+              ? Number(params.get('i'))
+              : undefined
+          }
+        />
+      ) : item && params.get('pl') ? (
         <PlaylistNavBar
           playlistId={params.get('pl')!}
           currentId={item.id}

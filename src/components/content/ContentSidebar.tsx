@@ -190,7 +190,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                   </div>
                 ) : (
                   <Link
-                    to={`/t/${encodeURIComponent(tag)}`}
+                    to={`/tag/${encodeURIComponent(tag)}`}
                     className="flex-1 flex items-center gap-1.5 pr-3 py-1.5 text-xs font-medium hover:underline underline-offset-2"
                     title={`Open #${tag} dashboard`}
                   >
