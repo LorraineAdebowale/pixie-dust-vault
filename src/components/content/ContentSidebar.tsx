@@ -267,7 +267,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                           'bg-secondary/70 border-l-2 border-primary text-foreground'
                       )}
                     >
-                      <KindIcon kind={a.kind} />
+                      <KindIcon kind={a.kind} type={a.type} name={a.name} />
                       <span className="truncate flex-1">
                         {a.name || 'Untitled'}
                       </span>
