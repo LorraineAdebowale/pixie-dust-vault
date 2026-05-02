@@ -30,6 +30,7 @@ export const Gallery = () => {
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
 
   const allTags = Array.from(new Set(files.flatMap(f => f.tags)));
 
