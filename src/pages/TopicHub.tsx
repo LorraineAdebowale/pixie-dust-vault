@@ -741,12 +741,7 @@ const TopicHub = () => {
                           ? (f, tagsNext) => updateTags(f.id, tagsNext)
                           : undefined
                       }
-                      onPreview={(f) => {
-                        const params = new URLSearchParams();
-                        params.set('t', topic.slug || topic.id);
-                        params.set('i', String(index));
-                        navigate(`/c/${f.slug || f.id}?${params.toString()}`);
-                      }}
+                      onPreview={(f) => setPreviewFile(f)}
                     />
                     {isOwner && isManual && (
                       <button
