@@ -124,7 +124,7 @@ export const Home = () => {
           </section>
 
           {/* Topics */}
-          <section className="space-y-4" data-focus-dim={focusMode ? 'true' : 'false'}>
+          <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-medium flex items-center gap-2">
                 <Library className="w-4 h-4 text-muted-foreground" />
