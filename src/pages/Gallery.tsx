@@ -269,6 +269,12 @@ export const Gallery = () => {
         onClose={() => setSlideshowOpen(false)}
         getPreviewUrl={getPreviewUrl}
       />
+
+      <AssetPreviewDialog
+        file={previewFile}
+        open={!!previewFile}
+        onOpenChange={(o) => !o && setPreviewFile(null)}
+      />
     </div>
   );
 };
