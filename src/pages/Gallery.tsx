@@ -4,6 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { FileCard, FileItem } from "@/components/FileCard";
 import { UploadZone } from "@/components/UploadZone";
 import { Slideshow } from "@/components/Slideshow";
+import { AssetPreviewDialog } from "@/components/AssetPreviewDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
