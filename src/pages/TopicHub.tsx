@@ -109,6 +109,7 @@ const TopicHub = () => {
   const [addAssetsOpen, setAddAssetsOpen] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [manualIds, setManualIds] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
 
