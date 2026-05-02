@@ -6,10 +6,11 @@ import { Input } from '@/components/ui/input';
 import { FileCard, FileItem } from '@/components/FileCard';
 import { Slideshow } from '@/components/Slideshow';
 import { NotePreviewDialog } from '@/components/notes/NotePreviewDialog';
+import { AssetPreviewDialog } from '@/components/AssetPreviewDialog';
 import { AddFilesToPlaylistDialog } from '@/components/AddFilesToPlaylistDialog';
 import { useFiles } from '@/hooks/useFiles';
 import { usePlaylists } from '@/hooks/usePlaylists';
-import { ArrowLeft, Play, Pencil, Trash2, Heart, Library, Plus } from 'lucide-react';
+import { ArrowLeft, Play, Pencil, Trash2, Heart, Library, Plus, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
