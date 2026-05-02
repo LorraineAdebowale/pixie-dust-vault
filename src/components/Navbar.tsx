@@ -15,11 +15,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
 
-// Calm nav: Home and Subjects. Other views are reachable via search (⌘K).
-// Notes/canvases are part of unified content and live on Home.
+// Calm nav: Home is the hub for everything (topics live there). Other views
+// are reachable via search (⌘K). Notes/canvases are part of unified content.
 const navItems = [
   { href: "/", icon: HomeIcon, label: "Home" },
-  { href: "/subjects", icon: BookOpen, label: "Subjects" },
 ];
 
 export const Navbar = () => {
