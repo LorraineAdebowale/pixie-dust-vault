@@ -261,9 +261,11 @@ export const FileCard = ({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" onClick={stop}>
-                <DropdownMenuItem onClick={(e) => { stop(e); onPreview?.(file); }}>
-                  <Play className="w-4 h-4 mr-2" /> Preview
-                </DropdownMenuItem>
+                {file.type !== 'bookmark' && (
+                  <DropdownMenuItem onClick={(e) => { stop(e); onPreview?.(file); }}>
+                    <Play className="w-4 h-4 mr-2" /> Preview
+                  </DropdownMenuItem>
+                )}
                 {(file.type === 'note' || file.type === 'canvas') && (
                   <>
                     <DropdownMenuItem onClick={(e) => { stop(e); window.open(`/c/${file.slug || file.id}`, '_blank', 'noopener,noreferrer'); }}>
