@@ -292,6 +292,12 @@ const PlaylistView = () => {
         onOpenChange={(o) => !o && setNotePreviewId(null)}
       />
 
+      <AssetPreviewDialog
+        file={previewFile}
+        open={!!previewFile}
+        onOpenChange={(o) => !o && setPreviewFile(null)}
+      />
+
       {playlist && !isSmart && (
         <AddFilesToPlaylistDialog
           open={addFilesOpen}
