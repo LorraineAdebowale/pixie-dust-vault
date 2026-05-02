@@ -253,10 +253,7 @@ export const Gallery = () => {
                     onDelete={(f) => deleteFile(f.id)}
                     onRename={(f, name) => renameFile(f.id, name)}
                     onUpdateTags={(f, tags) => updateTags(f.id, tags)}
-                    onPreview={(f) => {
-                      // Universal navigation — every asset opens at /c/:slug.
-                      navigate(`/c/${f.slug || f.id}`);
-                    }}
+                    onPreview={(f) => setPreviewFile(f)}
                   />
                 ))}
               </div>
