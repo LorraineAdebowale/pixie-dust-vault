@@ -36,8 +36,9 @@ export const LegacyTopicRedirect = ({
         setTarget(data?.slug ? `/t/${data.slug}` : '/');
         setDone(true);
       });
-  }, [id, source]);
+  }, [id, source, isSmart]);
 
+  if (isSmart) return <PlaylistView />;
   if (!done) return null;
   return <Navigate to={target ?? '/'} replace />;
 };
