@@ -49,8 +49,7 @@ const App = () => (
             <Route path="/playlist/:id" element={<ProtectedRoute><LegacyTopicRedirect source="playlist" /></ProtectedRoute>} />
             <Route path="/subjects/:id" element={<ProtectedRoute><LegacyTopicRedirect source="subject" /></ProtectedRoute>} />
             <Route path="/subjects" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
-            <Route path="/playlist/smart-favorites" element={<ProtectedRoute><PlaylistView /></ProtectedRoute>} />
-            <Route path="/playlist/smart-all" element={<ProtectedRoute><PlaylistView /></ProtectedRoute>} />
+            
             <Route path="/lessons/:slug" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             {/* Power-user / browse views — kept available, reachable via search */}
             <Route path="/gallery" element={<ProtectedRoute><Gallery /></ProtectedRoute>} />
