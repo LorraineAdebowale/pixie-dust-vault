@@ -102,7 +102,7 @@ export const Home = () => {
           </button>
 
           {/* One unified Add New entry point + secondary quick actions */}
-          <section className="space-y-3" data-focus-dim={focusMode ? 'true' : 'false'}>
+          <section className="space-y-3">
             <button
               onClick={() => setAddNewOpen(true)}
               className="group w-full flex items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 to-accent/5 hover:from-primary/15 hover:to-accent/10 px-5 py-5 text-left transition-colors"
