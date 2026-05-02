@@ -15,7 +15,7 @@ import ListView from "./pages/ListView";
 import MoodBoard from "./pages/MoodBoard";
 import Notes from "./pages/Notes";
 import PlaylistView from "./pages/PlaylistView";
-import Subjects from "./pages/Subjects";
+
 import JoinSubject from "./pages/JoinSubject";
 import Lesson from "./pages/Lesson";
 import Content from "./pages/Content";
@@ -48,7 +48,7 @@ const App = () => (
             {/* Backwards-compat redirects to the new Topic Hub */}
             <Route path="/playlist/:id" element={<ProtectedRoute><LegacyTopicRedirect source="playlist" /></ProtectedRoute>} />
             <Route path="/subjects/:id" element={<ProtectedRoute><LegacyTopicRedirect source="subject" /></ProtectedRoute>} />
-            <Route path="/subjects" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
+            <Route path="/subjects" element={<Navigate to="/" replace />} />
             
             <Route path="/lessons/:slug" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             {/* Power-user / browse views — kept available, reachable via search */}

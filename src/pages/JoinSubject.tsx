@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -28,7 +29,15 @@ const JoinSubject = () => {
     setJoining(true);
     const res = await redeemInvite(code);
     setJoining(false);
-    if (res) navigate(`/subjects/${res.subjectId}`);
+    if (!res) return;
+    // Resolve the migrated Topic for this legacy subject and route there.
+    const { data: topic } = await supabase
+      .from('topics')
+      .select('slug, id')
+      .eq('legacy_subject_id', res.subjectId)
+      .maybeSingle();
+    if (topic) navigate(`/t/${topic.slug || topic.id}`);
+    else navigate('/');
   };
 
   return (
@@ -44,8 +53,8 @@ const JoinSubject = () => {
               <p className="text-sm text-muted-foreground">
                 The code <span className="font-mono">{code}</span> isn't valid. Double-check and try again.
               </p>
-              <Button onClick={() => navigate('/subjects')} variant="outline">
-                Go to subjects
+              <Button onClick={() => navigate('/')} variant="outline">
+                Go home
               </Button>
             </>
           ) : (
@@ -72,9 +81,9 @@ const JoinSubject = () => {
               </div>
               <div className="flex gap-2 pt-2">
                 <Button onClick={handleJoin} disabled={joining} className="flex-1">
-                  {joining ? 'Joining…' : 'Join subject'}
+                  {joining ? 'Joining…' : 'Join topic'}
                 </Button>
-                <Button variant="outline" onClick={() => navigate('/subjects')}>
+                <Button variant="outline" onClick={() => navigate('/')}>
                   Cancel
                 </Button>
               </div>
