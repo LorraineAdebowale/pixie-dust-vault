@@ -60,8 +60,13 @@ const PlaylistView = () => {
 
   // Load manual playlist members
   useEffect(() => {
-    if (isSmart || !id) return;
+    if (isSmart) {
+      setMembersLoading(false);
+      return;
+    }
+    if (!id) return;
     let cancelled = false;
+    setMembersLoading(true);
     (async () => {
       const { data } = await supabase
         .from('playlist_items')
@@ -69,12 +74,17 @@ const PlaylistView = () => {
         .eq('playlist_id', id)
         .order('position', { ascending: true })
         .order('created_at', { ascending: true });
-      if (!cancelled) setMemberIds((data || []).map((r) => r.file_id));
+      if (!cancelled) {
+        setMemberIds((data || []).map((r) => r.file_id));
+        setMembersLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
     };
   }, [id, isSmart]);
+
+  const isLoading = filesLoading || membersLoading;
 
   const handleDownload = async (file: FileItem) => {
     const res = await getDownloadUrl(file.id);
