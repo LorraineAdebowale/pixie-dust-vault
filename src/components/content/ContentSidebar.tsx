@@ -20,6 +20,10 @@ import {
   FolderOpen,
   Search,
   Circle,
+  Image as ImageIcon,
+  Video,
+  Music,
+  FileType,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -41,14 +45,22 @@ interface Props {
   activeSlug?: string;
 }
 
-const KindIcon = ({ kind }: { kind: AssetRow['kind'] }) => {
+const KindIcon = ({ kind, type, name }: { kind: AssetRow['kind']; type?: string; name?: string }) => {
   switch (kind) {
     case 'canvas':
       return <Palette className="w-3.5 h-3.5 text-cyan-500" />;
     case 'link':
       return <Link2 className="w-3.5 h-3.5 text-pink-500" />;
-    case 'upload':
+    case 'upload': {
+      // Differentiate upload sub-types so the user can tell audio / video /
+      // pdf / image / document apart at a glance.
+      if (type === 'image') return <ImageIcon className="w-3.5 h-3.5 text-green-500" />;
+      if (type === 'video') return <Video className="w-3.5 h-3.5 text-purple-500" />;
+      if (type === 'audio') return <Music className="w-3.5 h-3.5 text-orange-500" />;
+      if (name && /\.pdf$/i.test(name))
+        return <FileType className="w-3.5 h-3.5 text-red-500" />;
       return <Paperclip className="w-3.5 h-3.5 text-blue-500" />;
+    }
     case 'note':
     default:
       return <Pencil className="w-3.5 h-3.5 text-amber-500" />;
@@ -255,7 +267,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                           'bg-secondary/70 border-l-2 border-primary text-foreground'
                       )}
                     >
-                      <KindIcon kind={a.kind} />
+                      <KindIcon kind={a.kind} type={a.type} name={a.name} />
                       <span className="truncate flex-1">
                         {a.name || 'Untitled'}
                       </span>

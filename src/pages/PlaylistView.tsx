@@ -6,10 +6,11 @@ import { Input } from '@/components/ui/input';
 import { FileCard, FileItem } from '@/components/FileCard';
 import { Slideshow } from '@/components/Slideshow';
 import { NotePreviewDialog } from '@/components/notes/NotePreviewDialog';
+import { AssetPreviewDialog } from '@/components/AssetPreviewDialog';
 import { AddFilesToPlaylistDialog } from '@/components/AddFilesToPlaylistDialog';
 import { useFiles } from '@/hooks/useFiles';
 import { usePlaylists } from '@/hooks/usePlaylists';
-import { ArrowLeft, Play, Pencil, Trash2, Heart, Library, Plus } from 'lucide-react';
+import { ArrowLeft, Play, Pencil, Trash2, Heart, Library, Plus, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -18,6 +19,7 @@ const PlaylistView = () => {
   const navigate = useNavigate();
   const {
     files,
+    loading: filesLoading,
     toggleFavorite,
     deleteFile,
     renameFile,
@@ -29,11 +31,13 @@ const PlaylistView = () => {
   const { playlists, renamePlaylist, deletePlaylist, removeFromPlaylist, addToPlaylist } = usePlaylists();
 
   const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [membersLoading, setMembersLoading] = useState(true);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
   const [notePreviewId, setNotePreviewId] = useState<string | null>(null);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [addFilesOpen, setAddFilesOpen] = useState(false);
 
   const isSmart = id?.startsWith('smart-');
@@ -56,8 +60,13 @@ const PlaylistView = () => {
 
   // Load manual playlist members
   useEffect(() => {
-    if (isSmart || !id) return;
+    if (isSmart) {
+      setMembersLoading(false);
+      return;
+    }
+    if (!id) return;
     let cancelled = false;
+    setMembersLoading(true);
     (async () => {
       const { data } = await supabase
         .from('playlist_items')
@@ -65,12 +74,17 @@ const PlaylistView = () => {
         .eq('playlist_id', id)
         .order('position', { ascending: true })
         .order('created_at', { ascending: true });
-      if (!cancelled) setMemberIds((data || []).map((r) => r.file_id));
+      if (!cancelled) {
+        setMemberIds((data || []).map((r) => r.file_id));
+        setMembersLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
     };
   }, [id, isSmart]);
+
+  const isLoading = filesLoading || membersLoading;
 
   const handleDownload = async (file: FileItem) => {
     const res = await getDownloadUrl(file.id);
@@ -220,7 +234,11 @@ const PlaylistView = () => {
           </header>
 
           {/* Items */}
-          {items.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20 text-muted-foreground gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+            </div>
+          ) : items.length === 0 ? (
             <div className="text-center py-16 space-y-4">
               <p className="text-muted-foreground">
                 {isSmart
@@ -245,14 +263,7 @@ const PlaylistView = () => {
                   onDelete={(f) => deleteFile(f.id)}
                   onRename={(f, name) => renameFile(f.id, name)}
                   onUpdateTags={(f, tags) => updateTags(f.id, tags)}
-                  onPreview={(f) => {
-                    // Universal navigation: every asset opens at /c/:slug,
-                    // carrying playlist context so the floating Prev/Next bar
-                    // stays active.
-                    const target = f.slug || f.id;
-                    const ctx = id ? `?pl=${encodeURIComponent(id)}&i=${index}` : '';
-                    navigate(`/c/${target}${ctx}`);
-                  }}
+                  onPreview={(f) => setPreviewFile(f)}
                 />
               ))}
             </div>
@@ -279,6 +290,12 @@ const PlaylistView = () => {
         noteId={notePreviewId}
         open={!!notePreviewId}
         onOpenChange={(o) => !o && setNotePreviewId(null)}
+      />
+
+      <AssetPreviewDialog
+        file={previewFile}
+        open={!!previewFile}
+        onOpenChange={(o) => !o && setPreviewFile(null)}
       />
 
       {playlist && !isSmart && (

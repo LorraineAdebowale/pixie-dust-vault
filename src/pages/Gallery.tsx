@@ -4,6 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { FileCard, FileItem } from "@/components/FileCard";
 import { UploadZone } from "@/components/UploadZone";
 import { Slideshow } from "@/components/Slideshow";
+import { AssetPreviewDialog } from "@/components/AssetPreviewDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ export const Gallery = () => {
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
 
   const allTags = Array.from(new Set(files.flatMap(f => f.tags)));
 
@@ -251,10 +253,7 @@ export const Gallery = () => {
                     onDelete={(f) => deleteFile(f.id)}
                     onRename={(f, name) => renameFile(f.id, name)}
                     onUpdateTags={(f, tags) => updateTags(f.id, tags)}
-                    onPreview={(f) => {
-                      // Universal navigation — every asset opens at /c/:slug.
-                      navigate(`/c/${f.slug || f.id}`);
-                    }}
+                    onPreview={(f) => setPreviewFile(f)}
                   />
                 ))}
               </div>
@@ -269,6 +268,12 @@ export const Gallery = () => {
         open={slideshowOpen}
         onClose={() => setSlideshowOpen(false)}
         getPreviewUrl={getPreviewUrl}
+      />
+
+      <AssetPreviewDialog
+        file={previewFile}
+        open={!!previewFile}
+        onOpenChange={(o) => !o && setPreviewFile(null)}
       />
     </div>
   );

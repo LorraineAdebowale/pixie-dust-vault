@@ -20,6 +20,7 @@ import {
 import { TagEditor } from '@/components/TagEditor';
 import { FileCard, FileItem } from '@/components/FileCard';
 import { Slideshow } from '@/components/Slideshow';
+import { AssetPreviewDialog } from '@/components/AssetPreviewDialog';
 import { AddFilesToTopicDialog } from '@/components/AddFilesToTopicDialog';
 import { useFiles } from '@/hooks/useFiles';
 import { useTopics, type Topic } from '@/hooks/useTopics';
@@ -108,6 +109,7 @@ const TopicHub = () => {
   const [addAssetsOpen, setAddAssetsOpen] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [manualIds, setManualIds] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
 
@@ -739,12 +741,7 @@ const TopicHub = () => {
                           ? (f, tagsNext) => updateTags(f.id, tagsNext)
                           : undefined
                       }
-                      onPreview={(f) => {
-                        const params = new URLSearchParams();
-                        params.set('t', topic.slug || topic.id);
-                        params.set('i', String(index));
-                        navigate(`/c/${f.slug || f.id}?${params.toString()}`);
-                      }}
+                      onPreview={(f) => setPreviewFile(f)}
                     />
                     {isOwner && isManual && (
                       <button
@@ -770,6 +767,13 @@ const TopicHub = () => {
         open={slideshowOpen}
         onClose={() => setSlideshowOpen(false)}
         getPreviewUrl={getPreviewUrl}
+      />
+
+      {/* Asset preview modal */}
+      <AssetPreviewDialog
+        file={previewFile}
+        open={!!previewFile}
+        onOpenChange={(o) => !o && setPreviewFile(null)}
       />
 
       {/* Tag editor */}

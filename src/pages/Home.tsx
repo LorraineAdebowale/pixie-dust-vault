@@ -13,7 +13,6 @@ import {
   Heart,
   Library,
   Pin,
-  Focus,
   Sparkles,
 } from 'lucide-react';
 import { GlobalSearch } from '@/components/GlobalSearch';
@@ -38,7 +37,6 @@ export const Home = () => {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
-  const [focusMode, setFocusMode] = useState(false);
 
   // Greeting uses first name from email if no name set
   const name = useMemo(() => {
@@ -56,13 +54,6 @@ export const Home = () => {
 
   const favouritesCount = files.filter((f) => f.favorite).length;
 
-  // Focus mode toggle — adds class to body and dims everything not marked
-  useEffect(() => {
-    if (focusMode) document.body.classList.add('focus-mode');
-    else document.body.classList.remove('focus-mode');
-    return () => document.body.classList.remove('focus-mode');
-  }, [focusMode]);
-
   const handleNewTopic = async () => {
     const t = await createTopic({ name: 'New topic' });
     if (t) navigate(`/t/${t.slug || t.id}`);
@@ -73,9 +64,7 @@ export const Home = () => {
 
   return (
     <div className="min-h-screen bg-gradient-calm">
-      <div data-focus-dim={focusMode ? 'true' : 'false'}>
-        <Navbar />
-      </div>
+      <Navbar />
 
       <main className="px-4 sm:px-6 py-10 sm:py-16">
         <div className="max-w-3xl mx-auto space-y-10 sm:space-y-14">
@@ -113,7 +102,7 @@ export const Home = () => {
           </button>
 
           {/* One unified Add New entry point + secondary quick actions */}
-          <section className="space-y-3" data-focus-dim={focusMode ? 'true' : 'false'}>
+          <section className="space-y-3">
             <button
               onClick={() => setAddNewOpen(true)}
               className="group w-full flex items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 to-accent/5 hover:from-primary/15 hover:to-accent/10 px-5 py-5 text-left transition-colors"
@@ -135,7 +124,7 @@ export const Home = () => {
           </section>
 
           {/* Topics */}
-          <section className="space-y-4" data-focus-dim={focusMode ? 'true' : 'false'}>
+          <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-medium flex items-center gap-2">
                 <Library className="w-4 h-4 text-muted-foreground" />
@@ -199,18 +188,6 @@ export const Home = () => {
             )}
           </section>
 
-          {/* Focus mode toggle — pinned at the bottom, always reachable */}
-          <div className="flex justify-center pt-4" data-focus="on">
-            <Button
-              variant={focusMode ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setFocusMode((v) => !v)}
-              className="gap-2 rounded-full"
-            >
-              <Focus className="w-4 h-4" />
-              {focusMode ? 'Leave focus mode' : 'Focus mode'}
-            </Button>
-          </div>
         </div>
       </main>
 

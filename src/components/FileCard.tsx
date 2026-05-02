@@ -172,6 +172,16 @@ export const FileCard = ({
     e.dataTransfer.effectAllowed = 'copyLink';
   };
 
+  const handleCardClick = () => {
+    // Bookmarks ARE links — open the external URL directly. Everything else
+    // goes through the normal preview handler (modal in most contexts).
+    if (file.type === 'bookmark') {
+      if (file.url) window.open(file.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    onPreview?.(file);
+  };
+
   return (
     <>
       <Card
@@ -185,7 +195,7 @@ export const FileCard = ({
         onDragStart={handleDragStart}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        onClick={() => onPreview?.(file)}
+        onClick={handleCardClick}
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
@@ -251,9 +261,11 @@ export const FileCard = ({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" onClick={stop}>
-                <DropdownMenuItem onClick={(e) => { stop(e); onPreview?.(file); }}>
-                  <Play className="w-4 h-4 mr-2" /> Preview
-                </DropdownMenuItem>
+                {file.type !== 'bookmark' && (
+                  <DropdownMenuItem onClick={(e) => { stop(e); onPreview?.(file); }}>
+                    <Play className="w-4 h-4 mr-2" /> Preview
+                  </DropdownMenuItem>
+                )}
                 {(file.type === 'note' || file.type === 'canvas') && (
                   <>
                     <DropdownMenuItem onClick={(e) => { stop(e); window.open(`/c/${file.slug || file.id}`, '_blank', 'noopener,noreferrer'); }}>
