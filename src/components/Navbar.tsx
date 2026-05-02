@@ -6,8 +6,6 @@ import {
   Search,
   LogOut,
   Sparkles,
-  
-  BookOpen,
   Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";

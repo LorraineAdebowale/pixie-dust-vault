@@ -15,7 +15,7 @@ import ListView from "./pages/ListView";
 import MoodBoard from "./pages/MoodBoard";
 import Notes from "./pages/Notes";
 import PlaylistView from "./pages/PlaylistView";
-import Subjects from "./pages/Subjects";
+
 import JoinSubject from "./pages/JoinSubject";
 import Lesson from "./pages/Lesson";
 import Content from "./pages/Content";
