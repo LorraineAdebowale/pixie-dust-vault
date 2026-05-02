@@ -13,7 +13,6 @@ import {
   Heart,
   Library,
   Pin,
-  Focus,
   Sparkles,
 } from 'lucide-react';
 import { GlobalSearch } from '@/components/GlobalSearch';
