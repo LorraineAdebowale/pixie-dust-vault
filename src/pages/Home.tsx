@@ -64,9 +64,7 @@ export const Home = () => {
 
   return (
     <div className="min-h-screen bg-gradient-calm">
-      <div data-focus-dim={focusMode ? 'true' : 'false'}>
-        <Navbar />
-      </div>
+      <Navbar />
 
       <main className="px-4 sm:px-6 py-10 sm:py-16">
         <div className="max-w-3xl mx-auto space-y-10 sm:space-y-14">
