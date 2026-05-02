@@ -234,7 +234,11 @@ const PlaylistView = () => {
           </header>
 
           {/* Items */}
-          {items.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20 text-muted-foreground gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+            </div>
+          ) : items.length === 0 ? (
             <div className="text-center py-16 space-y-4">
               <p className="text-muted-foreground">
                 {isSmart
@@ -259,14 +263,7 @@ const PlaylistView = () => {
                   onDelete={(f) => deleteFile(f.id)}
                   onRename={(f, name) => renameFile(f.id, name)}
                   onUpdateTags={(f, tags) => updateTags(f.id, tags)}
-                  onPreview={(f) => {
-                    // Universal navigation: every asset opens at /c/:slug,
-                    // carrying playlist context so the floating Prev/Next bar
-                    // stays active.
-                    const target = f.slug || f.id;
-                    const ctx = id ? `?pl=${encodeURIComponent(id)}&i=${index}` : '';
-                    navigate(`/c/${target}${ctx}`);
-                  }}
+                  onPreview={(f) => setPreviewFile(f)}
                 />
               ))}
             </div>
