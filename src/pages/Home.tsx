@@ -188,18 +188,6 @@ export const Home = () => {
             )}
           </section>
 
-          {/* Focus mode toggle — pinned at the bottom, always reachable */}
-          <div className="flex justify-center pt-4" data-focus="on">
-            <Button
-              variant={focusMode ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setFocusMode((v) => !v)}
-              className="gap-2 rounded-full"
-            >
-              <Focus className="w-4 h-4" />
-              {focusMode ? 'Leave focus mode' : 'Focus mode'}
-            </Button>
-          </div>
         </div>
       </main>
 
