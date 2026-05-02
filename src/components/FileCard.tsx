@@ -172,6 +172,16 @@ export const FileCard = ({
     e.dataTransfer.effectAllowed = 'copyLink';
   };
 
+  const handleCardClick = () => {
+    // Bookmarks ARE links — open the external URL directly. Everything else
+    // goes through the normal preview handler (modal in most contexts).
+    if (file.type === 'bookmark') {
+      if (file.url) window.open(file.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    onPreview?.(file);
+  };
+
   return (
     <>
       <Card
@@ -185,7 +195,7 @@ export const FileCard = ({
         onDragStart={handleDragStart}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        onClick={() => onPreview?.(file)}
+        onClick={handleCardClick}
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
