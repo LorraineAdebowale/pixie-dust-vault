@@ -4,40 +4,75 @@ import { supabase } from '@/integrations/supabase/client';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useTopics } from '@/hooks/useTopics';
 import { useSubjects } from '@/hooks/useSubjects';
 import { BookOpen, Tag as TagIcon, Users } from 'lucide-react';
 
+/**
+ * Universal invite redemption page at /join/:code.
+ *
+ * Tries the new Topic invite system first (preview_topic_by_code +
+ * redeem_topic_invite). Falls back to the legacy Subject invite flow only
+ * when the code isn't found as a topic, so old subject invite links keep
+ * working until they're fully migrated.
+ */
 const JoinSubject = () => {
   const { code } = useParams<{ code: string }>();
   const navigate = useNavigate();
-  const { previewByCode, redeemInvite } = useSubjects();
+  const { previewByCode: previewTopic, redeemInvite: redeemTopic } = useTopics();
+  const { previewByCode: previewSubject, redeemInvite: redeemSubject } = useSubjects();
+
   const [preview, setPreview] = useState<any>(null);
+  const [source, setSource] = useState<'topic' | 'subject' | null>(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
     (async () => {
       if (!code) return;
-      const p = await previewByCode(code);
-      setPreview(p);
+      // Try the new Topic system first.
+      const t = await previewTopic(code);
+      if (t) {
+        setPreview(t);
+        setSource('topic');
+        setLoading(false);
+        return;
+      }
+      // Fall back to legacy Subject invites.
+      const s = await previewSubject(code);
+      if (s) {
+        setPreview(s);
+        setSource('subject');
+      }
       setLoading(false);
     })();
-  }, [code, previewByCode]);
+  }, [code, previewTopic, previewSubject]);
 
   const handleJoin = async () => {
     if (!code) return;
     setJoining(true);
-    const res = await redeemInvite(code);
-    setJoining(false);
-    if (!res) return;
-    // Resolve the migrated Topic for this legacy subject and route there.
-    const { data: topic } = await supabase
-      .from('topics')
-      .select('slug, id')
-      .eq('legacy_subject_id', res.subjectId)
-      .maybeSingle();
-    if (topic) navigate(`/t/${topic.slug || topic.id}`);
-    else navigate('/');
+    try {
+      if (source === 'topic') {
+        const res = await redeemTopic(code);
+        if (!res) return;
+        navigate(`/t/${res.slug || res.topicId}`);
+        return;
+      }
+      if (source === 'subject') {
+        const res = await redeemSubject(code);
+        if (!res) return;
+        // Resolve the migrated Topic for this legacy subject and route there.
+        const { data: topic } = await supabase
+          .from('topics')
+          .select('slug, id')
+          .eq('legacy_subject_id', res.subjectId)
+          .maybeSingle();
+        if (topic) navigate(`/t/${topic.slug || topic.id}`);
+        else navigate('/');
+      }
+    } finally {
+      setJoining(false);
+    }
   };
 
   return (
@@ -72,11 +107,17 @@ const JoinSubject = () => {
                 <p className="text-sm text-muted-foreground">{preview.description}</p>
               )}
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                {source === 'topic' ? (
+                  <span className="flex items-center gap-1.5">
+                    <TagIcon className="w-4 h-4" /> {preview.asset_count ?? 0} items
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    <TagIcon className="w-4 h-4" /> {preview.tag_count ?? 0} tags
+                  </span>
+                )}
                 <span className="flex items-center gap-1.5">
-                  <TagIcon className="w-4 h-4" /> {preview.tag_count} tags
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Users className="w-4 h-4" /> {preview.subscriber_count} members
+                  <Users className="w-4 h-4" /> {preview.subscriber_count ?? 0} members
                 </span>
               </div>
               <div className="flex gap-2 pt-2">
