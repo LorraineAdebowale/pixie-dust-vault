@@ -769,6 +769,13 @@ const TopicHub = () => {
         getPreviewUrl={getPreviewUrl}
       />
 
+      {/* Asset preview modal */}
+      <AssetPreviewDialog
+        file={previewFile}
+        open={!!previewFile}
+        onOpenChange={(o) => !o && setPreviewFile(null)}
+      />
+
       {/* Tag editor */}
       <TagEditor
         open={tagEditorOpen}
