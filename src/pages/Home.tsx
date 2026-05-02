@@ -37,7 +37,6 @@ export const Home = () => {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
-  const [focusMode, setFocusMode] = useState(false);
 
   // Greeting uses first name from email if no name set
   const name = useMemo(() => {
@@ -54,13 +53,6 @@ export const Home = () => {
   const greeting = greetingFor();
 
   const favouritesCount = files.filter((f) => f.favorite).length;
-
-  // Focus mode toggle — adds class to body and dims everything not marked
-  useEffect(() => {
-    if (focusMode) document.body.classList.add('focus-mode');
-    else document.body.classList.remove('focus-mode');
-    return () => document.body.classList.remove('focus-mode');
-  }, [focusMode]);
 
   const handleNewTopic = async () => {
     const t = await createTopic({ name: 'New topic' });
