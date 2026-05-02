@@ -20,6 +20,7 @@ import {
 import { TagEditor } from '@/components/TagEditor';
 import { FileCard, FileItem } from '@/components/FileCard';
 import { Slideshow } from '@/components/Slideshow';
+import { AssetPreviewDialog } from '@/components/AssetPreviewDialog';
 import { AddFilesToTopicDialog } from '@/components/AddFilesToTopicDialog';
 import { useFiles } from '@/hooks/useFiles';
 import { useTopics, type Topic } from '@/hooks/useTopics';
