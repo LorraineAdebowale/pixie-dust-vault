@@ -19,6 +19,7 @@ const PlaylistView = () => {
   const navigate = useNavigate();
   const {
     files,
+    loading: filesLoading,
     toggleFavorite,
     deleteFile,
     renameFile,
@@ -30,11 +31,13 @@ const PlaylistView = () => {
   const { playlists, renamePlaylist, deletePlaylist, removeFromPlaylist, addToPlaylist } = usePlaylists();
 
   const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [membersLoading, setMembersLoading] = useState(true);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
   const [notePreviewId, setNotePreviewId] = useState<string | null>(null);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [addFilesOpen, setAddFilesOpen] = useState(false);
 
   const isSmart = id?.startsWith('smart-');
