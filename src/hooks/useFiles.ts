@@ -37,11 +37,12 @@ export const useFiles = () => {
               // ignore — bookmark will still show without URL
             }
             thumbnail = file.thumbnail_path || undefined;
-          } else if (file.type === 'image' && file.storage_path) {
-            // Generate a signed URL for image previews from the private bucket
+          } else if (file.thumbnail_path) {
+            // Images and PDFs (with generated first-page snapshot) both store
+            // a thumbnail_path inside the private bucket — sign it for display.
             const { data: signed } = await supabase.storage
               .from('files')
-              .createSignedUrl(file.storage_path, 3600);
+              .createSignedUrl(file.thumbnail_path, 3600);
             thumbnail = signed?.signedUrl;
           }
 
