@@ -285,10 +285,10 @@ export const FileCard = ({
                     <ExternalLink className="w-4 h-4 mr-2" /> Open link
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={(e) => { stop(e); setNewName(file.name); setRenameOpen(true); }}>
+                <DropdownMenuItem onClick={(e) => { stop(e); setNewName(file.name); setTimeout(() => setRenameOpen(true), 0); }}>
                   <Pencil className="w-4 h-4 mr-2" /> Rename
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={(e) => { stop(e); setTagsOpen(true); }}>
+                <DropdownMenuItem onClick={(e) => { stop(e); setTimeout(() => setTagsOpen(true), 0); }}>
                   <TagIcon className="w-4 h-4 mr-2" /> Manage tags
                 </DropdownMenuItem>
                 <AddToPlaylistMenu fileId={file.id} />
