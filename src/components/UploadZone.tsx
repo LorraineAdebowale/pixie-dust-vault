@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { UrlUploadDialog } from "@/components/UrlUploadDialog";
-import { generatePdfThumbnail } from "@/lib/pdfThumbnail";
 
 interface UploadZoneProps {
   onFileUpload?: (files: FileList) => void;
@@ -68,6 +67,7 @@ export const UploadZone = ({ onFileUpload, className }: UploadZoneProps) => {
         let thumbnailPath: string | null = file.type.startsWith('image/') ? filePath : null;
         if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
           try {
+            const { generatePdfThumbnail } = await import('@/lib/pdfThumbnail');
             const thumbBlob = await generatePdfThumbnail(file);
             if (thumbBlob) {
               const thumbPath = `${user.user?.id}/thumbnails/${fileName}.jpg`;

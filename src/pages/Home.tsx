@@ -33,7 +33,7 @@ export const Home = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { topics, loading, createTopic, togglePin } = useTopics();
-  const { files } = useFiles();
+  const { files } = useFiles({ includeThumbnails: false });
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
