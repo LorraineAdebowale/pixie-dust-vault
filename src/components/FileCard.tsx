@@ -303,7 +303,7 @@ export const FileCard = ({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
-                  onClick={(e) => { stop(e); setConfirmDelete(true); }}
+                  onClick={(e) => { stop(e); setTimeout(() => setConfirmDelete(true), 0); }}
                 >
                   <Trash2 className="w-4 h-4 mr-2" /> Delete
                 </DropdownMenuItem>
