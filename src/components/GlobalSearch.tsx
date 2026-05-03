@@ -49,7 +49,7 @@ const fileIcon = (type: FileItem["type"]) => {
 
 export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
   const navigate = useNavigate();
-  const { files } = useFiles({ enabled: open, includeThumbnails: false });
+  const { files, getPreviewUrl } = useFiles({ enabled: open, includeThumbnails: false });
   const [query, setQuery] = useState("");
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
