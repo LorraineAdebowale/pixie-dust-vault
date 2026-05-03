@@ -75,12 +75,61 @@ export const useFiles = () => {
       );
 
       setFiles(mappedFiles);
+
+      // Background backfill: for previously uploaded PDFs that have no
+      // thumbnail, fetch the file once, render its first page, and store
+      // the resulting JPEG as the thumbnail. Runs only for the user's own files.
+      void backfillPdfThumbnails(data || []);
     } catch (error: any) {
       toast.error('Failed to fetch files');
       console.error('Error fetching files:', error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const backfillPdfThumbnails = async (rows: any[]) => {
+    try {
+      const { data: userRes } = await supabase.auth.getUser();
+      const uid = userRes.user?.id;
+      if (!uid) return;
+      const candidates = rows.filter(
+        (f) =>
+          f.user_id === uid &&
+          !f.thumbnail_path &&
+          f.type === 'document' &&
+          /\.pdf$/i.test(f.name || '')
+      );
+      for (const row of candidates.slice(0, 10)) {
+        try {
+          const { data: signed } = await supabase.storage
+            .from('files')
+            .createSignedUrl(row.storage_path, 600);
+          if (!signed?.signedUrl) continue;
+          const res = await fetch(signed.signedUrl);
+          const blob = await res.blob();
+          const file = new File([blob], row.name, { type: 'application/pdf' });
+          const thumbBlob = await generatePdfThumbnail(file);
+          if (!thumbBlob) continue;
+          const thumbPath = `${uid}/thumbnails/${row.id}.jpg`;
+          const { error: upErr } = await supabase.storage
+            .from('files')
+            .upload(thumbPath, thumbBlob, { contentType: 'image/jpeg', upsert: true });
+          if (upErr) continue;
+          await supabase.from('files').update({ thumbnail_path: thumbPath }).eq('id', row.id);
+          const { data: thumbSigned } = await supabase.storage
+            .from('files')
+            .createSignedUrl(thumbPath, 3600);
+          if (thumbSigned?.signedUrl) {
+            setFiles((prev) =>
+              prev.map((f) =>
+                f.id === row.id ? { ...f, thumbnail: thumbSigned.signedUrl } : f
+              )
+            );
+          }
+        } catch { /* skip this file */ }
+      }
+    } catch { /* ignore */ }
   };
 
   const toggleFavorite = async (fileId: string, currentFavorite: boolean) => {
