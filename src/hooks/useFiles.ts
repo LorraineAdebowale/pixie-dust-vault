@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { FileItem } from '@/components/FileCard';
 import { toast } from 'sonner';
+import { generatePdfThumbnail } from '@/lib/pdfThumbnail';
 
 export const useFiles = () => {
   const [files, setFiles] = useState<FileItem[]>([]);
