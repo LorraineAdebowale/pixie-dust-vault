@@ -64,6 +64,21 @@ export const UploadZone = ({ onFileUpload, className }: UploadZoneProps) => {
 
         if (uploadError) throw uploadError;
 
+        // Generate a PDF thumbnail (first page → JPEG) for documents.
+        let thumbnailPath: string | null = file.type.startsWith('image/') ? filePath : null;
+        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+          try {
+            const thumbBlob = await generatePdfThumbnail(file);
+            if (thumbBlob) {
+              const thumbPath = `${user.user?.id}/thumbnails/${fileName}.jpg`;
+              const { error: thumbErr } = await supabase.storage
+                .from('files')
+                .upload(thumbPath, thumbBlob, { contentType: 'image/jpeg' });
+              if (!thumbErr) thumbnailPath = thumbPath;
+            }
+          } catch { /* non-fatal */ }
+        }
+
         // Ask AI for calm, descriptive tags (best-effort, never blocks upload)
         let tags: string[] = [];
         try {
@@ -84,7 +99,7 @@ export const UploadZone = ({ onFileUpload, className }: UploadZoneProps) => {
             type: fileType,
             size: file.size,
             storage_path: filePath,
-            thumbnail_path: file.type.startsWith('image/') ? filePath : null,
+            thumbnail_path: thumbnailPath,
             tags,
           });
 
