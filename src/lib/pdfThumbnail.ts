@@ -1,7 +1,7 @@
 // Render the first page of a PDF File into a JPEG Blob for use as a thumbnail.
 // Uses pdfjs-dist with a Vite-friendly worker import.
 import * as pdfjsLib from 'pdfjs-dist';
-// @ts-expect-error - Vite ?url import for the worker bundle
+// @ts-ignore - Vite ?url import for the worker bundle
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
