@@ -163,8 +163,9 @@ export const useFiles = () => {
         .createSignedUrl(data.storage_path, 3600);
       if (sErr) throw sErr;
       return signed.signedUrl;
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to get preview url', e);
+      toast.error(e?.message || 'Could not load file preview');
       return null;
     }
   };
