@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { UrlUploadDialog } from "@/components/UrlUploadDialog";
+import { generatePdfThumbnail } from "@/lib/pdfThumbnail";
 
 interface UploadZoneProps {
   onFileUpload?: (files: FileList) => void;
