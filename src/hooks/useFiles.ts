@@ -228,6 +228,12 @@ export const useFiles = (options: UseFilesOptions = {}) => {
   };
 
   useEffect(() => {
+    if (!enabled) {
+      setFiles([]);
+      setLoading(false);
+      return;
+    }
+
     fetchFiles();
 
     const channel = supabase
@@ -242,7 +248,7 @@ export const useFiles = (options: UseFilesOptions = {}) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [enabled, includeThumbnails]);
 
   return {
     files,
