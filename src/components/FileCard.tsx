@@ -382,7 +382,7 @@ export const FileCard = ({
       </Card>
 
       {/* Delete confirmation */}
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+      <AlertDialog open={confirmDelete} onOpenChange={(o) => { setConfirmDelete(o); if (!o) setTimeout(() => { document.body.style.pointerEvents = ''; }, 0); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this file?</AlertDialogTitle>
