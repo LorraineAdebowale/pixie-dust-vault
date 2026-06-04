@@ -21,7 +21,18 @@ import { TagNavBar } from '@/components/content/TagNavBar';
 import { TopicNavBar } from '@/components/content/TopicNavBar';
 import { supabase } from '@/integrations/supabase/client';
 import { AudioPlayer } from '@/components/content/AudioPlayer';
-import { useContent, type ContentItem } from '@/hooks/useContent';
+import { useContent, slugify, type ContentItem } from '@/hooks/useContent';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Link2 } from 'lucide-react';
 import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
@@ -61,7 +72,7 @@ const ContentPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { fetchBySlug, updateContent, loadPayload, savePayload } = useContent();
+  const { fetchBySlug, updateContent, loadPayload, savePayload, uniqueSlug } = useContent();
   const { getPreviewUrl, getDownloadUrl } = useFiles({ enabled: false });
   const { getAssetTagNames, setAssetTags } = useTags();
 
@@ -70,6 +81,11 @@ const ContentPage = () => {
   const [editing, setEditing] = useState(params.get('edit') === '1');
   const [saving, setSaving] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [slugDialogOpen, setSlugDialogOpen] = useState(false);
+  const [proposedSlug, setProposedSlug] = useState('');
+  const [slugBusy, setSlugBusy] = useState(false);
+
+
 
   // Editable state
   const [title, setTitle] = useState('');
@@ -82,6 +98,51 @@ const ContentPage = () => {
   const [tags, setTags] = useState<string[]>([]);
   const [promptOpen, setPromptOpen] = useState(false);
   const [canvasPayload, setCanvasPayload] = useState<any>(null);
+
+  // Slug ⇄ title sync helpers (manual, with confirmation — never automatic
+  // so existing links don't break behind the user's back).
+  const proposedSlugFromTitle = useMemo(() => slugify(title || ''), [title]);
+  const slugOutOfSync = !!(
+    item &&
+    proposedSlugFromTitle &&
+    proposedSlugFromTitle !== item.slug
+  );
+
+  const openSlugDialog = useCallback(async () => {
+    if (!item) return;
+    const base = proposedSlugFromTitle || item.slug || 'untitled';
+    if (base === item.slug) {
+      toast.info('URL already matches the title');
+      return;
+    }
+    setSlugBusy(true);
+    try {
+      const next = await uniqueSlug(item.user_id, base);
+      setProposedSlug(next);
+      setSlugDialogOpen(true);
+    } finally {
+      setSlugBusy(false);
+    }
+  }, [item, proposedSlugFromTitle, uniqueSlug]);
+
+  const confirmSlugChange = useCallback(async () => {
+    if (!item || !proposedSlug) return;
+    setSlugBusy(true);
+    try {
+      const ok = await updateContent(item.id, { slug: proposedSlug });
+      if (ok) {
+        setItem((prev) => (prev ? { ...prev, slug: proposedSlug } : prev));
+        setSlugDialogOpen(false);
+        toast.success('URL updated');
+        navigate(`/c/${proposedSlug}${editing ? '?edit=1' : ''}`, {
+          replace: true,
+        });
+      }
+    } finally {
+      setSlugBusy(false);
+    }
+  }, [item, proposedSlug, updateContent, navigate, editing]);
+
   const [assetUrl, setAssetUrl] = useState<string | null>(null);
   const [assetLoading, setAssetLoading] = useState(false);
   const [topicId, setTopicId] = useState<string | null>(null);
@@ -364,9 +425,30 @@ const ContentPage = () => {
                 <span className="hidden sm:inline">Back</span>
               </Button>
 
-              <div className="text-xs text-muted-foreground hidden md:block truncate max-w-[24ch]">
-                /c/{item.slug}
-              </div>
+              <button
+                type="button"
+                onClick={editing && slugOutOfSync ? openSlugDialog : undefined}
+                disabled={!editing || !slugOutOfSync || slugBusy}
+                title={
+                  !editing
+                    ? `/c/${item.slug}`
+                    : slugOutOfSync
+                    ? 'URL is out of sync with title — click to update'
+                    : 'URL matches the title'
+                }
+                className={cn(
+                  'group items-center gap-1 text-xs hidden md:inline-flex truncate max-w-[28ch] px-1.5 py-0.5 rounded transition',
+                  editing && slugOutOfSync
+                    ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer'
+                    : 'text-muted-foreground cursor-default'
+                )}
+              >
+                <span className="truncate">/c/{item.slug}</span>
+                {editing && slugOutOfSync && (
+                  <Link2 className="w-3 h-3 shrink-0" />
+                )}
+              </button>
+
 
               <span
                 className={cn(
@@ -775,7 +857,36 @@ const ContentPage = () => {
       ) : item && params.get('tg') ? (
         <TagNavBar tag={params.get('tg')!.toLowerCase()} currentId={item.id} />
       ) : null}
+
+      <AlertDialog open={slugDialogOpen} onOpenChange={setSlugDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Update URL to match title?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm">
+                <p>
+                  Any existing links, bookmarks, or shares pointing to the old
+                  URL will stop working. The title itself won't change.
+                </p>
+                <div className="rounded-md border border-border bg-muted/40 p-2 font-mono text-xs space-y-1">
+                  <div className="text-muted-foreground line-through">
+                    /c/{item?.slug}
+                  </div>
+                  <div className="text-foreground">/c/{proposedSlug}</div>
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={slugBusy}>Keep current URL</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmSlugChange} disabled={slugBusy}>
+              {slugBusy ? 'Updating…' : 'Update URL'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+
   );
 };
 

@@ -71,6 +71,7 @@ const TopicHub = () => {
     getTopicTags,
     setTopicTags,
     addAssetsToTopic,
+    getEnforcedTopicTag,
     removeAssetFromTopic,
     reorderTopicAssets,
     getSubscribers,
@@ -85,6 +86,7 @@ const TopicHub = () => {
     getDownloadUrl,
     getShareUrl,
     getPreviewUrl,
+    refetch: refetchFiles,
   } = useFiles();
 
   // Resolve the topic from the slug.
@@ -107,11 +109,31 @@ const TopicHub = () => {
   const [descDraft, setDescDraft] = useState('');
   const [allUserTags, setAllUserTags] = useState<string[]>([]);
   const [addAssetsOpen, setAddAssetsOpen] = useState(false);
+  const [enforcedTag, setEnforcedTag] = useState<string>('topic');
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [manualIds, setManualIds] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
+
+  // Resolve (and seed if missing) the enforced tag whenever the add dialog
+  // opens, then refresh local topic tag rules so the new asset shows up via
+  // the tag-rule union immediately after creation.
+  useEffect(() => {
+    if (!topic || !addAssetsOpen || !isOwner) return;
+    let cancelled = false;
+    (async () => {
+      const t = await getEnforcedTopicTag(topic.id, topic.name);
+      if (cancelled) return;
+      if (t) setEnforcedTag(t);
+      const fresh = await getTopicTags(topic.id);
+      if (!cancelled) setTags(fresh);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addAssetsOpen, topic?.id, isOwner]);
 
   // Pull tags + manual asset list + subscribers
   useEffect(() => {
@@ -788,13 +810,26 @@ const TopicHub = () => {
       />
 
       {/* Add files dialog */}
-      {isOwner && (
+      {isOwner && topic && (
         <AddFilesToTopicDialog
           open={addAssetsOpen}
           onOpenChange={setAddAssetsOpen}
           files={files}
           existingIds={manualIds}
           onAdd={handleAddAssets}
+          topicName={topic.name}
+          enforcedTag={enforcedTag}
+          onAssetCreated={async () => {
+            // Re-pull files (the new asset just got created) and the topic's
+            // tag rules (the enforced tag may have been seeded just-in-time),
+            // so the new asset appears in the visible list immediately.
+            await refetchFiles();
+            if (topic) {
+              const fresh = await getTopicTags(topic.id);
+              setTags(fresh);
+            }
+            refetch();
+          }}
         />
       )}
     </div>

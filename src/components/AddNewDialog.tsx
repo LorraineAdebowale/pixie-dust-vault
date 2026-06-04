@@ -54,6 +54,7 @@ const looksLikeUrl = (s: string) => {
   const t = s.trim();
   if (!t) return false;
   if (/^https?:\/\//i.test(t)) return true;
+  // bare domain like "example.com/path"
   return /^[\w-]+(\.[\w-]+)+(\/.*)?$/i.test(t) && !/\s/.test(t);
 };
 
@@ -93,10 +94,12 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
     setMode('quick');
   }, [initialTags]);
 
+  // Re-seed tags whenever the dialog opens with a fresh initialTags prop.
   useEffect(() => {
     if (open) setTags(initialTags ?? []);
   }, [open, initialTags]);
 
+  // Autofocus quick input when dialog opens
   useEffect(() => {
     if (open && mode === 'quick') {
       setTimeout(() => quickInputRef.current?.focus(), 60);
@@ -112,7 +115,8 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
   /**
    * Combine the explicit tag picks with any child-tags detected inside the
    * supplied text, then expand the whole set with inherited parents from
-   * the Tag Settings rules.
+   * the Tag Settings rules. This is the central inheritance pipeline used
+   * by every creation path in this dialog.
    */
   const applyInheritedTags = async (
     itemId: string,
@@ -133,6 +137,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
     if (!text) return;
     setBusy(true);
     try {
+      // URL? Save as link, no extra step.
       if (looksLikeUrl(text)) {
         const url = /^https?:\/\//i.test(text) ? text : `https://${text}`;
         const item = await createContent({
@@ -153,6 +158,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
         return;
       }
 
+      // Otherwise create an instant draft note, title-only.
       const item = await createContent({
         kind: 'note',
         title: text,
