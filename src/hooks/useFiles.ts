@@ -19,8 +19,8 @@ type Listener = (files: FileItem[], loading: boolean) => void;
 interface Store {
   files: FileItem[];
   loading: boolean;
-  withThumbs: boolean;
-  thumbsSignedAt: number;
+  withThumbs: boolean;            // were the cached entries fetched with signed thumbnail URLs?
+  thumbsSignedAt: number;         // ms — to refresh signed urls when stale
   inflight: Promise<void> | null;
   channel: ReturnType<typeof supabase.channel> | null;
   listeners: Set<Listener>;
@@ -127,6 +127,7 @@ const ensureChannel = () => {
       'postgres_changes',
       { event: '*', schema: 'public', table: 'files' },
       () => {
+        // Re-fetch with whatever thumbnail mode was last requested.
         fetchFiles(store.withThumbs);
       }
     )
@@ -139,6 +140,8 @@ const teardownChannel = () => {
     store.channel = null;
   }
 };
+
+/* ========================================================================== */
 
 export const useFiles = (options: UseFilesOptions = {}) => {
   const { enabled = true, includeThumbnails = true } = options;
@@ -160,14 +163,16 @@ export const useFiles = (options: UseFilesOptions = {}) => {
     store.refcount += 1;
     ensureChannel();
 
+    // Decide whether we need to (re)fetch
     const needThumbsUpgrade = includeThumbnails && !store.withThumbs;
     const stale =
       includeThumbnails &&
       store.withThumbs &&
-      Date.now() - store.thumbsSignedAt > 30 * 60 * 1000;
+      Date.now() - store.thumbsSignedAt > 30 * 60 * 1000; // signed URLs live ~1hr
     const fresh = store.files.length > 0 && !needThumbsUpgrade && !stale;
 
     if (fresh) {
+      // Serve from cache immediately
       setFiles(store.files);
       setLoading(false);
     } else {
@@ -180,12 +185,16 @@ export const useFiles = (options: UseFilesOptions = {}) => {
       store.listeners.delete(listener);
       store.refcount -= 1;
       if (store.refcount <= 0) {
+        // Don't tear down immediately — keep channel briefly so SPA navigation
+        // doesn't churn the subscription on every route change.
         setTimeout(() => {
           if (store.refcount <= 0) teardownChannel();
         }, 5000);
       }
     };
   }, [enabled, includeThumbnails]);
+
+  // ---- Mutations (write to canonical sources, optimistic update) ---------
 
   const patchLocal = (id: string, patch: Partial<FileItem>) => {
     store.files = store.files.map((f) => (f.id === id ? { ...f, ...patch } : f));
@@ -231,13 +240,16 @@ export const useFiles = (options: UseFilesOptions = {}) => {
   /**
    * Update tags by rewriting the canonical `asset_tags` join table.
    * A DB trigger mirrors this back into `files.tags`, so reading code that
-   * still relies on the legacy column stays consistent.
+   * still relies on the legacy column stays consistent. (Previously this
+   * wrote directly to `files.tags` which got overwritten by the trigger on
+   * the next change, causing tags to "disappear" after a refresh.)
    */
   const updateTags = async (fileId: string, tagsInput: string[]) => {
     const base = Array.from(
       new Set(tagsInput.map((t) => t.trim().toLowerCase()).filter(Boolean))
     );
-    // Expand with inherited parent tags via DB rules.
+    // Expand with inherited parent tags via DB rules so e.g. tagging a file
+    // "blood brothers" automatically also tags it "english literature".
     let normalized = base;
     try {
       const { data: userPeek } = await supabase.auth.getUser();
@@ -262,11 +274,13 @@ export const useFiles = (options: UseFilesOptions = {}) => {
     const prev = store.files.find((f) => f.id === fileId)?.tags ?? [];
     patchLocal(fileId, { tags: normalized });
 
+
     try {
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) throw new Error('Not authenticated');
       const userId = userData.user.id;
 
+      // Ensure each tag row exists for the user, capture ids
       const ids: string[] = [];
       for (const name of normalized) {
         const { data: existing } = await supabase
@@ -284,6 +298,7 @@ export const useFiles = (options: UseFilesOptions = {}) => {
             .select('id')
             .single();
           if (insErr) {
+            // race fallback
             const { data: again } = await supabase
               .from('tags')
               .select('id')
@@ -298,6 +313,7 @@ export const useFiles = (options: UseFilesOptions = {}) => {
         }
       }
 
+      // Rewrite the join table — wipe & insert (small N per file)
       const { error: delErr } = await supabase
         .from('asset_tags')
         .delete()
@@ -413,6 +429,7 @@ export const useFiles = (options: UseFilesOptions = {}) => {
       toast.success('File deleted successfully');
     } catch (e) {
       console.error(e);
+      // restore
       store.files = snapshot;
       notify();
       toast.error('Failed to delete file');

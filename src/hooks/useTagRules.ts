@@ -120,6 +120,7 @@ export const useTagRules = () => {
         if (seenChildren.has(child)) continue;
         seenChildren.add(child);
         const needle = ` ${child} `;
+        // word-boundary-ish match: also allow punctuation around it
         const re = new RegExp(
           `(^|[^a-z0-9])${child.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`
         );

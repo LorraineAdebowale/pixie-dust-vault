@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Cloud, Search, Hash, TrendingUp, Shuffle, Loader2 } from "lucide-react";
+import { Cloud, Search, Hash, TrendingUp, Shuffle, Loader2, Play } from "lucide-react";
+import { toast } from "sonner";
 import { useFiles } from "@/hooks/useFiles";
 import { Slideshow } from "@/components/Slideshow";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,23 @@ export const TagCloud = () => {
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [slideshowStart, setSlideshowStart] = useState(0);
+  const [playingTag, setPlayingTag] = useState<string | null>(null);
+
+  const playTag = (tag: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const tagFiles = files.filter((f) => f.tags.includes(tag));
+    if (!tagFiles.length) {
+      toast.error(`No files tagged with "${tag}"`);
+      return;
+    }
+    setPlayingTag(tag);
+    setSlideshowStart(0);
+    setSlideshowOpen(true);
+  };
+
+  const playingFiles = playingTag
+    ? files.filter((f) => f.tags.includes(playingTag))
+    : [];
 
   // Build tag counts from real files
   const allTags = useMemo(() => {
@@ -207,24 +225,32 @@ export const TagCloud = () => {
 
                   <div className="relative min-h-[400px] flex flex-wrap items-center justify-center gap-4 p-4 rounded-lg bg-muted/5">
                     {filteredTags.map(({ tag, count }, index) => (
-                      <button
-                        key={tag}
-                        onClick={() => setSelectedTag(tag === selectedTag ? null : tag)}
-                        className={cn(
-                          "font-bold transition-all duration-300 transform hover:scale-110 cursor-pointer",
-                          "rounded-lg px-3 py-1 relative",
-                          getTagSize(count),
-                          getTagColor(index),
-                          selectedTag === tag
-                            ? "bg-primary/20 ring-2 ring-primary electric-glow scale-110"
-                            : "hover:bg-white/5"
-                        )}
-                      >
-                        {tag}
-                        <span className="absolute -top-1 -right-1 text-xs bg-accent text-accent-foreground rounded-full w-5 h-5 flex items-center justify-center">
-                          {count}
-                        </span>
-                      </button>
+                      <div key={tag} className="relative group">
+                        <button
+                          onClick={() => setSelectedTag(tag === selectedTag ? null : tag)}
+                          className={cn(
+                            "font-bold transition-all duration-300 transform hover:scale-110 cursor-pointer",
+                            "rounded-lg px-3 py-1 relative",
+                            getTagSize(count),
+                            getTagColor(index),
+                            selectedTag === tag
+                              ? "bg-primary/20 ring-2 ring-primary electric-glow scale-110"
+                              : "hover:bg-white/5"
+                          )}
+                        >
+                          {tag}
+                          <span className="absolute -top-1 -right-1 text-xs bg-accent text-accent-foreground rounded-full w-5 h-5 flex items-center justify-center">
+                            {count}
+                          </span>
+                        </button>
+                        <button
+                          onClick={(e) => playTag(tag, e)}
+                          title={`Play "${tag}"`}
+                          className="absolute -bottom-2 -right-2 w-6 h-6 rounded-full bg-primary text-primary-foreground opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-md hover:scale-110"
+                        >
+                          <Play className="w-3 h-3 fill-current" />
+                        </button>
+                      </div>
                     ))}
 
                     {filteredTags.length === 0 && (
@@ -246,13 +272,22 @@ export const TagCloud = () => {
 
                   {selectedTag ? (
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <Badge variant="default" className="text-base px-3 py-1">
                           {selectedTag}
                         </Badge>
-                        <span className="text-sm text-muted-foreground">
-                          {selectedFiles.length} files
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">
+                            {selectedFiles.length} files
+                          </span>
+                          <Button
+                            size="sm"
+                            onClick={() => playTag(selectedTag)}
+                            className="gap-1.5 rounded-full h-7"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" /> Play
+                          </Button>
+                        </div>
                       </div>
 
                       <div className="space-y-2">
@@ -308,7 +343,7 @@ export const TagCloud = () => {
                       <div
                         key={tag}
                         className={cn(
-                          "flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors",
+                          "group flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors",
                           selectedTag === tag
                             ? "bg-primary/20 ring-1 ring-primary"
                             : "hover:bg-muted/20"
@@ -316,7 +351,16 @@ export const TagCloud = () => {
                         onClick={() => setSelectedTag(tag === selectedTag ? null : tag)}
                       >
                         <span className="font-medium">#{tag}</span>
-                        <Badge variant="outline">{count}</Badge>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => playTag(tag, e)}
+                            title={`Play "${tag}"`}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:scale-110"
+                          >
+                            <Play className="w-3 h-3 fill-current" />
+                          </button>
+                          <Badge variant="outline">{count}</Badge>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -355,10 +399,13 @@ export const TagCloud = () => {
       </div>
 
       <Slideshow
-        files={selectedFiles}
+        files={playingFiles}
         startIndex={slideshowStart}
         open={slideshowOpen}
-        onClose={() => setSlideshowOpen(false)}
+        onClose={() => {
+          setSlideshowOpen(false);
+          setPlayingTag(null);
+        }}
         getPreviewUrl={getPreviewUrl}
       />
     </div>

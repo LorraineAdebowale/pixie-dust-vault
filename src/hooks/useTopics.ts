@@ -141,6 +141,19 @@ export const useTopics = () => {
       await supabase
         .from('topic_tags')
         .insert(cleanTags.map((tag) => ({ topic_id: data.id, tag })));
+      // Mirror into the user's tag library so they show up in autocomplete.
+      const { data: existing } = await supabase
+        .from('tags')
+        .select('name')
+        .eq('user_id', userData.user.id)
+        .in('name', cleanTags);
+      const have = new Set((existing ?? []).map((r: any) => r.name));
+      const missing = cleanTags.filter((n) => !have.has(n));
+      if (missing.length > 0) {
+        await supabase
+          .from('tags')
+          .insert(missing.map((name) => ({ user_id: userData.user!.id, name })));
+      }
     }
 
     if (input.visibility === 'shared' && data.invite_code) {
@@ -186,11 +199,96 @@ export const useTopics = () => {
 
   // ---- Manual asset membership ------------------------------------
 
+  /**
+   * Normalise a topic name into a safe tag string (lowercase, alphanumerics
+   * and single spaces). Mirrors the rules used by useTags.normalize().
+   */
+  const topicNameToTag = (name: string) =>
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  /**
+   * Resolve the "enforced" tag for a topic — the one we'll auto-apply to any
+   * asset added to the topic so it stays linked even when removed from the
+   * manual list. Prefers an existing topic tag rule that matches the topic
+   * name, then falls back to the first rule, then to a derived rule from the
+   * topic name.
+   */
+  const resolveEnforcedTag = async (
+    topicId: string,
+    topicName: string,
+    userId: string
+  ): Promise<string | null> => {
+    const derived = topicNameToTag(topicName);
+    const { data: rules } = await supabase
+      .from('topic_tags')
+      .select('tag')
+      .eq('topic_id', topicId);
+    const ruleSet = new Set((rules ?? []).map((r) => r.tag));
+    if (ruleSet.size === 0) {
+      const seed = derived || 'topic';
+      // Seed a tag rule so future tag-matched files surface in the topic.
+      await supabase
+        .from('topic_tags')
+        .upsert({ topic_id: topicId, tag: seed }, { onConflict: 'topic_id,tag' });
+      return seed;
+    }
+    if (derived && ruleSet.has(derived)) return derived;
+    return Array.from(ruleSet)[0] ?? derived ?? null;
+  };
+
+  /** Ensure a file has at least one tag overlapping the topic's tag rules. */
+  const ensureFileHasTopicTag = async (
+    fileId: string,
+    enforceTag: string,
+    ruleTags: Set<string>,
+    userId: string
+  ) => {
+    const { data: file } = await supabase
+      .from('files')
+      .select('tags')
+      .eq('id', fileId)
+      .maybeSingle();
+    const current: string[] = (file?.tags ?? []).map((t: string) => t.toLowerCase());
+    if (current.some((t) => ruleTags.has(t))) return;
+
+    // Ensure the tag exists in the user's library.
+    let tagId: string | null = null;
+    const { data: existingTag } = await supabase
+      .from('tags')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('name', enforceTag)
+      .maybeSingle();
+    if (existingTag) {
+      tagId = existingTag.id;
+    } else {
+      const { data: created, error: insErr } = await supabase
+        .from('tags')
+        .insert({ user_id: userId, name: enforceTag })
+        .select('id')
+        .single();
+      if (insErr || !created) return;
+      tagId = created.id;
+    }
+    if (!tagId) return;
+    await supabase
+      .from('asset_tags')
+      .upsert(
+        { file_id: fileId, tag_id: tagId, user_id: userId },
+        { onConflict: 'file_id,tag_id', ignoreDuplicates: true }
+      );
+  };
+
   /** Add files to the topic with auto-incrementing position (appends to end). */
   const addAssetsToTopic = async (topicId: string, fileIds: string[]) => {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) return;
     if (!fileIds.length) return;
+    const userId = userData.user.id;
 
     const { data: existing } = await supabase
       .from('topic_assets')
@@ -201,7 +299,7 @@ export const useTopics = () => {
     const startPos = (existing?.[0]?.position ?? -1) + 1;
 
     const rows = fileIds.map((fid, i) => ({
-      user_id: userData.user!.id,
+      user_id: userId,
       topic_id: topicId,
       file_id: fid,
       position: startPos + i,
@@ -213,8 +311,44 @@ export const useTopics = () => {
       toast.error('Could not add to topic');
       return;
     }
+
+    // Enforce the topic tag on every newly added asset so the topic's
+    // anatomy (manual + tag-rule union) stays intact.
+    const { data: topicRow } = await supabase
+      .from('topics')
+      .select('name')
+      .eq('id', topicId)
+      .maybeSingle();
+    if (topicRow) {
+      const enforceTag = await resolveEnforcedTag(topicId, topicRow.name, userId);
+      if (enforceTag) {
+        const { data: rules } = await supabase
+          .from('topic_tags')
+          .select('tag')
+          .eq('topic_id', topicId);
+        const ruleSet = new Set((rules ?? []).map((r) => r.tag));
+        ruleSet.add(enforceTag);
+        await Promise.all(
+          fileIds.map((fid) =>
+            ensureFileHasTopicTag(fid, enforceTag, ruleSet, userId)
+          )
+        );
+      }
+    }
+
     toast.success(fileIds.length === 1 ? 'Added to topic' : `${fileIds.length} added`);
     await fetchAll();
+  };
+
+  /**
+   * Public helper: resolve the enforced tag for a topic without adding any
+   * assets — used by the "Add to topic" UI to show the tag that will be
+   * applied and to seed the New-asset dialog.
+   */
+  const getEnforcedTopicTag = async (topicId: string, topicName: string) => {
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) return null;
+    return resolveEnforcedTag(topicId, topicName, userData.user.id);
   };
 
   const removeAssetFromTopic = async (topicId: string, fileId: string) => {
@@ -271,6 +405,25 @@ export const useTopics = () => {
       if (insErr) {
         toast.error('Could not save tags');
         return false;
+      }
+
+      // Also register each smart-inclusion tag in the user's reusable tag
+      // library so it shows up in autocomplete when creating new assets.
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+      if (userId) {
+        const { data: existing } = await supabase
+          .from('tags')
+          .select('name')
+          .eq('user_id', userId)
+          .in('name', normalized);
+        const have = new Set((existing ?? []).map((r: any) => r.name));
+        const missing = normalized.filter((n) => !have.has(n));
+        if (missing.length > 0) {
+          await supabase
+            .from('tags')
+            .insert(missing.map((name) => ({ user_id: userId, name })));
+        }
       }
     }
     toast.success('Tags updated');
@@ -375,6 +528,7 @@ export const useTopics = () => {
     deleteTopic,
     togglePin,
     addAssetsToTopic,
+    getEnforcedTopicTag,
     removeAssetFromTopic,
     reorderTopicAssets,
     getTopicTags,
