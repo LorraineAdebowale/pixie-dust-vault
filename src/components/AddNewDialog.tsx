@@ -1,11 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -21,19 +21,27 @@ import {
   Loader2,
   Image as ImageIcon,
   Sparkles,
+  Zap,
+  CornerDownLeft,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useContent, slugify } from '@/hooks/useContent';
 import { useTags } from '@/hooks/useTags';
+import { useTagRules } from '@/hooks/useTagRules';
 import { toast } from 'sonner';
 
 interface AddNewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: () => void;
+  /**
+   * Tags to pre-seed on the new asset. Used by the topic flow to enforce
+   * that anything created from inside a topic carries that topic's tag.
+   */
+  initialTags?: string[];
 }
 
-type Mode = 'write' | 'draw' | 'upload' | 'link';
+type Mode = 'quick' | 'write' | 'draw' | 'upload' | 'link';
 
 const getFileType = (mime: string): 'image' | 'document' | 'video' | 'audio' => {
   if (mime.startsWith('image/')) return 'image';
@@ -42,49 +50,130 @@ const getFileType = (mime: string): 'image' | 'document' | 'video' | 'audio' => 
   return 'document';
 };
 
+const looksLikeUrl = (s: string) => {
+  const t = s.trim();
+  if (!t) return false;
+  if (/^https?:\/\//i.test(t)) return true;
+  return /^[\w-]+(\.[\w-]+)+(\/.*)?$/i.test(t) && !/\s/.test(t);
+};
+
 /**
- * Unified "Add new" — single entry point for the Universal Content Manager.
- *
- * Tabs:
- *   - Write  → Tiptap content (kind: 'note')
- *   - Draw   → Canvas content (kind: 'canvas')
- *   - Upload → Local files (kind: 'upload')
- *   - Link   → External URL bookmark (kind: 'link')
- *
- * Every Write/Draw asset captures Title + Tags up front; the slug is
- * generated server-side from the title.
+ * Unified "Add new" — defaults to a single-input "Quick" mode (Notion-style).
+ * Type and press Enter to instantly create a draft note. Paste a URL to save
+ * a link. Drop files to upload. Power tabs (Write/Draw/Upload/Link) are still
+ * available for richer setup, but you never have to fill a long form just to
+ * get started.
  */
-export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProps) => {
+export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: AddNewDialogProps) => {
   const navigate = useNavigate();
   const { createContent } = useContent();
   const { setAssetTags } = useTags();
-  const [mode, setMode] = useState<Mode>('write');
+  const { expandWithParents, detectTagsInText } = useTagRules();
+  const [mode, setMode] = useState<Mode>('quick');
   const [busy, setBusy] = useState(false);
 
-  // Shared
-  const [tags, setTags] = useState<string[]>([]);
+  // Quick capture
+  const [quick, setQuick] = useState('');
+  const quickInputRef = useRef<HTMLInputElement>(null);
+
+  // Shared advanced fields
+  const [tags, setTags] = useState<string[]>(initialTags ?? []);
   const [title, setTitle] = useState('');
-
-  // Link
   const [linkUrl, setLinkUrl] = useState('');
-
-  // Write
   const [heroUrl, setHeroUrl] = useState('');
   const [heroPrompt, setHeroPrompt] = useState('');
 
   const reset = useCallback(() => {
-    setTags([]);
+    setQuick('');
+    setTags(initialTags ?? []);
     setTitle('');
     setLinkUrl('');
     setHeroUrl('');
     setHeroPrompt('');
-    setMode('write');
-  }, []);
+    setMode('quick');
+  }, [initialTags]);
+
+  useEffect(() => {
+    if (open) setTags(initialTags ?? []);
+  }, [open, initialTags]);
+
+  useEffect(() => {
+    if (open && mode === 'quick') {
+      setTimeout(() => quickInputRef.current?.focus(), 60);
+    }
+  }, [open, mode]);
 
   const handleClose = (next: boolean) => {
     if (busy) return;
     if (!next) reset();
     onOpenChange(next);
+  };
+
+  /**
+   * Combine the explicit tag picks with any child-tags detected inside the
+   * supplied text, then expand the whole set with inherited parents from
+   * the Tag Settings rules.
+   */
+  const applyInheritedTags = async (
+    itemId: string,
+    baseTags: string[],
+    contextText = ''
+  ) => {
+    const detected = contextText ? detectTagsInText(contextText) : [];
+    const expanded = expandWithParents([...baseTags, ...detected]);
+    if (expanded.length) {
+      await setAssetTags(itemId, expanded);
+    }
+    return expanded;
+  };
+
+  // ============= Quick capture =============
+  const createQuickNote = async (raw: string) => {
+    const text = raw.trim();
+    if (!text) return;
+    setBusy(true);
+    try {
+      if (looksLikeUrl(text)) {
+        const url = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+        const item = await createContent({
+          kind: 'link',
+          title: new URL(url).hostname.replace(/^www\./, ''),
+          url,
+          status: 'draft',
+        });
+        if (!item) throw new Error('Could not save link');
+        const applied = await applyInheritedTags(item.id, tags, text);
+        toast.success(
+          applied.length > tags.length
+            ? `Link saved — auto-tagged ${applied.length} tag${applied.length === 1 ? '' : 's'}`
+            : 'Link saved'
+        );
+        onCreated?.();
+        handleClose(false);
+        return;
+      }
+
+      const item = await createContent({
+        kind: 'note',
+        title: text,
+        body: '',
+        status: 'draft',
+      });
+      if (!item) throw new Error('Could not create');
+      const applied = await applyInheritedTags(item.id, tags, text);
+      if (applied.length > tags.length) {
+        toast.success(
+          `Auto-tagged: ${applied.filter((t) => !tags.includes(t)).join(', ')}`
+        );
+      }
+      onCreated?.();
+      handleClose(false);
+      navigate(`/c/${item.slug}?edit=1`);
+    } catch (e: any) {
+      toast.error(e.message ?? 'Failed to create');
+    } finally {
+      setBusy(false);
+    }
   };
 
   // ============= Upload =============
@@ -122,8 +211,8 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
           .single();
         if (dbErr) throw dbErr;
 
-        if (tags.length && row) {
-          await setAssetTags(row.id, tags);
+        if (row) {
+          await applyInheritedTags(row.id, tags, file.name);
         }
       }
       toast.success(
@@ -138,25 +227,28 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
     }
   };
 
-  // ============= Link =============
+  // ============= Link (advanced) =============
   const handleSaveLink = async () => {
     if (!linkUrl.trim()) return;
     setBusy(true);
     try {
+      const normalized = /^https?:\/\//i.test(linkUrl.trim())
+        ? linkUrl.trim()
+        : `https://${linkUrl.trim()}`;
       try {
-        new URL(linkUrl);
+        new URL(normalized);
       } catch {
         throw new Error('Please enter a valid URL');
       }
       const item = await createContent({
         kind: 'link',
         title:
-          title.trim() || new URL(linkUrl).hostname.replace(/^www\./, ''),
-        url: linkUrl.trim(),
+          title.trim() || new URL(normalized).hostname.replace(/^www\./, ''),
+        url: normalized,
         status: 'draft',
       });
       if (!item) throw new Error('Could not save link');
-      if (tags.length) await setAssetTags(item.id, tags);
+      await applyInheritedTags(item.id, tags, `${title} ${linkUrl}`);
       toast.success('Link saved');
       onCreated?.();
       handleClose(false);
@@ -185,8 +277,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
         status: 'draft',
       });
       if (!item) throw new Error('Could not create');
-      if (tags.length) await setAssetTags(item.id, tags);
-      toast.success('Started');
+      await applyInheritedTags(item.id, tags, title);
       onCreated?.();
       handleClose(false);
       navigate(`/c/${item.slug}?edit=1`);
@@ -213,8 +304,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
         status: 'draft',
       });
       if (!item) throw new Error('Could not create');
-      if (tags.length) await setAssetTags(item.id, tags);
-      toast.success('Canvas ready');
+      await applyInheritedTags(item.id, tags, title);
       onCreated?.();
       handleClose(false);
       navigate(`/c/${item.slug}?edit=1`);
@@ -231,8 +321,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
         <DialogHeader>
           <DialogTitle>Add new</DialogTitle>
           <DialogDescription>
-            Write, draw, upload, or save a link — every asset becomes part of
-            your library.
+            Capture instantly — type, paste a link, or drop a file.
           </DialogDescription>
         </DialogHeader>
 
@@ -241,7 +330,10 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
           onValueChange={(v) => setMode(v as Mode)}
           className="w-full"
         >
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="quick" className="gap-1.5">
+              <Zap className="w-3.5 h-3.5" /> Quick
+            </TabsTrigger>
             <TabsTrigger value="write" className="gap-1.5">
               <FileText className="w-3.5 h-3.5" /> Write
             </TabsTrigger>
@@ -256,6 +348,72 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
             </TabsTrigger>
           </TabsList>
 
+          {/* QUICK — single input, instant create */}
+          <TabsContent value="quick" className="space-y-3 pt-4">
+            <label
+              htmlFor="quick-input"
+              className="block border-2 border-dashed border-border/60 rounded-xl p-4 hover:border-primary/40 transition"
+              onDragOver={(e) => {
+                e.preventDefault();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+              }}
+            >
+              <div className="relative">
+                <Input
+                  id="quick-input"
+                  ref={quickInputRef}
+                  placeholder="Type a title and hit Enter — or paste a link, or drop a file…"
+                  value={quick}
+                  onChange={(e) => setQuick(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      createQuickNote(quick);
+                    }
+                  }}
+                  disabled={busy}
+                  className="pr-24 h-12 text-base"
+                />
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  {busy ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                  ) : quick.trim() ? (
+                    <Button
+                      size="sm"
+                      onClick={() => createQuickNote(quick)}
+                      className="h-9 gap-1.5"
+                      disabled={busy}
+                    >
+                      {looksLikeUrl(quick) ? (
+                        <>
+                          <Link2 className="w-3.5 h-3.5" /> Save link
+                        </>
+                      ) : (
+                        <>
+                          <CornerDownLeft className="w-3.5 h-3.5" /> Create
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground pr-2 hidden sm:inline">
+                      Drop files anywhere
+                    </span>
+                  )}
+                </div>
+              </div>
+            </label>
+
+            <p className="text-[11px] text-muted-foreground px-1">
+              <kbd className="px-1 py-0.5 rounded bg-muted text-[10px]">Enter</kbd> creates a
+              draft note instantly. URLs are saved as links. Files are uploaded.
+              Add tags & details inside the asset, or switch tabs above for the
+              full form.
+            </p>
+          </TabsContent>
+
           {/* WRITE */}
           <TabsContent value="write" className="space-y-4 pt-4">
             <div className="space-y-1.5">
@@ -267,6 +425,9 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={busy}
                 autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && title.trim()) handleCreateWrite();
+                }}
               />
               {title.trim() && (
                 <p className="text-[11px] text-muted-foreground">
@@ -339,6 +500,9 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={busy}
                 autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && title.trim()) handleCreateDraw();
+                }}
               />
               {title.trim() && (
                 <p className="text-[11px] text-muted-foreground">
@@ -433,6 +597,9 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated }: AddNewDialogProp
                 onChange={(e) => setLinkUrl(e.target.value)}
                 disabled={busy}
                 autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && linkUrl.trim()) handleSaveLink();
+                }}
               />
             </div>
             <div className="space-y-1.5">

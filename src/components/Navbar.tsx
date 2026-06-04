@@ -7,6 +7,7 @@ import {
   LogOut,
   Sparkles,
   Plus,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -86,6 +87,17 @@ export const Navbar = () => {
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add new</span>
             </Button>
+            <Link to="/settings/tags" className="shrink-0">
+              <Button
+                variant={location.pathname === "/settings/tags" ? "default" : "ghost"}
+                size="sm"
+                className="gap-1.5 px-2 sm:px-3"
+                title="Tag Settings & Rules"
+              >
+                <SettingsIcon className="w-4 h-4" />
+                <span className="hidden lg:inline">Tag rules</span>
+              </Button>
+            </Link>
             <Button
               variant="ghost"
               size="sm"

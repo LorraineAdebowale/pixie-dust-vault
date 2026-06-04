@@ -321,6 +321,30 @@ export type Database = {
           },
         ]
       }
+      tag_inheritance_rules: {
+        Row: {
+          child_tag: string
+          created_at: string
+          id: string
+          parent_tag: string
+          user_id: string
+        }
+        Insert: {
+          child_tag: string
+          created_at?: string
+          id?: string
+          parent_tag: string
+          user_id: string
+        }
+        Update: {
+          child_tag?: string
+          created_at?: string
+          id?: string
+          parent_tag?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tags: {
         Row: {
           color: string | null
@@ -500,6 +524,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      expand_tags_with_parents: {
+        Args: { _tags: string[]; _user_id: string }
+        Returns: string[]
+      }
       generate_invite_code: { Args: { _name: string }; Returns: string }
       generate_topic_invite_code: { Args: { _name: string }; Returns: string }
       is_subject_owner: {

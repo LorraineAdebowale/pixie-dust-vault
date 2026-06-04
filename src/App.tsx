@@ -22,6 +22,7 @@ import Content from "./pages/Content";
 import TagPage from "./pages/TagPage";
 import TopicHub from "./pages/TopicHub";
 import { LegacyTopicRedirect } from "./components/LegacyTopicRedirect";
+import TagSettings from "./pages/TagSettings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
             <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
+            <Route path="/settings/tags" element={<ProtectedRoute><TagSettings /></ProtectedRoute>} />
             <Route path="/notes/:id" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
             {/* Universal Topic Hub — replaces playlists + subjects */}
             <Route path="/t/:slug" element={<ProtectedRoute><TopicHub /></ProtectedRoute>} />
