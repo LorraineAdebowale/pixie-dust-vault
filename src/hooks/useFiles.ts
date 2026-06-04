@@ -8,18 +8,49 @@ interface UseFilesOptions {
   includeThumbnails?: boolean;
 }
 
-export const useFiles = (options: UseFilesOptions = {}) => {
-  const { enabled = true, includeThumbnails = true } = options;
-  const [files, setFiles] = useState<FileItem[]>([]);
-  const [loading, setLoading] = useState(true);
+/* ============================================================================
+ * Shared module-level cache so navigating between pages doesn't refetch the
+ * full library every time. All useFiles() consumers subscribe to the same
+ * store; a single Postgres realtime channel keeps it live.
+ * ========================================================================== */
 
-  const fetchFiles = async () => {
+type Listener = (files: FileItem[], loading: boolean) => void;
+
+interface Store {
+  files: FileItem[];
+  loading: boolean;
+  withThumbs: boolean;
+  thumbsSignedAt: number;
+  inflight: Promise<void> | null;
+  channel: ReturnType<typeof supabase.channel> | null;
+  listeners: Set<Listener>;
+  refcount: number;
+}
+
+const store: Store = {
+  files: [],
+  loading: true,
+  withThumbs: false,
+  thumbsSignedAt: 0,
+  inflight: null,
+  channel: null,
+  listeners: new Set(),
+  refcount: 0,
+};
+
+const notify = () => {
+  for (const l of store.listeners) l(store.files, store.loading);
+};
+
+const fetchFiles = async (includeThumbnails: boolean): Promise<void> => {
+  if (store.inflight) return store.inflight;
+
+  const p = (async () => {
     try {
       const { data, error } = await supabase
         .from('files')
         .select('*')
         .order('created_at', { ascending: false });
-
       if (error) throw error;
 
       const mappedFiles: FileItem[] = await Promise.all(
@@ -28,8 +59,6 @@ export const useFiles = (options: UseFilesOptions = {}) => {
           let url: string | undefined = undefined;
 
           if (file.type === 'bookmark') {
-            // Bookmarks store the URL in storage as a small JSON blob.
-            // The thumbnail_path is a full external URL (e.g., screenshot service).
             try {
               const { data: signed } = await supabase.storage
                 .from('files')
@@ -39,21 +68,15 @@ export const useFiles = (options: UseFilesOptions = {}) => {
                 const json = await res.json();
                 url = json.url;
               }
-            } catch {
-              // ignore — bookmark will still show without URL
-            }
+            } catch {}
             thumbnail = file.thumbnail_path || undefined;
           } else if (includeThumbnails && file.thumbnail_path) {
-            // Images and PDFs (with generated first-page snapshot) both store
-            // a thumbnail_path inside the private bucket — sign it for display.
             const { data: signed } = await supabase.storage
               .from('files')
               .createSignedUrl(file.thumbnail_path, 3600);
             thumbnail = signed?.signedUrl;
           }
 
-          // For canvases AND notes without a thumbnail, fall back to the
-          // hero image so cards/sidebar/drag-into-note get a real preview.
           if (
             !thumbnail &&
             (file.type === 'canvas' || file.type === 'note') &&
@@ -79,66 +102,231 @@ export const useFiles = (options: UseFilesOptions = {}) => {
         })
       );
 
-      setFiles(mappedFiles);
-    } catch (error: any) {
+      store.files = mappedFiles;
+      store.withThumbs = includeThumbnails;
+      if (includeThumbnails) store.thumbsSignedAt = Date.now();
+    } catch (e) {
+      console.error('Error fetching files:', e);
       toast.error('Failed to fetch files');
-      console.error('Error fetching files:', error);
     } finally {
-      setLoading(false);
+      store.loading = false;
+      store.inflight = null;
+      notify();
     }
+  })();
+
+  store.inflight = p;
+  return p;
+};
+
+const ensureChannel = () => {
+  if (store.channel) return;
+  store.channel = supabase
+    .channel('files-shared-changes')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'files' },
+      () => {
+        fetchFiles(store.withThumbs);
+      }
+    )
+    .subscribe();
+};
+
+const teardownChannel = () => {
+  if (store.channel) {
+    supabase.removeChannel(store.channel);
+    store.channel = null;
+  }
+};
+
+export const useFiles = (options: UseFilesOptions = {}) => {
+  const { enabled = true, includeThumbnails = true } = options;
+  const [files, setFiles] = useState<FileItem[]>(store.files);
+  const [loading, setLoading] = useState<boolean>(store.loading && enabled);
+
+  useEffect(() => {
+    if (!enabled) {
+      setFiles([]);
+      setLoading(false);
+      return;
+    }
+
+    const listener: Listener = (f, l) => {
+      setFiles(f);
+      setLoading(l);
+    };
+    store.listeners.add(listener);
+    store.refcount += 1;
+    ensureChannel();
+
+    const needThumbsUpgrade = includeThumbnails && !store.withThumbs;
+    const stale =
+      includeThumbnails &&
+      store.withThumbs &&
+      Date.now() - store.thumbsSignedAt > 30 * 60 * 1000;
+    const fresh = store.files.length > 0 && !needThumbsUpgrade && !stale;
+
+    if (fresh) {
+      setFiles(store.files);
+      setLoading(false);
+    } else {
+      store.loading = true;
+      notify();
+      fetchFiles(includeThumbnails);
+    }
+
+    return () => {
+      store.listeners.delete(listener);
+      store.refcount -= 1;
+      if (store.refcount <= 0) {
+        setTimeout(() => {
+          if (store.refcount <= 0) teardownChannel();
+        }, 5000);
+      }
+    };
+  }, [enabled, includeThumbnails]);
+
+  const patchLocal = (id: string, patch: Partial<FileItem>) => {
+    store.files = store.files.map((f) => (f.id === id ? { ...f, ...patch } : f));
+    notify();
+  };
+
+  const removeLocal = (id: string) => {
+    store.files = store.files.filter((f) => f.id !== id);
+    notify();
   };
 
   const toggleFavorite = async (fileId: string, currentFavorite: boolean) => {
+    patchLocal(fileId, { favorite: !currentFavorite });
     try {
       const { error } = await supabase
         .from('files')
         .update({ favorite: !currentFavorite })
         .eq('id', fileId);
-
       if (error) throw error;
-
-      setFiles(files.map(f => 
-        f.id === fileId ? { ...f, favorite: !currentFavorite } : f
-      ));
       toast.success(currentFavorite ? 'Removed from favorites' : 'Added to favorites');
-    } catch (error: any) {
+    } catch {
+      patchLocal(fileId, { favorite: currentFavorite });
       toast.error('Failed to update favorite');
     }
   };
 
   const renameFile = async (fileId: string, newName: string) => {
+    const prev = store.files.find((f) => f.id === fileId)?.name;
+    patchLocal(fileId, { name: newName });
     try {
       const { error } = await supabase
         .from('files')
         .update({ name: newName })
         .eq('id', fileId);
       if (error) throw error;
-      setFiles(files.map(f => f.id === fileId ? { ...f, name: newName } : f));
       toast.success('File renamed');
-    } catch (e) {
+    } catch {
+      if (prev !== undefined) patchLocal(fileId, { name: prev });
       toast.error('Failed to rename file');
     }
   };
 
-  const updateTags = async (fileId: string, tags: string[]) => {
+  /**
+   * Update tags by rewriting the canonical `asset_tags` join table.
+   * A DB trigger mirrors this back into `files.tags`, so reading code that
+   * still relies on the legacy column stays consistent.
+   */
+  const updateTags = async (fileId: string, tagsInput: string[]) => {
+    const base = Array.from(
+      new Set(tagsInput.map((t) => t.trim().toLowerCase()).filter(Boolean))
+    );
+    // Expand with inherited parent tags via DB rules.
+    let normalized = base;
     try {
-      // Normalize: trim, lowercase, dedupe, drop empties
-      const normalized = Array.from(
-        new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))
-      );
-      const { error } = await supabase
-        .from('files')
-        .update({ tags: normalized })
-        .eq('id', fileId);
-      if (error) throw error;
-      setFiles((prev) => prev.map((f) => (f.id === fileId ? { ...f, tags: normalized } : f)));
+      const { data: userPeek } = await supabase.auth.getUser();
+      if (userPeek.user) {
+        const { data: expanded } = await supabase.rpc(
+          'expand_tags_with_parents',
+          { _user_id: userPeek.user.id, _tags: base }
+        );
+        if (Array.isArray(expanded) && expanded.length) {
+          normalized = Array.from(
+            new Set(
+              (expanded as string[])
+                .map((t) => t.trim().toLowerCase())
+                .filter(Boolean)
+            )
+          );
+        }
+      }
+    } catch {
+      // fall back to base tags if RPC fails
+    }
+    const prev = store.files.find((f) => f.id === fileId)?.tags ?? [];
+    patchLocal(fileId, { tags: normalized });
+
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) throw new Error('Not authenticated');
+      const userId = userData.user.id;
+
+      const ids: string[] = [];
+      for (const name of normalized) {
+        const { data: existing } = await supabase
+          .from('tags')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('name', name)
+          .maybeSingle();
+        if (existing) {
+          ids.push(existing.id);
+        } else {
+          const { data: created, error: insErr } = await supabase
+            .from('tags')
+            .insert({ user_id: userId, name })
+            .select('id')
+            .single();
+          if (insErr) {
+            const { data: again } = await supabase
+              .from('tags')
+              .select('id')
+              .eq('user_id', userId)
+              .eq('name', name)
+              .maybeSingle();
+            if (again) ids.push(again.id);
+            else throw insErr;
+          } else if (created) {
+            ids.push(created.id);
+          }
+        }
+      }
+
+      const { error: delErr } = await supabase
+        .from('asset_tags')
+        .delete()
+        .eq('file_id', fileId);
+      if (delErr) throw delErr;
+
+      if (ids.length) {
+        const rows = ids.map((tag_id) => ({
+          file_id: fileId,
+          tag_id,
+          user_id: userId,
+        }));
+        const { error: insErr2 } = await supabase
+          .from('asset_tags')
+          .insert(rows);
+        if (insErr2) throw insErr2;
+      }
+
       toast.success('Tags updated');
     } catch (e) {
+      console.error(e);
+      patchLocal(fileId, { tags: prev });
       toast.error('Failed to update tags');
     }
   };
 
-  const getDownloadUrl = async (fileId: string): Promise<{ url: string; name: string } | null> => {
+  const getDownloadUrl = async (
+    fileId: string
+  ): Promise<{ url: string; name: string } | null> => {
     try {
       const { data, error } = await supabase
         .from('files')
@@ -151,7 +339,7 @@ export const useFiles = (options: UseFilesOptions = {}) => {
         .createSignedUrl(data.storage_path, 3600, { download: data.name });
       if (sErr) throw sErr;
       return { url: signed.signedUrl, name: data.name };
-    } catch (e) {
+    } catch {
       toast.error('Failed to prepare download');
       return null;
     }
@@ -190,13 +378,15 @@ export const useFiles = (options: UseFilesOptions = {}) => {
         .createSignedUrl(data.storage_path, 60 * 60 * 24 * 7);
       if (sErr) throw sErr;
       return signed.signedUrl;
-    } catch (e) {
+    } catch {
       toast.error('Failed to create share link');
       return null;
     }
   };
 
   const deleteFile = async (fileId: string, storagePath?: string) => {
+    const snapshot = store.files;
+    removeLocal(fileId);
     try {
       let path = storagePath;
       if (!path) {
@@ -220,35 +410,14 @@ export const useFiles = (options: UseFilesOptions = {}) => {
         .eq('id', fileId);
       if (dbError) throw dbError;
 
-      setFiles(files.filter(f => f.id !== fileId));
       toast.success('File deleted successfully');
-    } catch (error: any) {
+    } catch (e) {
+      console.error(e);
+      store.files = snapshot;
+      notify();
       toast.error('Failed to delete file');
     }
   };
-
-  useEffect(() => {
-    if (!enabled) {
-      setFiles([]);
-      setLoading(false);
-      return;
-    }
-
-    fetchFiles();
-
-    const channel = supabase
-      .channel(`files-changes-${Math.random().toString(36).slice(2)}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'files' },
-        () => { fetchFiles(); }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [enabled, includeThumbnails]);
 
   return {
     files,
@@ -260,7 +429,7 @@ export const useFiles = (options: UseFilesOptions = {}) => {
     getDownloadUrl,
     getShareUrl,
     getPreviewUrl,
-    refetch: fetchFiles,
+    refetch: () => fetchFiles(includeThumbnails),
   };
 };
 
@@ -280,6 +449,7 @@ const formatDate = (dateString: string): string => {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
+  if (diffMins < 1) return 'just now';
   if (diffMins < 60) return `${diffMins} minutes ago`;
   if (diffHours < 24) return `${diffHours} hours ago`;
   if (diffDays === 1) return '1 day ago';
