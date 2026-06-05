@@ -144,7 +144,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
           kind: 'link',
           title: new URL(url).hostname.replace(/^www\./, ''),
           url,
-          status: 'draft',
+          status: 'published',
         });
         if (!item) throw new Error('Could not save link');
         const applied = await applyInheritedTags(item.id, tags, text);
@@ -163,7 +163,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
         kind: 'note',
         title: text,
         body: '',
-        status: 'draft',
+        status: 'published',
       });
       if (!item) throw new Error('Could not create');
       const applied = await applyInheritedTags(item.id, tags, text);
@@ -251,7 +251,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
         title:
           title.trim() || new URL(normalized).hostname.replace(/^www\./, ''),
         url: normalized,
-        status: 'draft',
+        status: 'published',
       });
       if (!item) throw new Error('Could not save link');
       await applyInheritedTags(item.id, tags, `${title} ${linkUrl}`);
