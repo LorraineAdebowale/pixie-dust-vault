@@ -122,6 +122,52 @@ export const Slideshow = ({
     return () => { cancelled = true; };
   }, [open, current, needsSignedUrl, getPreviewUrl]);
 
+  // Load note body / canvas payload for inline rendering in slideshow
+  useEffect(() => {
+    if (!open || !current) return;
+    if (current.type !== "note" && current.type !== "canvas") {
+      setNoteHtml("");
+      setCanvasPayload(null);
+      return;
+    }
+    let cancelled = false;
+    setNoteHtml("");
+    setCanvasPayload(null);
+    (async () => {
+      const { data: row } = await supabase
+        .from("files")
+        .select("id, body, storage_path, payload")
+        .eq("id", current.id)
+        .maybeSingle();
+      if (cancelled || !row) return;
+      if (current.type === "canvas") {
+        if (row.storage_path) {
+          try {
+            const { data: signed } = await supabase.storage
+              .from("files")
+              .createSignedUrl(row.storage_path, 3600);
+            if (signed?.signedUrl) {
+              const res = await fetch(signed.signedUrl);
+              const json = await res.json();
+              if (!cancelled) setCanvasPayload(json);
+            }
+          } catch {
+            if (!cancelled) setCanvasPayload({});
+          }
+        } else {
+          setCanvasPayload({});
+        }
+      } else {
+        let html = (row as any).body ?? "";
+        if (!html || !String(html).trim()) {
+          html = legacyPayloadToHtml((row as any).payload);
+        }
+        if (!cancelled) setNoteHtml(html || "");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [open, current]);
+
   // Auto-advance: pause for video/audio so playback isn't interrupted (only matters when listenMode plays them)
   useEffect(() => {
     if (!open || !playing || files.length < 2) return;
