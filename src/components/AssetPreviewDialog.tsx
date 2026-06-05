@@ -269,7 +269,7 @@ export const AssetPreviewDialog = ({ file, open, onOpenChange }: Props) => {
           <article className="asset-body asset-body--blog max-w-3xl mx-auto px-6 py-8">
             <div
               className="asset-rendered"
-              dangerouslySetInnerHTML={{ __html: html }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
             />
           </article>
         );

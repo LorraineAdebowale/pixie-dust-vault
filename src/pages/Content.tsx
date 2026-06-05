@@ -790,7 +790,7 @@ const ContentPage = () => {
                     ) : body && body.trim() ? (
                       <div
                         className="asset-rendered"
-                        dangerouslySetInnerHTML={{ __html: body }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(body) }}
                       />
                     ) : (
                       <p className="text-muted-foreground italic">
