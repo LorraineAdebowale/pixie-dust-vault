@@ -160,7 +160,7 @@ export const Slideshow = ({
       } else {
         let html = (row as any).body ?? "";
         if (!html || !String(html).trim()) {
-          html = legacyPayloadToHtml((row as any).payload);
+          html = "";
         }
         if (!cancelled) setNoteHtml(html || "");
       }
