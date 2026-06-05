@@ -37,6 +37,7 @@ import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { captureAndUploadThumbnail } from '@/lib/captureThumbnail';
 import {
   ArrowLeft,
   Eye,
@@ -259,6 +260,23 @@ const ContentPage = () => {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const lastTagsSaved = useRef<string>('');
+
+  // Snapshot thumbnail of the current view (editor or canvas), debounced.
+  const snapshotTargetRef = useRef<HTMLDivElement | null>(null);
+  const snapshotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleThumbnail = useCallback(() => {
+    if (!item) return;
+    if (snapshotTimer.current) clearTimeout(snapshotTimer.current);
+    snapshotTimer.current = setTimeout(async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+      await captureAndUploadThumbnail(snapshotTargetRef.current, item.id, data.user.id);
+    }, 2500);
+  }, [item]);
+
+  useEffect(() => () => {
+    if (snapshotTimer.current) clearTimeout(snapshotTimer.current);
+  }, []);
 
   const persist = useCallback(async () => {
     if (!item) return;
