@@ -47,6 +47,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { TagEditor } from "@/components/TagEditor";
 import { AddToPlaylistMenu } from "@/components/AddToPlaylistMenu";
+import { TitleThumbnail } from "@/components/TitleThumbnail";
 import { cn } from "@/lib/utils";
 
 export interface FileItem {
