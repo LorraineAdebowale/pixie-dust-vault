@@ -778,7 +778,7 @@ const ContentPage = () => {
                         <div>
                           <p className="font-medium">{item.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            Preview not available for this file type
+                            Tap download to open this one in full.
                           </p>
                         </div>
                         <Button onClick={handleDownload} className="gap-2">
