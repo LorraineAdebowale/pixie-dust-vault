@@ -57,6 +57,8 @@ export const Slideshow = ({
   const [listenMode, setListenMode] = useState(false); // when true, audio/video autoplays
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaLoading, setMediaLoading] = useState(false);
+  const [noteHtml, setNoteHtml] = useState<string>("");
+  const [canvasPayload, setCanvasPayload] = useState<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
