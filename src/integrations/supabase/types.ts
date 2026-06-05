@@ -347,6 +347,7 @@ export type Database = {
       }
       tags: {
         Row: {
+          category: string
           color: string | null
           created_at: string
           description: string | null
@@ -355,6 +356,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          category?: string
           color?: string | null
           created_at?: string
           description?: string | null
@@ -363,6 +365,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          category?: string
           color?: string | null
           created_at?: string
           description?: string | null
