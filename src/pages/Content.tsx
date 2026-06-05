@@ -316,17 +316,21 @@ const ContentPage = () => {
 
   // Debounced autosave while editing
   useEffect(() => {
-    if (!item || !editing) return;
+    if (!item) return;
     const tagsDirty = JSON.stringify([...tags].sort()) !== lastTagsSaved.current;
     if (!dirty && !tagsDirty) return;
+    // Status changes must persist immediately even when not in edit mode;
+    // other field edits only autosave while editing.
+    const statusChanged = status !== ((item.status as any) ?? 'draft');
+    if (!editing && !statusChanged && !tagsDirty) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       persist();
-    }, 800);
+    }, statusChanged ? 0 : 800);
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
-  }, [dirty, tags, editing, item, persist]);
+  }, [dirty, tags, editing, item, persist, status]);
 
   // Flush pending save on unmount
   useEffect(() => {
