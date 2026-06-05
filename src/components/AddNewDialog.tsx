@@ -68,10 +68,31 @@ const looksLikeUrl = (s: string) => {
 export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: AddNewDialogProps) => {
   const navigate = useNavigate();
   const { createContent } = useContent();
-  const { setAssetTags } = useTags();
+  const { setAssetTags, tags: tagLibrary } = useTags();
   const { expandWithParents, detectTagsInText } = useTagRules();
   const [mode, setMode] = useState<Mode>('quick');
   const [busy, setBusy] = useState(false);
+
+  /**
+   * Smart-default lifecycle: any tag in the Personal Workspace or a 1:1 Hub
+   * means "publish instantly" (no friction). Group / Public channels buffer
+   * to Draft so admins explicitly promote them to Live. No tags → defaults
+   * to the user's personal workspace (instant publish).
+   */
+  const defaultStatusFor = useCallback(
+    (tagNames: string[]): 'draft' | 'published' => {
+      if (!tagNames.length) return 'published';
+      const lookup = new Map(tagLibrary.map((t) => [t.name.toLowerCase(), t.category]));
+      const cats = tagNames
+        .map((n) => lookup.get(n.trim().toLowerCase()))
+        .filter(Boolean) as string[];
+      if (cats.some((c) => c === 'personal' || c === 'one_to_one')) return 'published';
+      if (cats.some((c) => c === 'group' || c === 'public')) return 'draft';
+      return 'published';
+    },
+    [tagLibrary]
+  );
+
 
   // Quick capture
   const [quick, setQuick] = useState('');
