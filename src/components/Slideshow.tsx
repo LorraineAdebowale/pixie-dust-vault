@@ -136,7 +136,7 @@ export const Slideshow = ({
     (async () => {
       const { data: row } = await supabase
         .from("files")
-        .select("id, body, storage_path, payload")
+        .select("id, body, storage_path")
         .eq("id", current.id)
         .maybeSingle();
       if (cancelled || !row) return;
