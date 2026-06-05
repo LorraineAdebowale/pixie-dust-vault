@@ -101,6 +101,11 @@ const TagSettings = () => {
     personal: '',
   });
 
+  // Bulk selection + drag state
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [dragTagId, setDragTagId] = useState<string | null>(null);
+  const [dragOverBracket, setDragOverBracket] = useState<TagCategory | null>(null);
+
   // Rules form
   const [child, setChild] = useState('');
   const [parent, setParent] = useState('');
