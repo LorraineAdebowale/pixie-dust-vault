@@ -98,6 +98,8 @@ const fetchFiles = async (includeThumbnails: boolean): Promise<void> => {
             slug: file.slug ?? null,
             heroImage: file.hero_image_url ?? null,
             status: (file.status as 'draft' | 'published') ?? 'published',
+            bodySnippet:
+              (file.type === 'note' || file.type === 'canvas') ? (file.body ?? null) : null,
           };
         })
       );

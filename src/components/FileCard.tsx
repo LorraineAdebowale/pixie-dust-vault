@@ -47,6 +47,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { TagEditor } from "@/components/TagEditor";
 import { AddToPlaylistMenu } from "@/components/AddToPlaylistMenu";
+import { TitleThumbnail } from "@/components/TitleThumbnail";
 import { cn } from "@/lib/utils";
 
 export interface FileItem {
@@ -66,6 +67,8 @@ export interface FileItem {
   heroImage?: string | null;
   /** Draft/published status for the universal content row. */
   status?: 'draft' | 'published';
+  /** Short plain-text preview (notes/canvases) for fallback thumbnails. */
+  bodySnippet?: string | null;
 }
 
 interface FileCardProps {
@@ -207,9 +210,7 @@ export const FileCard = ({
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted/30 to-muted/10">
-              <Icon className={cn("w-16 h-16", getTypeColor(file.type))} />
-            </div>
+            <TitleThumbnail file={file} />
           )}
 
           {/* Overlay Actions */}
