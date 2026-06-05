@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Card,
   CardContent,
@@ -33,8 +34,11 @@ import {
   Leaf,
   MoreHorizontal,
   ShieldCheck,
+  GripVertical,
+  X,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
+import { toast } from 'sonner';
 
 interface BracketDef {
   id: TagCategory;
@@ -96,6 +100,11 @@ const TagSettings = () => {
     public: '',
     personal: '',
   });
+
+  // Bulk selection + drag state
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [dragTagId, setDragTagId] = useState<string | null>(null);
+  const [dragOverBracket, setDragOverBracket] = useState<TagCategory | null>(null);
 
   // Rules form
   const [child, setChild] = useState('');
@@ -159,8 +168,57 @@ const TagSettings = () => {
   const handleCreateInBracket = async (cat: TagCategory) => {
     const name = newTag[cat];
     if (!name.trim()) return;
-    await ensureTag(name, cat);
-    setNewTag((p) => ({ ...p, [cat]: '' }));
+    const id = await ensureTag(name, cat);
+    if (id) {
+      // If the tag already existed in another bracket, move it here.
+      const existing = tags.find((t) => t.id === id);
+      if (existing && existing.category !== cat) {
+        await updateTagCategory(id, cat);
+      }
+      setNewTag((p) => ({ ...p, [cat]: '' }));
+    }
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelected(new Set());
+
+  const bulkMove = async (cat: TagCategory) => {
+    const ids = Array.from(selected);
+    await Promise.all(ids.map((id) => updateTagCategory(id, cat)));
+    toast.success(`Moved ${ids.length} tag${ids.length === 1 ? '' : 's'}`);
+    clearSelection();
+  };
+
+  const bulkDelete = async () => {
+    const ids = Array.from(selected);
+    if (!confirm(`Delete ${ids.length} tag${ids.length === 1 ? '' : 's'}?`)) return;
+    await Promise.all(ids.map((id) => deleteTag(id)));
+    toast.success(`Deleted ${ids.length} tag${ids.length === 1 ? '' : 's'}`);
+    clearSelection();
+  };
+
+  const handleDropOnBracket = async (cat: TagCategory) => {
+    setDragOverBracket(null);
+    // If dragging a selection, move all selected. Otherwise just the dragged tag.
+    const ids =
+      dragTagId && selected.has(dragTagId)
+        ? Array.from(selected)
+        : dragTagId
+        ? [dragTagId]
+        : [];
+    setDragTagId(null);
+    if (!ids.length) return;
+    const toMove = ids.filter((id) => tags.find((t) => t.id === id)?.category !== cat);
+    if (!toMove.length) return;
+    await Promise.all(toMove.map((id) => updateTagCategory(id, cat)));
+    if (ids.length > 1) clearSelection();
   };
 
   const visibleBrackets = adminMode
@@ -230,12 +288,64 @@ const TagSettings = () => {
           </CardContent>
         </Card>
 
+        {/* Bulk action bar */}
+        {selected.size > 0 && (
+          <div className="sticky top-2 z-30 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 backdrop-blur px-3 py-2 shadow-sm">
+            <Badge className="bg-primary text-primary-foreground">
+              {selected.size} selected
+            </Badge>
+            <span className="text-xs text-muted-foreground">Move to:</span>
+            {BRACKETS.map((b) => (
+              <Button
+                key={b.id}
+                size="sm"
+                variant="outline"
+                className="h-7"
+                onClick={() => bulkMove(b.id)}
+              >
+                <span className="mr-1" aria-hidden>{b.emoji}</span>
+                {b.label}
+              </Button>
+            ))}
+            <div className="flex-1" />
+            <Button size="sm" variant="destructive" className="h-7" onClick={bulkDelete}>
+              <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
+            </Button>
+            <Button size="sm" variant="ghost" className="h-7" onClick={clearSelection}>
+              <X className="w-3.5 h-3.5 mr-1" /> Clear
+            </Button>
+          </div>
+        )}
+
         {/* Channel brackets */}
         <div className="grid gap-4 md:grid-cols-2">
           {visibleBrackets.map((b) => {
             const items = byBracket[b.id];
+            const isDropTarget = dragOverBracket === b.id;
             return (
-              <Card key={b.id} className={'ring-1 ' + b.ring}>
+              <Card
+                key={b.id}
+                className={
+                  'ring-1 transition-colors ' +
+                  b.ring +
+                  (isDropTarget ? ' ring-2 ring-primary bg-primary/5' : '')
+                }
+                onDragOver={(e) => {
+                  if (dragTagId) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverBracket !== b.id) setDragOverBracket(b.id);
+                  }
+                }}
+                onDragLeave={(e) => {
+                  // Only clear if leaving the card itself
+                  if (e.currentTarget === e.target) setDragOverBracket(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleDropOnBracket(b.id);
+                }}
+              >
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
                     <span aria-hidden>{b.emoji}</span>
@@ -252,83 +362,111 @@ const TagSettings = () => {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex gap-2">
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleCreateInBracket(b.id);
+                    }}
+                  >
                     <Input
                       value={newTag[b.id]}
                       onChange={(e) =>
                         setNewTag((p) => ({ ...p, [b.id]: e.target.value }))
                       }
-                      placeholder="New channel name"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleCreateInBracket(b.id);
-                        }
-                      }}
+                      placeholder="New channel name — press Enter to save"
                       className="h-8 text-sm"
                     />
                     <Button
+                      type="submit"
                       size="sm"
-                      onClick={() => handleCreateInBracket(b.id)}
                       disabled={!newTag[b.id].trim()}
                     >
                       <Plus className="w-4 h-4" />
                     </Button>
-                  </div>
+                  </form>
                   {items.length === 0 ? (
-                    <p className="text-xs text-muted-foreground italic">
-                      No channels here yet.
+                    <p className="text-xs text-muted-foreground italic min-h-[3rem] flex items-center justify-center border border-dashed border-border/60 rounded-md">
+                      Drop tags here, or add one above.
                     </p>
                   ) : (
                     <ul className="space-y-1">
-                      {items.map((t) => (
-                        <li
-                          key={t.id}
-                          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-secondary/40 group"
-                        >
-                          <TagIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                          <Link
-                            to={`/tag/${encodeURIComponent(t.name)}`}
-                            className="text-sm flex-1 truncate hover:underline"
+                      {items.map((t) => {
+                        const isSelected = selected.has(t.id);
+                        return (
+                          <li
+                            key={t.id}
+                            draggable
+                            onDragStart={(e) => {
+                              setDragTagId(t.id);
+                              e.dataTransfer.effectAllowed = 'move';
+                              e.dataTransfer.setData('text/plain', t.id);
+                            }}
+                            onDragEnd={() => {
+                              setDragTagId(null);
+                              setDragOverBracket(null);
+                            }}
+                            className={
+                              'flex items-center gap-2 px-2 py-1.5 rounded-md group cursor-grab active:cursor-grabbing ' +
+                              (isSelected
+                                ? 'bg-primary/15 ring-1 ring-primary/30'
+                                : 'hover:bg-secondary/40') +
+                              (dragTagId === t.id ? ' opacity-50' : '')
+                            }
                           >
-                            {t.name}
-                          </Link>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100"
-                              >
-                                <MoreHorizontal className="w-3.5 h-3.5" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {BRACKETS.filter((x) => x.id !== t.category).map(
-                                (x) => (
-                                  <DropdownMenuItem
-                                    key={x.id}
-                                    onClick={() =>
-                                      updateTagCategory(t.id, x.id)
-                                    }
-                                  >
-                                    Move to {x.emoji} {x.label}
-                                  </DropdownMenuItem>
-                                )
-                              )}
-                              <DropdownMenuItem
-                                className="text-destructive"
-                                onClick={() => {
-                                  if (confirm(`Delete tag "${t.name}"?`))
-                                    deleteTag(t.id);
-                                }}
-                              >
-                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </li>
-                      ))}
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => toggleSelected(t.id)}
+                              aria-label={`Select ${t.name}`}
+                            />
+                            <GripVertical className="w-3.5 h-3.5 text-muted-foreground/60" />
+                            <Link
+                              to={`/tag/${encodeURIComponent(t.name)}`}
+                              className="text-sm flex-1 truncate hover:underline"
+                              onClick={(e) => {
+                                // If user has a selection, suppress nav so they can keep selecting
+                                if (selected.size > 0) e.preventDefault();
+                              }}
+                            >
+                              {t.name}
+                            </Link>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100"
+                                >
+                                  <MoreHorizontal className="w-3.5 h-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {BRACKETS.filter((x) => x.id !== t.category).map(
+                                  (x) => (
+                                    <DropdownMenuItem
+                                      key={x.id}
+                                      onClick={() =>
+                                        updateTagCategory(t.id, x.id)
+                                      }
+                                    >
+                                      Move to {x.emoji} {x.label}
+                                    </DropdownMenuItem>
+                                  )
+                                )}
+                                <DropdownMenuItem
+                                  className="text-destructive"
+                                  onClick={() => {
+                                    if (confirm(`Delete tag "${t.name}"?`))
+                                      deleteTag(t.id);
+                                  }}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </CardContent>
@@ -336,6 +474,11 @@ const TagSettings = () => {
             );
           })}
         </div>
+
+        <p className="text-[11px] text-center text-muted-foreground italic">
+          Tip: drag tags between cards to re-bracket, or tick the checkboxes to bulk-move or bulk-delete.
+        </p>
+
 
         {!adminMode && (
           <p className="text-xs text-center text-muted-foreground italic">
