@@ -562,7 +562,7 @@ const ContentPage = () => {
 
           {/* Canvas (Draw) — full-bleed presentation view */}
           {isCanvas ? (
-            <div className="relative h-[calc(100vh-105px)] w-full">
+            <div ref={snapshotTargetRef} className="relative h-[calc(100vh-105px)] w-full">
               <NoteCanvas
                 key={`${item.id}-${editing ? 'edit' : 'view'}`}
                 value={canvasPayload ?? { version: 1, items: [] }}
@@ -801,6 +801,7 @@ const ContentPage = () => {
                 {/* Body — Tiptap for write kinds */}
                 {isWritable && (
                   <article
+                    ref={snapshotTargetRef as any}
                     className={cn(
                       'asset-body',
                       blogMode ? 'asset-body--blog' : 'asset-body--bland'
