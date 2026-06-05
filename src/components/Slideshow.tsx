@@ -232,10 +232,25 @@ export const Slideshow = ({
       );
     }
 
+    // Friendly fallback — never tell the user "preview not available".
+    // Offer a clear next action so the flow stays frictionless.
     return (
-      <div className="glass-card p-16 flex flex-col items-center gap-4">
-        <Icon className="w-32 h-32 text-primary" />
-        <p className="text-muted-foreground">Preview not available for this file type</p>
+      <div className="glass-card p-12 flex flex-col items-center gap-5 max-w-md text-center">
+        <Icon className="w-24 h-24 text-primary" />
+        <div className="space-y-1">
+          <h3 className="text-lg font-semibold">{current.name}</h3>
+          <p className="text-sm text-muted-foreground">
+            Tap below to open this one in full.
+          </p>
+        </div>
+        {mediaUrl && (
+          <Button
+            size="lg"
+            onClick={() => window.open(mediaUrl, "_blank", "noopener,noreferrer")}
+          >
+            <ExternalLink className="w-4 h-4 mr-2" /> Open
+          </Button>
+        )}
       </div>
     );
   };
