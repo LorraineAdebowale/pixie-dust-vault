@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Card,
   CardContent,
@@ -33,8 +34,11 @@ import {
   Leaf,
   MoreHorizontal,
   ShieldCheck,
+  GripVertical,
+  X,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
+import { toast } from 'sonner';
 
 interface BracketDef {
   id: TagCategory;
