@@ -202,7 +202,7 @@ export const FileCard = ({
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
-          {file.thumbnail ? (
+          {file.type === 'image' && file.thumbnail ? (
             <img
               src={file.thumbnail}
               alt={file.name}
@@ -210,6 +210,9 @@ export const FileCard = ({
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
             />
           ) : (
+            // Skip stored hero/canvas snapshots in the grid — they tank load
+            // performance. Show the friendly TitleThumbnail tile instead so
+            // the wall stays scannable and fast.
             <TitleThumbnail file={file} />
           )}
 
