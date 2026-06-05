@@ -210,9 +210,7 @@ export const FileCard = ({
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted/30 to-muted/10">
-              <Icon className={cn("w-16 h-16", getTypeColor(file.type))} />
-            </div>
+            <TitleThumbnail file={file} />
           )}
 
           {/* Overlay Actions */}
