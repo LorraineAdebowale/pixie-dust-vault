@@ -301,11 +301,12 @@ const ContentPage = () => {
         }
         setItem((prev) => (prev ? { ...prev, ...patch } : prev));
         setSavedAt(new Date());
+        scheduleThumbnail();
       }
     } finally {
       setSaving(false);
     }
-  }, [item, title, body, heroUrl, heroPrompt, linkUrl, blogMode, status, tags, updateContent, setAssetTags]);
+  }, [item, title, body, heroUrl, heroPrompt, linkUrl, blogMode, status, tags, updateContent, setAssetTags, scheduleThumbnail]);
 
   // Reset the tag baseline whenever a new item loads
   useEffect(() => {
@@ -355,8 +356,9 @@ const ContentPage = () => {
       if (!item) return;
       setCanvasPayload(snap);
       savePayload(item, snap);
+      scheduleThumbnail();
     },
-    [item, savePayload]
+    [item, savePayload, scheduleThumbnail]
   );
 
   const toggleEdit = () => {
