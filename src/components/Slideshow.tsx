@@ -284,8 +284,31 @@ export const Slideshow = ({
       );
     }
 
-    // Friendly fallback — never tell the user "preview not available".
-    // Offer a clear next action so the flow stays frictionless.
+    if (current.type === "note") {
+      return (
+        <div className="glass-card w-[85vw] max-w-3xl h-[80vh] overflow-auto p-8 bg-background/80">
+          <h3 className="text-2xl font-semibold mb-4">{current.name}</h3>
+          {noteHtml && noteHtml.trim() ? (
+            <article
+              className="asset-rendered prose prose-invert max-w-none"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(noteHtml) }}
+            />
+          ) : (
+            <p className="text-muted-foreground italic">This note is empty.</p>
+          )}
+        </div>
+      );
+    }
+
+    if (current.type === "canvas") {
+      return (
+        <div className="glass-card w-[85vw] h-[80vh] overflow-hidden bg-background/80 pointer-events-none">
+          <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+        </div>
+      );
+    }
+
+    // Friendly fallback for anything truly unrenderable
     return (
       <div className="glass-card p-12 flex flex-col items-center gap-5 max-w-md text-center">
         <Icon className="w-24 h-24 text-primary" />
