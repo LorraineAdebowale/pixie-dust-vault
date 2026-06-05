@@ -33,7 +33,7 @@ export const useTags = () => {
         .select('*')
         .order('name');
       if (error) throw error;
-      setTags(data ?? []);
+      setTags((data ?? []) as Tag[]);
     } catch (e) {
       console.error('Failed to load tags', e);
     } finally {
