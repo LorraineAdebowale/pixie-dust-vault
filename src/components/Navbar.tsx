@@ -82,6 +82,27 @@ export const Navbar = () => {
 
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleAdminMode}
+              className={cn(
+                "gap-1.5 px-2 sm:px-3 border",
+                adminMode
+                  ? "border-primary/40 text-primary"
+                  : "border-emerald-500/50 text-emerald-500"
+              )}
+              title={
+                adminMode
+                  ? "Admin Mode — all channels visible. Click to enter Sanctuary."
+                  : "Sanctuary Mode — work channels hidden. Click to return to Admin."
+              }
+            >
+              {adminMode ? <ShieldCheck className="w-4 h-4" /> : <Leaf className="w-4 h-4" />}
+              <span className="hidden md:inline text-xs">
+                {adminMode ? "Admin" : "Sanctuary"}
+              </span>
+            </Button>
+            <Button
               size="sm"
               onClick={() => setAddNewOpen(true)}
               className="gap-1.5 px-2.5 sm:px-3 electric-glow"
