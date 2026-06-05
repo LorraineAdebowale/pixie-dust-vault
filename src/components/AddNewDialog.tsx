@@ -179,12 +179,13 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
         return;
       }
 
-      // Otherwise create an instant draft note, title-only.
+      // Otherwise create an instant note, title-only. Status follows the
+      // channel-category rule for the seeded tags.
       const item = await createContent({
         kind: 'note',
         title: text,
         body: '',
-        status: 'published',
+        status: defaultStatusFor(tags),
       });
       if (!item) throw new Error('Could not create');
       const applied = await applyInheritedTags(item.id, tags, text);
