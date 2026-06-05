@@ -66,6 +66,8 @@ export interface FileItem {
   heroImage?: string | null;
   /** Draft/published status for the universal content row. */
   status?: 'draft' | 'published';
+  /** Short plain-text preview (notes/canvases) for fallback thumbnails. */
+  bodySnippet?: string | null;
 }
 
 interface FileCardProps {
