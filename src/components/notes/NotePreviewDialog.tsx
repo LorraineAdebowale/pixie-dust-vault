@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { useNotes, type Note } from '@/hooks/useNotes';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { useContent } from '@/hooks/useContent';
 import { supabase } from '@/integrations/supabase/client';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
@@ -324,7 +325,7 @@ export const NotePreviewDialog = ({
             <article className="asset-body asset-body--blog max-w-3xl mx-auto px-6 py-8">
               <div
                 className="asset-rendered"
-                dangerouslySetInnerHTML={{ __html: html }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
               />
             </article>
           ) : (

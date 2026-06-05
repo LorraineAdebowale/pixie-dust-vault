@@ -36,6 +36,7 @@ import { Link2 } from 'lucide-react';
 import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import {
   ArrowLeft,
   Eye,
@@ -790,7 +791,7 @@ const ContentPage = () => {
                     ) : body && body.trim() ? (
                       <div
                         className="asset-rendered"
-                        dangerouslySetInnerHTML={{ __html: body }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(body) }}
                       />
                     ) : (
                       <p className="text-muted-foreground italic">
