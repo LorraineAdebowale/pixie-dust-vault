@@ -168,8 +168,57 @@ const TagSettings = () => {
   const handleCreateInBracket = async (cat: TagCategory) => {
     const name = newTag[cat];
     if (!name.trim()) return;
-    await ensureTag(name, cat);
-    setNewTag((p) => ({ ...p, [cat]: '' }));
+    const id = await ensureTag(name, cat);
+    if (id) {
+      // If the tag already existed in another bracket, move it here.
+      const existing = tags.find((t) => t.id === id);
+      if (existing && existing.category !== cat) {
+        await updateTagCategory(id, cat);
+      }
+      setNewTag((p) => ({ ...p, [cat]: '' }));
+    }
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelected(new Set());
+
+  const bulkMove = async (cat: TagCategory) => {
+    const ids = Array.from(selected);
+    await Promise.all(ids.map((id) => updateTagCategory(id, cat)));
+    toast.success(`Moved ${ids.length} tag${ids.length === 1 ? '' : 's'}`);
+    clearSelection();
+  };
+
+  const bulkDelete = async () => {
+    const ids = Array.from(selected);
+    if (!confirm(`Delete ${ids.length} tag${ids.length === 1 ? '' : 's'}?`)) return;
+    await Promise.all(ids.map((id) => deleteTag(id)));
+    toast.success(`Deleted ${ids.length} tag${ids.length === 1 ? '' : 's'}`);
+    clearSelection();
+  };
+
+  const handleDropOnBracket = async (cat: TagCategory) => {
+    setDragOverBracket(null);
+    // If dragging a selection, move all selected. Otherwise just the dragged tag.
+    const ids =
+      dragTagId && selected.has(dragTagId)
+        ? Array.from(selected)
+        : dragTagId
+        ? [dragTagId]
+        : [];
+    setDragTagId(null);
+    if (!ids.length) return;
+    const toMove = ids.filter((id) => tags.find((t) => t.id === id)?.category !== cat);
+    if (!toMove.length) return;
+    await Promise.all(toMove.map((id) => updateTagCategory(id, cat)));
+    if (ids.length > 1) clearSelection();
   };
 
   const visibleBrackets = adminMode
