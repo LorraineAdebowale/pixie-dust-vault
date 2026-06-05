@@ -594,6 +594,14 @@ export type Database = {
         }[]
       }
       slugify: { Args: { _input: string }; Returns: string }
+      suggest_default_status: {
+        Args: { _tag_names: string[]; _user_id: string }
+        Returns: string
+      }
+      tags_have_personal: {
+        Args: { _tag_names: string[]; _user_id: string }
+        Returns: boolean
+      }
       user_accessible_owner_tags: {
         Args: { _user_id: string }
         Returns: {
