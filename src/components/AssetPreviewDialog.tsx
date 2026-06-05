@@ -14,6 +14,7 @@ import { useContent } from '@/hooks/useContent';
 import { useFiles } from '@/hooks/useFiles';
 import { supabase } from '@/integrations/supabase/client';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import {
   ExternalLink,
   Download,

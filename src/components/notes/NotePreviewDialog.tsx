@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { useNotes, type Note } from '@/hooks/useNotes';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { useContent } from '@/hooks/useContent';
 import { supabase } from '@/integrations/supabase/client';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';

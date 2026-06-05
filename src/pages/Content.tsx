@@ -36,6 +36,7 @@ import { Link2 } from 'lucide-react';
 import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import {
   ArrowLeft,
   Eye,
