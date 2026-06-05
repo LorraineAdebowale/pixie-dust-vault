@@ -2,10 +2,13 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
+export type TagCategory = 'one_to_one' | 'group' | 'public' | 'personal';
+
 export interface Tag {
   id: string;
   name: string;
   color: string | null;
+  category: TagCategory;
 }
 
 const normalize = (raw: string) =>
@@ -40,7 +43,7 @@ export const useTags = () => {
 
   /** Get-or-create a tag by name for the current user. Returns the tag id. */
   const ensureTag = useCallback(
-    async (rawName: string): Promise<string | null> => {
+    async (rawName: string, category: TagCategory = 'personal'): Promise<string | null> => {
       const name = normalize(rawName);
       if (!name) return null;
       const existing = tags.find((t) => t.name === name);
@@ -50,7 +53,7 @@ export const useTags = () => {
         if (!userData.user) throw new Error('Not authenticated');
         const { data, error } = await supabase
           .from('tags')
-          .insert({ user_id: userData.user.id, name })
+          .insert({ user_id: userData.user.id, name, category })
           .select()
           .single();
         if (error) {
@@ -62,13 +65,13 @@ export const useTags = () => {
             .maybeSingle();
           if (again) {
             setTags((prev) =>
-              prev.some((t) => t.id === again.id) ? prev : [...prev, again]
+              prev.some((t) => t.id === again.id) ? prev : [...prev, again as Tag]
             );
             return again.id;
           }
           throw error;
         }
-        setTags((prev) => [...prev, data]);
+        setTags((prev) => [...prev, data as Tag]);
         return data.id;
       } catch (e: any) {
         toast.error(`Could not create tag "${name}"`);
@@ -77,6 +80,34 @@ export const useTags = () => {
     },
     [tags]
   );
+
+  /** Update a tag's channel category (bracket). */
+  const updateTagCategory = useCallback(
+    async (tagId: string, category: TagCategory) => {
+      const prev = tags;
+      setTags((cur) => cur.map((t) => (t.id === tagId ? { ...t, category } : t)));
+      const { error } = await supabase
+        .from('tags')
+        .update({ category })
+        .eq('id', tagId);
+      if (error) {
+        setTags(prev);
+        toast.error('Could not move tag');
+      }
+    },
+    [tags]
+  );
+
+  /** Delete a tag and any of its asset_tags rows (cascade-aware). */
+  const deleteTag = useCallback(async (tagId: string) => {
+    const prev = tags;
+    setTags((cur) => cur.filter((t) => t.id !== tagId));
+    const { error } = await supabase.from('tags').delete().eq('id', tagId);
+    if (error) {
+      setTags(prev);
+      toast.error('Could not delete tag');
+    }
+  }, [tags]);
 
   /** Replace the full set of tags on a file. Names are normalised. */
   const setAssetTags = useCallback(
@@ -148,5 +179,7 @@ export const useTags = () => {
     ensureTag,
     setAssetTags,
     getAssetTagNames,
+    updateTagCategory,
+    deleteTag,
   };
 };
