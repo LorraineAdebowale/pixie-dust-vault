@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTagRules } from '@/hooks/useTagRules';
-import { useTags } from '@/hooks/useTags';
+import { useTags, type TagCategory } from '@/hooks/useTags';
+import { useAdminMode } from '@/hooks/useAdminMode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
   Card,
   CardContent,
@@ -13,24 +15,89 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   ArrowRight,
   ChevronLeft,
   Plus,
   Settings as SettingsIcon,
   Trash2,
   Tag as TagIcon,
+  Users,
+  School,
+  Megaphone,
+  Leaf,
+  MoreHorizontal,
+  ShieldCheck,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 
-/**
- * TagSettings — administrative page for mapping child → parent tag
- * relationships. The rules defined here drive automatic tag inheritance
- * everywhere assets are created.
- */
-const TagSettings = () => {
-  const { rules, loading, addRule, removeRule } = useTagRules();
-  const { tags } = useTags();
+interface BracketDef {
+  id: TagCategory;
+  label: string;
+  emoji: string;
+  Icon: typeof Users;
+  blurb: string;
+  hint: string;
+  ring: string;
+}
 
+const BRACKETS: BracketDef[] = [
+  {
+    id: 'one_to_one',
+    label: '1:1 Hubs',
+    emoji: '👥',
+    Icon: Users,
+    blurb: 'Ultra-private student / client tags',
+    hint: 'e.g. Sam, Priya — only that one person ever sees these files.',
+    ring: 'ring-rose-400/40',
+  },
+  {
+    id: 'group',
+    label: 'Group Channels',
+    emoji: '🏫',
+    Icon: School,
+    blurb: 'Semi-private cohort & spec tags',
+    hint: 'e.g. AQA English Lit 2026 — visible to subscribed group members.',
+    ring: 'ring-sky-400/40',
+  },
+  {
+    id: 'public',
+    label: 'Public Libraries',
+    emoji: '📢',
+    Icon: Megaphone,
+    blurb: 'Open, shareable resource pools',
+    hint: 'e.g. Marketing Core — anyone with the channel link.',
+    ring: 'ring-amber-400/40',
+  },
+  {
+    id: 'personal',
+    label: 'Personal Workspace',
+    emoji: '🧘',
+    Icon: Leaf,
+    blurb: 'Your private space — only you',
+    hint: 'Reading lists, journals, focus areas. Always visible in Sanctuary mode.',
+    ring: 'ring-emerald-400/40',
+  },
+];
+
+const TagSettings = () => {
+  const { rules, loading: rulesLoading, addRule, removeRule } = useTagRules();
+  const { tags, ensureTag, updateTagCategory, deleteTag } = useTags();
+  const { adminMode, setAdminMode } = useAdminMode();
+
+  const [newTag, setNewTag] = useState<Record<TagCategory, string>>({
+    one_to_one: '',
+    group: '',
+    public: '',
+    personal: '',
+  });
+
+  // Rules form
   const [child, setChild] = useState('');
   const [parent, setParent] = useState('');
   const [parents, setParents] = useState<string[]>([]);
@@ -50,6 +117,17 @@ const TagSettings = () => {
     return Array.from(m.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [rules]);
 
+  const byBracket = useMemo(() => {
+    const m: Record<TagCategory, typeof tags> = {
+      one_to_one: [],
+      group: [],
+      public: [],
+      personal: [],
+    };
+    for (const t of tags) m[t.category]?.push(t);
+    return m;
+  }, [tags]);
+
   const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
   const commitParentInput = () => {
@@ -59,10 +137,7 @@ const TagSettings = () => {
     setParent('');
   };
 
-  const removeParentChip = (p: string) =>
-    setParents((prev) => prev.filter((x) => x !== p));
-
-  const handleAdd = async () => {
+  const handleAddRule = async () => {
     const pending = [...parents];
     const trailing = norm(parent);
     if (trailing && !pending.includes(trailing)) pending.push(trailing);
@@ -81,10 +156,21 @@ const TagSettings = () => {
     }
   };
 
+  const handleCreateInBracket = async (cat: TagCategory) => {
+    const name = newTag[cat];
+    if (!name.trim()) return;
+    await ensureTag(name, cat);
+    setNewTag((p) => ({ ...p, [cat]: '' }));
+  };
+
+  const visibleBrackets = adminMode
+    ? BRACKETS
+    : BRACKETS.filter((b) => b.id === 'personal');
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Link to="/" className="hover:underline inline-flex items-center gap-1">
             <ChevronLeft className="w-3.5 h-3.5" /> Workspace
@@ -95,160 +181,284 @@ const TagSettings = () => {
           <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
             <SettingsIcon className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold">Tag Settings &amp; Rules</h1>
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold">Channels</h1>
             <p className="text-sm text-muted-foreground">
-              Map parent → child relationships once. New assets created
-              anywhere — quick notes, uploads, links — will automatically
-              inherit the parent tags in the background.
+              Group your tags into four privacy brackets. Every file can sit in
+              as many channels as you like — adding one never removes another.
             </p>
           </div>
         </header>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Add a rule</CardTitle>
-            <CardDescription>
-              When the <strong>child</strong> tag is applied, the{' '}
-              <strong>parent</strong> tag is auto-applied too.{' '}
-              <span className="text-xs italic">
-                e.g. “Blood Brothers” → “Paper 1” &amp; “English Literature”.
-              </span>
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
-              <div className="flex-1 space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">
-                  Child tag
-                </label>
-                <Input
-                  value={child}
-                  onChange={(e) => setChild(e.target.value)}
-                  placeholder="blood brothers"
-                  list="known-tags"
-                  disabled={busy}
-                />
-              </div>
-              <ArrowRight className="w-4 h-4 text-muted-foreground self-center hidden sm:block mb-2.5" />
-              <div className="flex-1 space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">
-                  Parent tags (auto-applied)
-                </label>
-                <div
-                  className="flex flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 min-h-10 focus-within:ring-2 focus-within:ring-ring"
-                  onClick={(e) => {
-                    const t = e.currentTarget.querySelector('input');
-                    t && (t as HTMLInputElement).focus();
-                  }}
-                >
-                  {parents.map((p) => (
-                    <Badge key={p} variant="secondary" className="gap-1 pr-1">
-                      {p}
-                      <button
-                        type="button"
-                        onClick={() => removeParentChip(p)}
-                        className="ml-0.5 hover:text-destructive"
-                        aria-label={`Remove ${p}`}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                  <input
-                    value={parent}
-                    onChange={(e) => setParent(e.target.value)}
-                    placeholder={
-                      parents.length
-                        ? 'Add another…'
-                        : 'english literature, paper 1'
-                    }
-                    list="known-tags"
-                    disabled={busy}
-                    className="flex-1 min-w-[8rem] bg-transparent outline-none text-sm py-0.5"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ',') {
-                        e.preventDefault();
-                        if (parent.trim()) commitParentInput();
-                        else handleAdd();
-                      } else if (
-                        e.key === 'Backspace' &&
-                        !parent &&
-                        parents.length
-                      ) {
-                        e.preventDefault();
-                        setParents((prev) => prev.slice(0, -1));
-                      }
-                    }}
-                    onBlur={() => parent.trim() && commitParentInput()}
-                  />
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Press <kbd className="px-1 rounded bg-muted">Enter</kbd> or{' '}
-                  <kbd className="px-1 rounded bg-muted">,</kbd> to add another
-                  parent.
-                </p>
-              </div>
-              <Button
-                onClick={handleAdd}
-                disabled={
-                  busy ||
-                  !child.trim() ||
-                  (parents.length === 0 && !parent.trim())
-                }
-                className="sm:mb-0"
-              >
-                <Plus className="w-4 h-4 mr-1" />
-                Add rule{parents.length + (parent.trim() ? 1 : 0) > 1 ? 's' : ''}
-              </Button>
+        {/* Admin Focus toggle — Sanctuary mode */}
+        <Card className={adminMode ? '' : 'border-emerald-500/40 bg-emerald-500/5'}>
+          <CardContent className="flex items-center gap-4 py-4">
+            <div
+              className={
+                'w-10 h-10 rounded-lg flex items-center justify-center ' +
+                (adminMode
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-emerald-500/15 text-emerald-500')
+              }
+            >
+              {adminMode ? (
+                <ShieldCheck className="w-5 h-5" />
+              ) : (
+                <Leaf className="w-5 h-5" />
+              )}
             </div>
-            <datalist id="known-tags">
-              {knownTagNames.map((n) => (
-                <option key={n} value={n} />
-              ))}
-            </datalist>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold">
+                {adminMode ? 'Admin Mode' : 'Sanctuary Mode'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {adminMode
+                  ? 'All four channel brackets are visible across the app.'
+                  : 'Work channels are hidden. Only your Personal Workspace shows up — switch off without logging out.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                {adminMode ? 'On' : 'Off'}
+              </span>
+              <Switch
+                checked={adminMode}
+                onCheckedChange={setAdminMode}
+                aria-label="Admin Mode"
+              />
+            </div>
           </CardContent>
         </Card>
 
+        {/* Channel brackets */}
+        <div className="grid gap-4 md:grid-cols-2">
+          {visibleBrackets.map((b) => {
+            const items = byBracket[b.id];
+            return (
+              <Card key={b.id} className={'ring-1 ' + b.ring}>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <span aria-hidden>{b.emoji}</span>
+                    <span>{b.label}</span>
+                    <Badge variant="secondary" className="ml-auto">
+                      {items.length}
+                    </Badge>
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    {b.blurb}
+                    <span className="block text-[11px] text-muted-foreground/80 mt-1">
+                      {b.hint}
+                    </span>
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex gap-2">
+                    <Input
+                      value={newTag[b.id]}
+                      onChange={(e) =>
+                        setNewTag((p) => ({ ...p, [b.id]: e.target.value }))
+                      }
+                      placeholder="New channel name"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleCreateInBracket(b.id);
+                        }
+                      }}
+                      className="h-8 text-sm"
+                    />
+                    <Button
+                      size="sm"
+                      onClick={() => handleCreateInBracket(b.id)}
+                      disabled={!newTag[b.id].trim()}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  {items.length === 0 ? (
+                    <p className="text-xs text-muted-foreground italic">
+                      No channels here yet.
+                    </p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {items.map((t) => (
+                        <li
+                          key={t.id}
+                          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-secondary/40 group"
+                        >
+                          <TagIcon className="w-3.5 h-3.5 text-muted-foreground" />
+                          <Link
+                            to={`/tag/${encodeURIComponent(t.name)}`}
+                            className="text-sm flex-1 truncate hover:underline"
+                          >
+                            {t.name}
+                          </Link>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100"
+                              >
+                                <MoreHorizontal className="w-3.5 h-3.5" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {BRACKETS.filter((x) => x.id !== t.category).map(
+                                (x) => (
+                                  <DropdownMenuItem
+                                    key={x.id}
+                                    onClick={() =>
+                                      updateTagCategory(t.id, x.id)
+                                    }
+                                  >
+                                    Move to {x.emoji} {x.label}
+                                  </DropdownMenuItem>
+                                )
+                              )}
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => {
+                                  if (confirm(`Delete tag "${t.name}"?`))
+                                    deleteTag(t.id);
+                                }}
+                              >
+                                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Current rules</CardTitle>
-            <CardDescription>
-              {grouped.length === 0
-                ? 'No rules yet — add your first one above.'
-                : `${rules.length} rule${rules.length === 1 ? '' : 's'} across ${grouped.length} child tag${grouped.length === 1 ? '' : 's'}.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {loading && (
-              <p className="text-sm text-muted-foreground">Loading…</p>
-            )}
-            {!loading && grouped.length === 0 && (
-              <div className="text-xs text-muted-foreground border border-dashed border-border/60 rounded-lg p-4">
-                <p className="mb-2 font-medium text-foreground">Examples</p>
-                <ul className="space-y-1 list-disc pl-4">
-                  <li>
-                    <code>blood brothers</code> → <code>paper 1</code>,{' '}
-                    <code>english literature</code>
-                  </li>
-                  <li>
-                    <code>linkedin</code> → <code>social media</code>,{' '}
-                    <code>marketing</code>, <code>business</code>
-                  </li>
-                </ul>
+        {!adminMode && (
+          <p className="text-xs text-center text-muted-foreground italic">
+            Sanctuary mode is on — work channels are tucked away. Toggle Admin
+            Mode above to bring them back.
+          </p>
+        )}
+
+        {/* Inheritance rules (only meaningful in Admin Mode) */}
+        {adminMode && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Tag inheritance rules</CardTitle>
+              <CardDescription>
+                When the <strong>child</strong> tag is applied, the{' '}
+                <strong>parent</strong> tag is auto-applied too.{' '}
+                <span className="text-xs italic">
+                  e.g. “Blood Brothers” → “Paper 1” &amp; “English Literature”.
+                </span>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
+                <div className="flex-1 space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Child tag
+                  </label>
+                  <Input
+                    value={child}
+                    onChange={(e) => setChild(e.target.value)}
+                    placeholder="blood brothers"
+                    list="known-tags"
+                    disabled={busy}
+                  />
+                </div>
+                <ArrowRight className="w-4 h-4 text-muted-foreground self-center hidden sm:block mb-2.5" />
+                <div className="flex-1 space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Parent tags (auto-applied)
+                  </label>
+                  <div
+                    className="flex flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 min-h-10 focus-within:ring-2 focus-within:ring-ring"
+                    onClick={(e) => {
+                      const t = e.currentTarget.querySelector('input');
+                      t && (t as HTMLInputElement).focus();
+                    }}
+                  >
+                    {parents.map((p) => (
+                      <Badge key={p} variant="secondary" className="gap-1 pr-1">
+                        {p}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setParents((prev) => prev.filter((x) => x !== p))
+                          }
+                          className="ml-0.5 hover:text-destructive"
+                          aria-label={`Remove ${p}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                    <input
+                      value={parent}
+                      onChange={(e) => setParent(e.target.value)}
+                      placeholder={
+                        parents.length ? 'Add another…' : 'paper 1, english literature'
+                      }
+                      list="known-tags"
+                      disabled={busy}
+                      className="flex-1 min-w-[8rem] bg-transparent outline-none text-sm py-0.5"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ',') {
+                          e.preventDefault();
+                          if (parent.trim()) commitParentInput();
+                          else handleAddRule();
+                        } else if (
+                          e.key === 'Backspace' &&
+                          !parent &&
+                          parents.length
+                        ) {
+                          e.preventDefault();
+                          setParents((prev) => prev.slice(0, -1));
+                        }
+                      }}
+                      onBlur={() => parent.trim() && commitParentInput()}
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={handleAddRule}
+                  disabled={
+                    busy ||
+                    !child.trim() ||
+                    (parents.length === 0 && !parent.trim())
+                  }
+                >
+                  <Plus className="w-4 h-4 mr-1" /> Add rule
+                </Button>
               </div>
-            )}
-            {grouped.map(([childTag, parents]) => (
-              <div
-                key={childTag}
-                className="border border-border/60 rounded-lg p-3 space-y-2"
-              >
-                <div className="flex items-center gap-2 text-sm">
-                  <TagIcon className="w-3.5 h-3.5 text-primary" />
-                  <span className="font-semibold">{childTag}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
-                  <div className="flex flex-wrap gap-1.5">
+              <datalist id="known-tags">
+                {knownTagNames.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+
+              <div className="space-y-2">
+                {rulesLoading && (
+                  <p className="text-sm text-muted-foreground">Loading…</p>
+                )}
+                {!rulesLoading && grouped.length === 0 && (
+                  <p className="text-xs text-muted-foreground italic">
+                    No inheritance rules yet.
+                  </p>
+                )}
+                {grouped.map(([childTag, parents]) => (
+                  <div
+                    key={childTag}
+                    className="border border-border/60 rounded-lg p-3 flex items-center gap-2 text-sm flex-wrap"
+                  >
+                    <TagIcon className="w-3.5 h-3.5 text-primary" />
+                    <span className="font-semibold">{childTag}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
                     {parents.map((p) => {
                       const rule = rules.find(
                         (r) => r.child_tag === childTag && r.parent_tag === p
@@ -271,11 +481,11 @@ const TagSettings = () => {
                       );
                     })}
                   </div>
-                </div>
+                ))}
               </div>
-            ))}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );
