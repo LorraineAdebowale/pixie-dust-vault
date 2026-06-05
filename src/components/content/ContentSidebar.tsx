@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminMode } from '@/hooks/useAdminMode';
@@ -34,7 +34,7 @@ interface AssetRow {
   name: string;
   slug: string | null;
   kind: 'note' | 'canvas' | 'link' | 'upload';
-  status: 'draft' | 'published';
+  status: 'draft' | 'published' | 'archived';
   tags: string[];
   user_id: string;
   hero_image_url: string | null;
@@ -123,7 +123,13 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
   const { adminMode } = useAdminMode();
   const { tags: tagLibrary } = useTags();
 
-  // In Focus mode, only show tags categorised as 'personal'.
+  // Channel lookup keyed by lowercase tag name → category.
+  const tagCategoryMap = useMemo(() => {
+    const m = new Map<string, 'personal' | 'one_to_one' | 'group' | 'public'>();
+    tagLibrary.forEach((t) => m.set(t.name.toLowerCase(), t.category as any));
+    return m;
+  }, [tagLibrary]);
+
   const personalTagSet = useMemo(
     () =>
       new Set(
@@ -134,6 +140,14 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
     [tagLibrary]
   );
 
+  // Whether this file has ANY personal tag → strictest-wins privacy: it is
+  // a Personal Workspace item and never appears under collab brackets.
+  const hasPersonalTag = useCallback(
+    (tags: string[]) =>
+      tags.some((t) => personalTagSet.has(t.toLowerCase())),
+    [personalTagSet]
+  );
+
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
     const map = new Map<string, AssetRow[]>();
@@ -141,14 +155,30 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
     for (const it of items) {
       if (q && !it.name.toLowerCase().includes(q)) continue;
 
+      // GLOBAL filter — archived is hidden everywhere by default.
+      if (it.status === 'archived') continue;
+
       const rawTags = it.tags?.length ? it.tags : [UNTAGGED];
+      // Sanctuary mode = Personal Workspace only.
       const tagList = adminMode
         ? rawTags
         : rawTags.filter(
             (t) => t === UNTAGGED || personalTagSet.has(t.toLowerCase())
           );
       if (tagList.length === 0) continue;
+
+      const personal = hasPersonalTag(rawTags);
+
       for (const tag of tagList) {
+        const cat =
+          tag === UNTAGGED ? 'personal' : tagCategoryMap.get(tag.toLowerCase());
+        // Channel-aware status filter:
+        //  • Personal Workspace bracket → show Draft + Published (already !=Archived)
+        //  • Collab brackets (1:1 / Group / Public) → only Published
+        if (cat && cat !== 'personal' && it.status !== 'published') continue;
+        // Strictest-tag-wins: a personal-tagged file is invisible under any
+        // collab bracket, even from the owner's own view of that bracket.
+        if (cat && cat !== 'personal' && personal) continue;
         if (!map.has(tag)) map.set(tag, []);
         map.get(tag)!.push(it);
       }
@@ -160,7 +190,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
       return a.localeCompare(b);
     });
     return entries;
-  }, [items, query, adminMode, personalTagSet]);
+  }, [items, query, adminMode, personalTagSet, tagCategoryMap, hasPersonalTag]);
 
   if (!open) return null;
 
