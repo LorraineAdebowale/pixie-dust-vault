@@ -1,65 +1,82 @@
-# Merge "Cherish Shelf Gallery" remix → master
+# Channel-Based Tagging Overhaul
 
-## What the remix actually changed
+Restructure the existing tag/topic system into a four-bracket channel architecture with an Admin Focus toggle and gear-aware visibility (Quick = live, Full Write = staged).
 
-Good news: the remix added **one feature** plus some **security hardening**. Everything is additive — no destructive SQL, no schema removals, no data rewrites. Your existing users, files, topics, tags, and uploads stay exactly as they are.
+## 1. Data model (one migration)
 
-### New feature — Tag Inheritance Rules
-You define "child → parent" tag rules once (e.g. `blood brothers` → `paper 1`, `english literature`). After that, anywhere a new asset is created (quick note, upload, link, bulk upload), the parent tags are auto-applied in the background. There's also a text scanner that detects known child-tag names inside note titles/text.
+Add a `category` column to `public.tags` so every tag belongs to one of four brackets:
 
-### Files added
-- `src/hooks/useTagRules.ts` — manage rules + helpers (`expandWithParents`, `detectTagsInText`)
-- `src/pages/TagSettings.tsx` — admin UI at `/settings/tags`
-- New table `tag_inheritance_rules` + RPC `expand_tags_with_parents(uuid, text[])`
+```text
+category enum: 'one_to_one' | 'group' | 'public' | 'personal'
+default: 'personal'
+```
 
-### Files modified to use the feature
-- `src/App.tsx` — adds `/settings/tags` route
-- `src/components/AddNewDialog.tsx` — runs detect + expand on quick-add
-- `src/components/UploadZone.tsx` — expands tags via RPC on bulk upload
-- `src/hooks/useFiles.ts` — expands tags via RPC on note/canvas creation
+- No destructive changes — existing tags default to `personal` and can be re-bracketed from the new sidebar.
+- Files keep their existing `tags text[]` array — multi-channel membership is already supported (adding a tag never removes others). We only need to make sure the UI surfaces this as "pin to channel" rather than "move".
+- Files already have `status: 'draft' | 'published'`. We re-use it as the Draft/Live switch — no schema change needed.
+- RLS on `files` already filters subscribers to `status = 'published'` only, so students never see drafts. No policy change needed.
 
-### Security hardening (5 small migrations, all safe)
-- Tightens `subject_subscriptions` / `topic_subscriptions` INSERT policies (subscription must reference a real shared row)
-- Tightens shared-storage policy to require `status = 'published'`
-- Fixes `slugify()` search_path
-- Re-grants `EXECUTE` on internal helper functions to `authenticated` (the remix went through a revoke/restore cycle — we'll apply only the net result, not the in-between churn)
-- Adds `files`, `asset_tags`, `tags` to the realtime publication
+## 2. Channel admin sidebar (Tag Settings page)
 
-### Confirmed NOT changed
-- No `package.json` dependency changes
-- No edge function changes (`auto-tag` is identical)
-- No design system / index.css changes
-- No destructive SQL (no `DROP`, no `DELETE`, no `ALTER ... DROP COLUMN`)
+Rebuild `src/pages/TagSettings.tsx` around the four brackets:
 
-## Step-by-step merge (you'll approve each step)
+```text
+┌─ Sidebar ────────────────────────────┐
+│  [ Admin Mode  ●━━ ]   Sanctuary     │
+│  ──────────────────────────────────  │
+│  👥 1:1 Hubs              (3)  +     │
+│     • Sam                            │
+│     • Priya                          │
+│  🏫 Group Channels        (2)  +     │
+│     • AQA English Lit 2026           │
+│  📢 Public Libraries      (1)  +     │
+│     • Marketing Core                 │
+│  🧘 Personal Workspace    (4)  +     │
+│     • Reading list                   │
+└──────────────────────────────────────┘
+```
 
-I'll do these in order, pausing after each so you can spot-check before moving on.
+- Each tag row shows count of files + a dropdown to re-categorise.
+- "+" creates a new tag pre-set to that bracket.
 
-### Step 1 — Apply the new database table (safe, additive)
-One migration that creates `tag_inheritance_rules` (with RLS + grants) and the `expand_tags_with_parents` RPC. No existing rows touched.
+## 3. Admin Focus toggle (Sanctuary Mode)
 
-### Step 2 — Apply the security-hardening migration (safe, additive)
-One consolidated migration covering: tightened subscription INSERT policies, published-only storage policy, `slugify` search_path fix, and adding `files`/`asset_tags`/`tags` to realtime. We'll skip the remix's revoke-then-restore churn and just apply the final state.
+- Persisted in `localStorage` (`admin-mode` boolean, default `true`).
+- ON: all four brackets render.
+- OFF: only 🧘 Personal Workspace renders; the other three brackets are removed from the DOM (not just collapsed) so the sidebar literally strips down.
+- Also gates the `ContentSidebar` library grouping so the main Content page hides work tags in Focus mode.
 
-### Step 3 — Add the new frontend files
-Copy `useTagRules.ts` and `TagSettings.tsx` into the project, register the `/settings/tags` route in `App.tsx`.
+## 4. Two-gear visibility
 
-### Step 4 — Wire the rules into existing creation flows
-Update `AddNewDialog.tsx`, `UploadZone.tsx`, and `useFiles.ts` to call `expandWithParents` / `expand_tags_with_parents` so new assets automatically inherit parent tags. Existing behaviour is unchanged for users who never create a rule.
+- **Quick Create** (`AddNewDialog` quick paths — upload, link, quick note): inserts `status: 'published'` immediately. No publish step. Adding a channel tag = live.
+- **Full Write** (`Content.tsx` editor opened via "Write" / new note / new canvas): inserts `status: 'draft'`. Metadata panel gains a single `Draft ⇄ Live` `Switch` (shadcn) — no separate publish button anywhere.
+- Remove the existing publish CTA from the editor toolbar.
 
-### Step 5 — Verify in the preview
-Open `/settings/tags`, add a sample rule (e.g. `blood brothers` → `english literature`), then create a quick note with that tag and confirm the parent tag is applied. Confirm existing files/topics still load.
+## 5. Draft badges (admin only)
 
-## Technical details
+In `FileCard.tsx`, when `file.status === 'draft'` and the viewer is the owner, show a small amber "Draft" pill on the thumbnail corner. Students never see drafts (RLS already enforced).
 
-- Both new migrations follow the project rules: `CREATE TABLE` → `GRANT` → `ENABLE RLS` → `CREATE POLICY`, with `service_role` granted on the new table.
-- `expand_tags_with_parents` is `SECURITY DEFINER` with `SET search_path = public` and uses a recursive CTE — cycle-safe via `UNION` (not `UNION ALL`).
-- The frontend integration uses the RPC server-side for upload/note creation (so it works even before the rules cache loads) and the local `expandWithParents` for instant in-UI feedback.
-- No changes touch `auth.users`, `files`, or storage objects — your data and accounts are untouched.
+## 6. Filtering reassurance
 
-## What I'm NOT doing
-- Not copying any data rows from the remix (you confirmed master data wins).
-- Not touching the design system, dependencies, or any other unrelated file.
-- Not re-running the remix's revoke-then-restore migrations; we apply only the net result.
+- `useFiles` already returns only what RLS permits, so students naturally see published-only files in their subscribed channels.
+- Add a one-line subtitle on the admin TagSettings page summarising what each bracket means, so the user has a visual confirmation of the privacy boundary.
 
-Approve this plan and I'll start with Step 1.
+## Files touched
+
+- New migration: `tags.category` column + check constraint
+- `src/pages/TagSettings.tsx` — full rebuild
+- `src/hooks/useTags.ts` — expose/update `category`
+- `src/components/content/ContentSidebar.tsx` — respect Admin Mode
+- `src/components/Navbar.tsx` — small Admin Mode indicator
+- `src/components/AddNewDialog.tsx` — quick paths force `status: 'published'`
+- `src/pages/Content.tsx` — full-write defaults to `draft`, adds Draft/Live Switch in metadata, removes publish button
+- `src/components/FileCard.tsx` — Draft badge for owner
+- `src/hooks/useFiles.ts` — pass `status` through (already does)
+- New: `src/hooks/useAdminMode.ts` — tiny localStorage hook
+
+## Out of scope (for this pass)
+
+- Migrating existing `topics` table into the new brackets — the channel system here is built on `tags`, which is what the sidebar/library already uses. Topics remain for now and can be retired in a follow-up if desired.
+- Per-channel subscriber management UI (existing topic-subscription flow still works for shared tags).
+
+Confirm and I'll implement.

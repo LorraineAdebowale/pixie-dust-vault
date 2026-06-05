@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAdminMode } from '@/hooks/useAdminMode';
+import { useTags } from '@/hooks/useTags';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -118,29 +120,47 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
     };
   }, []);
 
+  const { adminMode } = useAdminMode();
+  const { tags: tagLibrary } = useTags();
+
+  // In Focus mode, only show tags categorised as 'personal'.
+  const personalTagSet = useMemo(
+    () =>
+      new Set(
+        tagLibrary
+          .filter((t) => t.category === 'personal')
+          .map((t) => t.name.toLowerCase())
+      ),
+    [tagLibrary]
+  );
+
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
     const map = new Map<string, AssetRow[]>();
 
     for (const it of items) {
-      // Search filter
       if (q && !it.name.toLowerCase().includes(q)) continue;
 
-      const tagList = it.tags?.length ? it.tags : [UNTAGGED];
+      const rawTags = it.tags?.length ? it.tags : [UNTAGGED];
+      const tagList = adminMode
+        ? rawTags
+        : rawTags.filter(
+            (t) => t === UNTAGGED || personalTagSet.has(t.toLowerCase())
+          );
+      if (tagList.length === 0) continue;
       for (const tag of tagList) {
         if (!map.has(tag)) map.set(tag, []);
         map.get(tag)!.push(it);
       }
     }
 
-    // Sort tags alphabetically, untagged last
     const entries = Array.from(map.entries()).sort(([a], [b]) => {
       if (a === UNTAGGED) return 1;
       if (b === UNTAGGED) return -1;
       return a.localeCompare(b);
     });
     return entries;
-  }, [items, query]);
+  }, [items, query, adminMode, personalTagSet]);
 
   if (!open) return null;
 

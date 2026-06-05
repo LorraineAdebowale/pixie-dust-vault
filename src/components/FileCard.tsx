@@ -213,6 +213,13 @@ export const FileCard = ({
             <TitleThumbnail file={file} />
           )}
 
+          {file.status === 'draft' && (
+            <div className="absolute top-2 left-2 z-10 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/90 text-amber-950 shadow-sm">
+              Draft
+            </div>
+          )}
+
+
           {/* Overlay Actions */}
           <div className={cn(
             "absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity duration-300",
