@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
+import { useAdminMode } from "@/hooks/useAdminMode";
+import { Leaf, ShieldCheck } from "lucide-react";
 
 // Calm nav: Home is the hub for everything (topics live there). Other views
 // are reachable via search (⌘K). Notes/canvases are part of unified content.
