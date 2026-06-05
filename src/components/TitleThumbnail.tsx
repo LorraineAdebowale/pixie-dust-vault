@@ -87,7 +87,7 @@ const getStyle = (type: FileItem['type']) => {
     case 'bookmark':
       return { Icon: Bookmark, bg: 'bg-gradient-to-br from-pink-500/40 to-pink-900/60', icon: 'text-pink-100' };
     case 'note':
-      return { Icon: StickyNote, bg: 'bg-gradient-to-br from-amber-400/40 to-amber-800/60', icon: 'text-amber-50' };
+      return { Icon: StickyNote, bg: 'bg-gradient-to-br from-indigo-500/40 to-slate-900/70', icon: 'text-indigo-50' };
     case 'canvas':
       return { Icon: PenLine, bg: 'bg-gradient-to-br from-cyan-500/40 to-cyan-900/60', icon: 'text-cyan-50' };
     case 'document':

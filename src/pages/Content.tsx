@@ -37,6 +37,7 @@ import { useFiles } from '@/hooks/useFiles';
 import { useTags } from '@/hooks/useTags';
 import { legacyPayloadToHtml } from '@/lib/legacyNote';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { captureAndUploadThumbnail } from '@/lib/captureThumbnail';
 import {
   ArrowLeft,
   Eye,
@@ -260,6 +261,23 @@ const ContentPage = () => {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const lastTagsSaved = useRef<string>('');
 
+  // Snapshot thumbnail of the current view (editor or canvas), debounced.
+  const snapshotTargetRef = useRef<HTMLDivElement | null>(null);
+  const snapshotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleThumbnail = useCallback(() => {
+    if (!item) return;
+    if (snapshotTimer.current) clearTimeout(snapshotTimer.current);
+    snapshotTimer.current = setTimeout(async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+      await captureAndUploadThumbnail(snapshotTargetRef.current, item.id, data.user.id);
+    }, 2500);
+  }, [item]);
+
+  useEffect(() => () => {
+    if (snapshotTimer.current) clearTimeout(snapshotTimer.current);
+  }, []);
+
   const persist = useCallback(async () => {
     if (!item) return;
     const cleanTitle = (title || '').trim() || 'Untitled';
@@ -283,11 +301,12 @@ const ContentPage = () => {
         }
         setItem((prev) => (prev ? { ...prev, ...patch } : prev));
         setSavedAt(new Date());
+        scheduleThumbnail();
       }
     } finally {
       setSaving(false);
     }
-  }, [item, title, body, heroUrl, heroPrompt, linkUrl, blogMode, status, tags, updateContent, setAssetTags]);
+  }, [item, title, body, heroUrl, heroPrompt, linkUrl, blogMode, status, tags, updateContent, setAssetTags, scheduleThumbnail]);
 
   // Reset the tag baseline whenever a new item loads
   useEffect(() => {
@@ -337,8 +356,9 @@ const ContentPage = () => {
       if (!item) return;
       setCanvasPayload(snap);
       savePayload(item, snap);
+      scheduleThumbnail();
     },
-    [item, savePayload]
+    [item, savePayload, scheduleThumbnail]
   );
 
   const toggleEdit = () => {
@@ -542,7 +562,7 @@ const ContentPage = () => {
 
           {/* Canvas (Draw) — full-bleed presentation view */}
           {isCanvas ? (
-            <div className="relative h-[calc(100vh-105px)] w-full">
+            <div ref={snapshotTargetRef} className="relative h-[calc(100vh-105px)] w-full">
               <NoteCanvas
                 key={`${item.id}-${editing ? 'edit' : 'view'}`}
                 value={canvasPayload ?? { version: 1, items: [] }}
@@ -781,6 +801,7 @@ const ContentPage = () => {
                 {/* Body — Tiptap for write kinds */}
                 {isWritable && (
                   <article
+                    ref={snapshotTargetRef as any}
                     className={cn(
                       'asset-body',
                       blogMode ? 'asset-body--blog' : 'asset-body--bland'
