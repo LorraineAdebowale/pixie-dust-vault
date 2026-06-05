@@ -17,6 +17,10 @@ import {
   HeadphoneOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import { legacyPayloadToHtml } from "@/lib/legacyNote";
+import { NoteCanvas } from "@/components/notes/NoteCanvas";
 
 interface SlideshowProps {
   files: FileItem[];
