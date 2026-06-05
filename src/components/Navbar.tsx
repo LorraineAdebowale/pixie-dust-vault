@@ -27,6 +27,7 @@ export const Navbar = () => {
   const { signOut } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
+  const { adminMode, toggleAdminMode } = useAdminMode();
 
   // Cmd/Ctrl+K to open search
   useEffect(() => {
