@@ -165,7 +165,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
           kind: 'link',
           title: new URL(url).hostname.replace(/^www\./, ''),
           url,
-          status: 'published',
+          status: defaultStatusFor(tags),
         });
         if (!item) throw new Error('Could not save link');
         const applied = await applyInheritedTags(item.id, tags, text);
@@ -233,7 +233,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
             size: file.size,
             storage_path,
             thumbnail_path: file.type.startsWith('image/') ? storage_path : null,
-            status: 'published',
+            status: defaultStatusFor(tags),
           })
           .select()
           .single();
@@ -273,7 +273,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
         title:
           title.trim() || new URL(normalized).hostname.replace(/^www\./, ''),
         url: normalized,
-        status: 'published',
+        status: defaultStatusFor(tags),
       });
       if (!item) throw new Error('Could not save link');
       await applyInheritedTags(item.id, tags, `${title} ${linkUrl}`);
@@ -302,7 +302,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
         body: '',
         hero_image_url: heroUrl.trim() || undefined,
         hero_prompt: heroPrompt.trim() || undefined,
-        status: 'draft',
+        status: defaultStatusFor(tags),
       });
       if (!item) throw new Error('Could not create');
       await applyInheritedTags(item.id, tags, title);
@@ -329,7 +329,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
         title: title.trim(),
         hero_image_url: heroUrl.trim() || undefined,
         hero_prompt: heroPrompt.trim() || undefined,
-        status: 'draft',
+        status: defaultStatusFor(tags),
       });
       if (!item) throw new Error('Could not create');
       await applyInheritedTags(item.id, tags, title);
