@@ -17,6 +17,10 @@ import {
   HeadphoneOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import { legacyPayloadToHtml } from "@/lib/legacyNote";
+import { NoteCanvas } from "@/components/notes/NoteCanvas";
 
 interface SlideshowProps {
   files: FileItem[];
@@ -53,6 +57,8 @@ export const Slideshow = ({
   const [listenMode, setListenMode] = useState(false); // when true, audio/video autoplays
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaLoading, setMediaLoading] = useState(false);
+  const [noteHtml, setNoteHtml] = useState<string>("");
+  const [canvasPayload, setCanvasPayload] = useState<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -115,6 +121,52 @@ export const Slideshow = ({
 
     return () => { cancelled = true; };
   }, [open, current, needsSignedUrl, getPreviewUrl]);
+
+  // Load note body / canvas payload for inline rendering in slideshow
+  useEffect(() => {
+    if (!open || !current) return;
+    if (current.type !== "note" && current.type !== "canvas") {
+      setNoteHtml("");
+      setCanvasPayload(null);
+      return;
+    }
+    let cancelled = false;
+    setNoteHtml("");
+    setCanvasPayload(null);
+    (async () => {
+      const { data: row } = await supabase
+        .from("files")
+        .select("id, body, storage_path")
+        .eq("id", current.id)
+        .maybeSingle();
+      if (cancelled || !row) return;
+      if (current.type === "canvas") {
+        if (row.storage_path) {
+          try {
+            const { data: signed } = await supabase.storage
+              .from("files")
+              .createSignedUrl(row.storage_path, 3600);
+            if (signed?.signedUrl) {
+              const res = await fetch(signed.signedUrl);
+              const json = await res.json();
+              if (!cancelled) setCanvasPayload(json);
+            }
+          } catch {
+            if (!cancelled) setCanvasPayload({});
+          }
+        } else {
+          setCanvasPayload({});
+        }
+      } else {
+        let html = (row as any).body ?? "";
+        if (!html || !String(html).trim()) {
+          html = "";
+        }
+        if (!cancelled) setNoteHtml(html || "");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [open, current]);
 
   // Auto-advance: pause for video/audio so playback isn't interrupted (only matters when listenMode plays them)
   useEffect(() => {
@@ -232,8 +284,31 @@ export const Slideshow = ({
       );
     }
 
-    // Friendly fallback — never tell the user "preview not available".
-    // Offer a clear next action so the flow stays frictionless.
+    if (current.type === "note") {
+      return (
+        <div className="glass-card w-[85vw] max-w-3xl h-[80vh] overflow-auto p-8 bg-background/80">
+          <h3 className="text-2xl font-semibold mb-4">{current.name}</h3>
+          {noteHtml && noteHtml.trim() ? (
+            <article
+              className="asset-rendered prose prose-invert max-w-none"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(noteHtml) }}
+            />
+          ) : (
+            <p className="text-muted-foreground italic">This note is empty.</p>
+          )}
+        </div>
+      );
+    }
+
+    if (current.type === "canvas") {
+      return (
+        <div className="glass-card w-[85vw] h-[80vh] overflow-hidden bg-background/80 pointer-events-none">
+          <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+        </div>
+      );
+    }
+
+    // Friendly fallback for anything truly unrenderable
     return (
       <div className="glass-card p-12 flex flex-col items-center gap-5 max-w-md text-center">
         <Icon className="w-24 h-24 text-primary" />
