@@ -19,7 +19,10 @@ import {
   ExternalLink,
   StickyNote,
   PenLine,
+  Lock,
+  Unlock,
 } from "lucide-react";
+import { useVault } from "@/hooks/useVault";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,6 +72,8 @@ export interface FileItem {
   status?: 'draft' | 'published';
   /** Short plain-text preview (notes/canvases) for fallback thumbnails. */
   bodySnippet?: string | null;
+  /** Confidential — must be unlocked via PIN to view. */
+  locked?: boolean;
 }
 
 interface FileCardProps {
@@ -84,6 +89,10 @@ interface FileCardProps {
   onRename?: (file: FileItem, newName: string) => void;
   onPreview?: (file: FileItem) => void;
   onUpdateTags?: (file: FileItem, tags: string[]) => void | Promise<void>;
+  /** Toggle the LOCKED flag on this file. */
+  onToggleLocked?: (file: FileItem, locked: boolean) => void | Promise<void>;
+  /** Locked-tag lookup so cards inherit lock from any tag. */
+  lockedTagNames?: Set<string>;
 }
 
 const getFileIcon = (type: FileItem['type']) => {
@@ -124,12 +133,21 @@ export const FileCard = ({
   onRename,
   onPreview,
   onUpdateTags,
+  onToggleLocked,
+  lockedTagNames,
 }: FileCardProps) => {
   const [isHovered, setIsHovered] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [newName, setNewName] = useState(file.name);
+  const { isUnlocked, requireUnlock } = useVault();
+
+  const tagLocked = !!file.tags?.some((t) =>
+    lockedTagNames?.has(t.toLowerCase())
+  );
+  const isLocked = !!file.locked || tagLocked;
+  const obscure = isLocked && !isUnlocked;
 
   const Icon = getFileIcon(file.type);
 
@@ -176,6 +194,10 @@ export const FileCard = ({
   };
 
   const handleCardClick = () => {
+    if (obscure) {
+      requireUnlock();
+      return;
+    }
     // Bookmarks ARE links — open the external URL directly. Everything else
     // goes through the normal preview handler (modal in most contexts).
     if (file.type === 'bookmark') {
@@ -194,29 +216,43 @@ export const FileCard = ({
           className
         )}
         style={style}
-        draggable
-        onDragStart={handleDragStart}
+        draggable={!obscure}
+        onDragStart={obscure ? (e) => e.preventDefault() : handleDragStart}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={handleCardClick}
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
-          {file.type === 'image' && file.thumbnail ? (
-            <img
-              src={file.thumbnail}
-              alt={file.name}
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-            />
-          ) : (
-            // Skip stored hero/canvas snapshots in the grid — they tank load
-            // performance. Show the friendly TitleThumbnail tile instead so
-            // the wall stays scannable and fast.
-            <TitleThumbnail file={file} />
+          <div className={cn(obscure && 'blur-2xl scale-110')}>
+            {file.type === 'image' && file.thumbnail ? (
+              <img
+                src={file.thumbnail}
+                alt={obscure ? 'Locked' : file.name}
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+              />
+            ) : (
+              // Skip stored hero/canvas snapshots in the grid — they tank load
+              // performance. Show the friendly TitleThumbnail tile instead so
+              // the wall stays scannable and fast.
+              <TitleThumbnail file={file} />
+            )}
+          </div>
+
+          {obscure && (
+            <button
+              type="button"
+              onClick={(e) => { stop(e); requireUnlock(); }}
+              className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-background/40 backdrop-blur-md text-foreground"
+              title="Locked — tap to unlock"
+            >
+              <Lock className="w-8 h-8 text-amber-500" />
+              <span className="text-xs font-medium">Locked</span>
+            </button>
           )}
 
-          {file.status === 'draft' && (
+          {!obscure && file.status === 'draft' && (
             <div className="absolute top-2 left-2 z-10 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/90 text-amber-950 shadow-sm">
               Draft
             </div>
@@ -311,6 +347,25 @@ export const FileCard = ({
                 <DropdownMenuItem onClick={(e) => { stop(e); onShare?.(file); }}>
                   <Share className="w-4 h-4 mr-2" /> Share
                 </DropdownMenuItem>
+                {onToggleLocked && (
+                  <DropdownMenuItem
+                    onClick={async (e) => {
+                      stop(e);
+                      if (!file.locked) {
+                        // Require unlock before flagging — sets PIN if missing.
+                        const ok = await requireUnlock();
+                        if (!ok) return;
+                      }
+                      await onToggleLocked?.(file, !file.locked);
+                    }}
+                  >
+                    {file.locked ? (
+                      <><Unlock className="w-4 h-4 mr-2" /> Unmark as Locked</>
+                    ) : (
+                      <><Lock className="w-4 h-4 mr-2" /> Mark as Locked</>
+                    )}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
@@ -348,8 +403,14 @@ export const FileCard = ({
         {/* File Info */}
         <div className="p-4 space-y-3">
           <div>
-            <h3 className="font-medium text-sm truncate" title={file.name}>
-              {file.name}
+            <h3
+              className={cn(
+                'font-medium text-sm truncate',
+                obscure && 'blur-sm select-none'
+              )}
+              title={obscure ? 'Locked' : file.name}
+            >
+              {obscure ? '••••••••••' : file.name}
             </h3>
             <p className="text-xs text-muted-foreground">
               {file.size} • {file.uploadDate}

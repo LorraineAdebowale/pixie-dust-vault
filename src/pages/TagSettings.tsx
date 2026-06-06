@@ -36,7 +36,10 @@ import {
   ShieldCheck,
   GripVertical,
   X,
+  Lock,
+  Unlock,
 } from 'lucide-react';
+import { useVault } from '@/hooks/useVault';
 import { Navbar } from '@/components/Navbar';
 import { toast } from 'sonner';
 
@@ -91,8 +94,9 @@ const BRACKETS: BracketDef[] = [
 
 const TagSettings = () => {
   const { rules, loading: rulesLoading, addRule, removeRule } = useTagRules();
-  const { tags, ensureTag, updateTagCategory, deleteTag } = useTags();
+  const { tags, ensureTag, updateTagCategory, deleteTag, toggleTagLocked } = useTags();
   const { adminMode, setAdminMode } = useAdminMode();
+  const { requireUnlock } = useVault();
 
   const [newTag, setNewTag] = useState<Record<TagCategory, string>>({
     one_to_one: '',
@@ -430,6 +434,27 @@ const TagSettings = () => {
                             >
                               {t.name}
                             </Link>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0"
+                              title={(t as any).locked ? 'Unlock tag' : 'Mark as locked'}
+                              onClick={async (e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                if (!(t as any).locked) {
+                                  const ok = await requireUnlock();
+                                  if (!ok) return;
+                                }
+                                toggleTagLocked(t.id, !(t as any).locked);
+                              }}
+                            >
+                              {(t as any).locked ? (
+                                <Lock className="w-3.5 h-3.5 text-amber-500" />
+                              ) : (
+                                <Unlock className="w-3.5 h-3.5 text-muted-foreground/60" />
+                              )}
+                            </Button>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button

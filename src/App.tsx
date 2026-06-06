@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { VaultProvider } from "./hooks/useVault";
+import { VaultDialog } from "./components/VaultDialog";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import Home from "./pages/Home";
@@ -34,8 +36,10 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
-            <Route path="/auth" element={<Auth />} />
+          <VaultProvider>
+            <VaultDialog />
+            <Routes>
+              <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
             <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
@@ -60,7 +64,8 @@ const App = () => (
             <Route path="/list" element={<ProtectedRoute><ListView /></ProtectedRoute>} />
             <Route path="/board" element={<ProtectedRoute><MoodBoard /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </VaultProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

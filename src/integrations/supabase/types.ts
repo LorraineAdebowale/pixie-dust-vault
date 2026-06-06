@@ -63,6 +63,7 @@ export type Database = {
           hero_prompt: string | null
           id: string
           kind: string
+          locked: boolean
           name: string
           size: number
           slug: string | null
@@ -84,6 +85,7 @@ export type Database = {
           hero_prompt?: string | null
           id?: string
           kind?: string
+          locked?: boolean
           name: string
           size: number
           slug?: string | null
@@ -105,6 +107,7 @@ export type Database = {
           hero_prompt?: string | null
           id?: string
           kind?: string
+          locked?: boolean
           name?: string
           size?: number
           slug?: string | null
@@ -352,6 +355,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          locked: boolean
           name: string
           user_id: string
         }
@@ -361,6 +365,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          locked?: boolean
           name: string
           user_id: string
         }
@@ -370,6 +375,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          locked?: boolean
           name?: string
           user_id?: string
         }
@@ -519,6 +525,27 @@ export type Database = {
           updated_at?: string
           user_id?: string
           visibility?: string
+        }
+        Relationships: []
+      }
+      vault_settings: {
+        Row: {
+          created_at: string
+          pin_hash: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          pin_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          pin_hash?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }

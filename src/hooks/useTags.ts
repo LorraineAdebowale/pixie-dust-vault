@@ -9,6 +9,7 @@ export interface Tag {
   name: string;
   color: string | null;
   category: TagCategory;
+  locked?: boolean;
 }
 
 const normalize = (raw: string) =>
@@ -98,6 +99,25 @@ export const useTags = () => {
     [tags]
   );
 
+  /** Toggle the LOCKED flag on a tag — every file carrying it becomes vault-only. */
+  const toggleTagLocked = useCallback(
+    async (tagId: string, locked: boolean) => {
+      const prev = tags;
+      setTags((cur) => cur.map((t) => (t.id === tagId ? { ...t, locked } : t)));
+      const { error } = await supabase
+        .from('tags' as any)
+        .update({ locked } as any)
+        .eq('id', tagId);
+      if (error) {
+        setTags(prev);
+        toast.error('Could not update lock');
+      } else {
+        toast.success(locked ? 'Tag locked' : 'Tag unlocked');
+      }
+    },
+    [tags]
+  );
+
   /** Delete a tag and any of its asset_tags rows (cascade-aware). */
   const deleteTag = useCallback(async (tagId: string) => {
     const prev = tags;
@@ -180,6 +200,7 @@ export const useTags = () => {
     setAssetTags,
     getAssetTagNames,
     updateTagCategory,
+    toggleTagLocked,
     deleteTag,
   };
 };
