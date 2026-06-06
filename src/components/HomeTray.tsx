@@ -303,6 +303,9 @@ export const HomeTray = (_props: Props) => {
           </div>
           </div>
         </SheetContent>
+      </Sheet>
+
+
 
 
 
