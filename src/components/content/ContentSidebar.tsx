@@ -271,17 +271,35 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                     </span>
                   </div>
                 ) : (
-                  <Link
-                    to={`/tag/${encodeURIComponent(tag)}`}
-                    className="flex-1 flex items-center gap-1.5 pr-3 py-1.5 text-xs font-medium hover:underline underline-offset-2"
-                    title={`Open #${tag} dashboard`}
-                  >
-                    <TagIcon className="w-3 h-3 text-muted-foreground" />
-                    <span className="truncate flex-1 text-left">{tag}</span>
-                    <span className="text-[10px] text-muted-foreground tabular-nums">
-                      {assets.length}
-                    </span>
-                  </Link>
+                  (() => {
+                    const tagLocked = lockedTagSet.has(tag.toLowerCase());
+                    const obscure = tagLocked && !isUnlocked;
+                    return (
+                      <Link
+                        to={`/tag/${encodeURIComponent(tag)}`}
+                        className="flex-1 flex items-center gap-1.5 pr-3 py-1.5 text-xs font-medium hover:underline underline-offset-2"
+                        title={obscure ? 'Locked — tap lock to unlock' : `Open #${tag} dashboard`}
+                        onClick={(e) => {
+                          if (obscure) {
+                            e.preventDefault();
+                            requireUnlock();
+                          }
+                        }}
+                      >
+                        {tagLocked ? (
+                          <Lock className="w-3 h-3 text-amber-500" />
+                        ) : (
+                          <TagIcon className="w-3 h-3 text-muted-foreground" />
+                        )}
+                        <span className={cn('truncate flex-1 text-left', obscure && 'blur-sm select-none')}>
+                          {obscure ? '••••••' : tag}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground tabular-nums">
+                          {assets.length}
+                        </span>
+                      </Link>
+                    );
+                  })()
                 )}
               </div>
               <CollapsibleContent>
@@ -325,23 +343,35 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
                     e.dataTransfer.setData('text/plain', a.name || 'Untitled');
                     e.dataTransfer.effectAllowed = 'copyLink';
                   };
+                  const locked = isLockedItem(a);
+                  const obscure = locked && !isUnlocked;
                   return (
                     <Link
                       key={a.id}
                       to={href}
-                      draggable
-                      onDragStart={handleDragStart}
+                      draggable={!obscure}
+                      onDragStart={obscure ? (e) => e.preventDefault() : handleDragStart}
+                      onClick={(e) => {
+                        if (obscure) {
+                          e.preventDefault();
+                          requireUnlock();
+                        }
+                      }}
                       className={cn(
                         'flex items-center gap-2 pl-7 pr-3 py-1.5 text-xs hover:bg-secondary/40 transition cursor-grab active:cursor-grabbing',
                         active &&
                           'bg-secondary/70 border-l-2 border-primary text-foreground'
                       )}
                     >
-                      <KindIcon kind={a.kind} type={a.type} name={a.name} />
-                      <span className="truncate flex-1">
-                        {a.name || 'Untitled'}
+                      {locked ? (
+                        <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      ) : (
+                        <KindIcon kind={a.kind} type={a.type} name={a.name} />
+                      )}
+                      <span className={cn('truncate flex-1', obscure && 'blur-sm select-none')}>
+                        {obscure ? '••••••••' : (a.name || 'Untitled')}
                       </span>
-                      {isMyDraft && (
+                      {isMyDraft && !obscure && (
                         <Circle
                           className="w-2 h-2 fill-muted-foreground/50 text-muted-foreground/50 shrink-0"
                           aria-label="Draft"
