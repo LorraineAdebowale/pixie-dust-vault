@@ -343,11 +343,9 @@ export const TagCloud = () => {
                         key={tag}
                         className={cn(
                           "group flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors",
-                          selectedTag === tag
-                            ? "bg-primary/20 ring-1 ring-primary"
-                            : "hover:bg-muted/20"
+                          "hover:bg-muted/20"
                         )}
-                        onClick={() => setSelectedTag(tag === selectedTag ? null : tag)}
+                        onClick={() => navigate(`/tag/${encodeURIComponent(tag)}`)}
                       >
                         <span className="font-medium">#{tag}</span>
                         <div className="flex items-center gap-2">
@@ -362,6 +360,7 @@ export const TagCloud = () => {
                         </div>
                       </div>
                     ))}
+
                   </div>
                 </Card>
               </div>
