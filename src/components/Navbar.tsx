@@ -9,14 +9,18 @@ import {
   Plus,
   Settings as SettingsIcon,
   HelpCircle,
+  PanelRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
 import { Kickstarter } from "@/components/Kickstarter";
+import { HomeTray } from "@/components/HomeTray";
+import { useTrayOpen } from "@/hooks/useTrayOpen";
 import { useAdminMode } from "@/hooks/useAdminMode";
 import { Leaf, ShieldCheck } from "lucide-react";
+
 
 // Calm nav: Home is the hub for everything (channels live there). Other views
 // are reachable via search (⌘K). Notes/canvases are part of unified content.
