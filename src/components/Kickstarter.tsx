@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { X, ChevronRight, Sparkles } from 'lucide-react';
 
-const KEY = 'kickstarter-done';
+const KEY = 'kickstarter-done-v2';
 
 interface Step {
   title: string;
@@ -13,39 +13,44 @@ const STEPS: Step[] = [
   {
     title: 'Welcome — this is your calm home.',
     body:
-      'No grids, no noise. Just a search box and one button. Everything else lives in a tray you can pull open whenever you want.',
+      'No grid, no noise. Just a search box and one button. Everything else hides in a tray you pull open from the right edge whenever you want it.',
+  },
+  {
+    title: 'What is a Channel?',
+    body:
+      'A Channel is any collection of stuff — notes, links, files, drawings. There are four kinds: Personal (only you), 1-to-1 (you + one other person), Group (anyone with the invite code) and Public (anyone signed in). You pick per channel and can change it any time.',
   },
   {
     title: 'Add new = anything.',
     body:
-      'Press "Add new" to upload a file, paste a link, write a note, or draw on a canvas — one place for all of it. Drop files anywhere on the page, too.',
+      'Press "Add new" to upload a file, paste a link, write a note, or draw on a canvas. Drop files anywhere on the page too — it all lands in your channels based on the tags you give it.',
   },
   {
     title: 'Tags do the filing for you.',
     body:
-      'Tag once and forget. Type #idea in a note and it auto-tags itself. Set up parent → child rules (Tag Settings) so tagging "react" also tags "code" and "learning" — your stuff finds its own home.',
+      'Tag once and forget. Type #idea in a note and it auto-tags itself. Set up parent → child rules in Tag rules so tagging "react" also tags "code" and "learning" — your stuff finds its own home.',
   },
   {
-    title: 'Spaces group things automatically.',
+    title: 'Channels group things automatically.',
     body:
-      'A "Space" is any group of files. Give it a tag rule (e.g. tag = "project-x") and every matching file shows up — no manual filing. Pin the ones you live in.',
+      'Give a channel a tag rule (e.g. tag = "project-x") and every matching file shows up — no manual filing. Pin the channels you live in to the top of your tray.',
   },
   {
     title: 'Press Play — sit back and graze.',
     body:
-      'Open any space or tag and hit Play. It auto-advances through your notes, links and media like a slideshow. Spacebar pauses, ← → skip, Esc exits. Great for review or just vibing.',
+      'Open any channel or tag and hit Play. It auto-advances through your notes, links and media like a slideshow. Spacebar pauses, ← → skip, Esc exits. Great for review or just vibing.',
   },
   {
-    title: 'Sanctuary, Vault, and Shared Spaces.',
+    title: 'Sharing & the Vault.',
     body:
-      'Top-right toggles Sanctuary mode (hides everything shared — only your private workspace). The Vault blurs locked tags & files until you type your PIN. To collaborate, mark a Space as "shared" and send the invite code — that\'s how anyone joins (Tray → Join a shared space).',
+      'Top-right toggles Sanctuary mode (hides every shared channel — only your Personal stays visible). The Vault blurs locked tags and files until you type your PIN. To share a channel, open it, pick an audience other than Personal, and send the invite code. To join one, paste a code into the tray.',
   },
 ];
 
 /**
- * Kickstarter — a five-step, soft floating coach card. Auto-shows on first
- * visit, persistable via localStorage. Re-openable from the Navbar "?" icon
- * by passing open prop. Never blocks the UI: always skippable.
+ * Kickstarter — a soft floating coach card. Auto-shows on first visit per
+ * `localStorage`, re-openable from the Navbar "?" button via the `open`
+ * prop. Always skippable.
  */
 export const Kickstarter = ({
   open,

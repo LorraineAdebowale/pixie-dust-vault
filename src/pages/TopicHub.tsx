@@ -382,19 +382,19 @@ const TopicHub = () => {
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  Topic
+                  Channel
                   <Badge
                     variant="outline"
                     className="text-[10px] uppercase tracking-wider gap-1"
                   >
-                    {isShared ? (
-                      <>
-                        <Globe className="w-3 h-3" /> Shared
-                      </>
+                    {audience === 'personal' ? (
+                      <><Lock className="w-3 h-3" /> Personal</>
+                    ) : audience === 'one_to_one' ? (
+                      <><Users className="w-3 h-3" /> 1-to-1</>
+                    ) : audience === 'group' ? (
+                      <><Users className="w-3 h-3" /> Group</>
                     ) : (
-                      <>
-                        <Lock className="w-3 h-3" /> Private
-                      </>
+                      <><Globe className="w-3 h-3" /> Public</>
                     )}
                   </Badge>
                 </p>
