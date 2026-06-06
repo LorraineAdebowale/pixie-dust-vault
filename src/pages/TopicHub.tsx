@@ -96,7 +96,8 @@ const TopicHub = () => {
   }, [topics, slug]);
 
   const isOwner = topic?.is_owner ?? false;
-  const isShared = topic?.visibility === 'shared';
+  const isShared = topic?.is_shared ?? false;
+  const audience = topic?.audience ?? 'personal';
 
   // Local state
   const [tags, setTags] = useState<string[]>([]);
@@ -144,15 +145,15 @@ const TopicHub = () => {
       const [t, manual] = await Promise.all([
         getTopicTags(topic.id),
         supabase
-          .from('topic_assets')
+          .from('channel_assets')
           .select('file_id, position, created_at')
-          .eq('topic_id', topic.id)
+          .eq('channel_id', topic.id)
           .order('position', { ascending: true })
           .order('created_at', { ascending: true }),
       ]);
       if (cancelled) return;
       setTags(t);
-      setManualIds((manual.data ?? []).map((r) => r.file_id));
+      setManualIds(((manual.data as any[]) ?? []).map((r) => r.file_id));
       setTagsLoading(false);
 
       if (isOwner && isShared) {
@@ -256,11 +257,9 @@ const TopicHub = () => {
     if (ok) navigate('/');
   };
 
-  const handleToggleVisibility = async () => {
+  const handleSetAudience = async (next: 'personal' | 'one_to_one' | 'group' | 'public') => {
     if (!topic) return;
-    await updateTopic(topic.id, {
-      visibility: topic.visibility === 'shared' ? 'private' : 'shared',
-    });
+    await updateTopic(topic.id, { audience: next });
   };
 
   const handleAddAssets = async (ids: string[]) => {
