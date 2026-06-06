@@ -1,85 +1,67 @@
-## The problem you're describing
+## Goal
 
-Three separate things tangled together:
+One word, one concept, one set of tables. Everything a user collects lives in a **Channel**. A Channel has an **audience** that mirrors the tag categories already used in Tag Settings:
 
-1. **The Home page bombards you.** Every topic, every smart collection, all stacked in front of you the moment you log in.
-2. **Terminology drift.** We've been saying "channels", "topics", "hubs", "brackets", "playlists" — and they're mostly the same thing wearing different costumes. Your brain is right to be confused.
-3. **No onboarding.** You built a sophisticated system (Sanctuary/Admin, Vault, statuses, channels) and there's no gentle introduction to it.
+| Audience    | Who can see it                              | Invite code? |
+| ----------- | ------------------------------------------- | ------------ |
+| Personal    | Only me (default, the old "private")        | No           |
+| 1-to-1      | Me + one other person I invite              | Yes          |
+| Group       | Me + anyone with the code                   | Yes          |
+| Public      | Anyone signed in (discoverable)             | Yes          |
 
-Here's the elegant fix.
+"Topic", "Playlist", "Subject", "Space" disappear from the UI and the code.
 
----
+## User journey (after the change)
 
-## 1. The new Home — "Just dive in"
+1. Land on the calm Home — search + Add new + tray edge.
+2. Open the tray → **Your channels** (personal ones pinned first), **Joined channels**, Favourites, Recent.
+3. **+ New channel** → name only. Created as Personal.
+4. Inside a channel, a single **Share** button opens a dialog that lets the user pick 1-to-1 / Group / Public, generates an invite code, and from that moment the channel is shared. "Make personal again" reverses it and revokes the code.
+5. **Join a channel** in the tray → paste code → preview → join.
+6. Play, Vault, Sanctuary, Tags all keep working — they're orthogonal to this rename.
 
-Strip the front page down to almost nothing. One breath, one action.
+## Database migration (single migration, then a code pass)
 
-```text
-       Good evening, Lou.
-       Take your time.
+Backfill first, drop second — all in one migration so it's atomic.
 
-   ┌─────────────────────────────┐
-   │  🔍  What's on your mind?   │   ← search + capture in one
-   └─────────────────────────────┘
+1. Add `topics.audience text not null default 'personal'` with check `('personal','one_to_one','group','public')`. Map current rows: `visibility='private' → 'personal'`, `'shared' → 'group'` (safe default; user can re-pick).
+2. Backfill `playlists` → `topics` (audience=`personal`, smart_type preserved, legacy_playlist_id set). Backfill `playlist_items` → `topic_assets`.
+3. Backfill `shared_subjects` → `topics` (audience=`group`, invite_code preserved, legacy_subject_id set). Backfill `subject_tags` → `topic_tags`, `subject_subscriptions` → `topic_subscriptions`.
+4. Rename `topics` → `channels` and all child tables: `topic_assets`→`channel_assets`, `topic_tags`→`channel_tags`, `topic_subscriptions`→`channel_subscriptions`. Update FKs, indexes, RLS policies, helper functions (`is_topic_owner` → `is_channel_member`, etc.), RPCs (`redeem_topic_invite` → `redeem_channel_invite`, same for preview).
+5. Drop legacy tables: `playlists`, `playlist_items`, `shared_subjects`, `subject_tags`, `subject_subscriptions`.
+6. Keep `visibility` column for one release as a generated mirror of `audience` so nothing crashes mid-deploy; remove in follow-up.
 
-         [ + Add something new ]
+Counts to migrate: 4 playlists / 12 playlist_items / 6 shared_subjects / 8 subject_tags / 5 subject_subscriptions. Topic tables already populated (13/12/30/12) — preserved as-is.
 
-              ───── ⌄ ─────         ← tiny "open tray" handle
-```
+## Code pass
 
-That's it. No topic grid. No favourites tile. No library count. Just you, a search box, and a capture button.
+- Rename hook `useTopics` → `useChannels`; delete `useSubjects`, `usePlaylists`. Update every call site (~25 files).
+- Rename components/pages: `TopicHub` → `ChannelPage`, `TopicNavBar` → `ChannelNavBar`, `AddFilesToTopicDialog` → `AddFilesToChannelDialog`, `AddToTopicMenu` → `AddToChannelMenu`, `JoinSpaceDialog` → `JoinChannelDialog`, `PlaylistNavBar`/`AddFilesToPlaylistDialog`/`AddToPlaylistMenu`/`PlaylistView`/`Subjects`/`SubjectDetail`/`JoinSubject` removed.
+- Routes: keep `/t/:slug` working (redirect-friendly) but introduce canonical `/c/:slug`. `LegacyTopicRedirect` updated to also redirect `/playlist/:id`, `/subjects/:id`, and old `/t/:slug` URLs.
+- Replace the visibility toggle inside the channel editor with a **Share** dialog: audience picker (4 options with the descriptions above), copy-code button, "Stop sharing" destructive action.
+- HomeTray: section labels become "Your channels" / "Joined channels"; "+ New" creates a Personal channel; Join button opens the renamed dialog.
+- Kickstarter: rewrite 6 steps using "Channel" everywhere, and insert a new step 2:
+   > **What's a Channel?** Any collection of stuff — notes, files, links, drawings. Keep it Personal, share it 1-to-1, with a Group, or make it Public. You choose per channel and can change your mind anytime.
+- Search-and-replace pass across remaining strings ("topic", "playlist", "subject", "space") → "channel". Keep DB column `legacy_playlist_id` / `legacy_subject_id` in the migration only.
 
-Everything else lives in a **Tray** that slides up from the bottom (or in from the side on desktop) when you pull the handle or press `T`. The tray is where Favourites, All Files, Pinned Topics, and Recent live — and **you choose** what shows there and in what order (drag to reorder, star to pin, hide what you don't want).
+## Security
 
-The tray remembers its state. Closed by default for a calm landing. If you ever want it open by default, one toggle in settings flips that.
+- RLS policies copied verbatim under the new names; `is_channel_owner` + `is_channel_member` replace the topic/subject pair.
+- Public channels: add a new SELECT policy `audience = 'public'` so any authenticated user can view them; subscription still required for 1-to-1/group.
+- Invite-code RPC remains `SECURITY DEFINER`; for public channels it auto-subscribes on first visit.
+- Vault, tag-personal protection, and the "no personal tags leak through shared channels" check (`tags_have_personal`) are untouched.
 
-## 2. Rename "channels" → "Spaces", once and for all
+## Out of scope (call out for a later pass)
 
-Right now we have:
-- **Topics** (the actual DB table — your groupings of files)
-- **Channels / Brackets** (the four privacy buckets — Personal / 1:1 / Group / Public)
-- **Hubs** (what we called 1:1 topics in the spec)
-- **Playlists** (legacy, redirects to topics)
+- Public channel discovery page (just routing + RLS now; UI later).
+- Per-member permissions inside 1-to-1 / Group (today everyone is read-only subscriber — unchanged).
+- Real-time presence / chat inside channels.
 
-Single vocabulary going forward:
+## Deliverables checklist
 
-| You see          | What it actually is                                                |
-|------------------|--------------------------------------------------------------------|
-| **Space**        | A topic — any group of files you've made (replaces "topic"/"playlist"/"hub" in the UI) |
-| **Sanctuary**    | Your private Personal Workspace bracket — only you ever see it    |
-| **Shared Space** | A Space you've made `visibility = shared` and invited someone to  |
-| **Vault**        | The locked / blurred files protected by your PIN                  |
-
-So: **to "subscribe to a channel" = redeem an invite code to a Shared Space.** That's the same `redeem_topic_invite` RPC we already have — we just surface it properly. I'll add a visible **"Join a shared space"** button (with an invite-code field) inside the tray and inside Add New, so it stops being hidden.
-
-## 3. First-run Kickstarter guide
-
-A 5-step gentle walkthrough that runs once on first login (and is re-openable from a `?` button in the navbar). Not a modal wall of text — a soft floating card that highlights one element at a time:
-
-1. **"This is your search & capture."** Anything you type here finds existing notes or starts a new one.
-2. **"Add new = everything."** Upload, link, write, draw — one button.
-3. **"Pull the tray for your stuff."** Favourites, your Spaces, recent items.
-4. **"Sanctuary vs Admin."** Toggle in the top right. Sanctuary hides every shared space; Admin shows everything.
-5. **"Vault for secrets."** Lock any tag or file; unlock with your PIN; auto-relocks after 5 min.
-
-Progress saved in `localStorage` (`kickstarter-done: 1`). One sentence per step, a "Skip" link always visible, never blocks the UI.
-
-## 4. What changes, file by file (technical)
-
-- **`src/pages/Home.tsx`** — strip down to greeting + search button + Add New button + a `<HomeTray />` handle. Remove the inline topics grid and smart-collection tiles.
-- **`src/components/HomeTray.tsx`** *(new)* — bottom-sheet on mobile (use existing `Drawer` from vaul), side-sheet on desktop (use `Sheet`). Sections: Pinned Spaces, Favourites, All Files, Recent, Join a shared space. Drag handles + star to pin/unpin per section. Layout persisted to `localStorage` (`home-tray-layout`).
-- **`src/hooks/useHomeTray.ts`** *(new)* — tiny store for open-state + section order + which sections are hidden.
-- **`src/components/Kickstarter.tsx`** *(new)* — 5-step floating coach-mark sequence. Triggered on first load when `localStorage.kickstarter-done` is missing; re-openable via a `?` icon added to `Navbar`.
-- **`src/components/JoinSpaceDialog.tsx`** *(new, thin)* — invite-code input → calls the existing `redeem_topic_invite` RPC → toast + navigate to the space. Wired into the tray and `AddNewDialog`.
-- **Copy pass** across `Navbar`, `AddNewDialog`, `ContentSidebar`, `TopicHub`, `Home`: every visible "Topic"/"Playlist"/"Hub"/"Channel" string becomes "Space" (or "Shared Space" where privacy matters). DB tables stay as-is — purely a label change.
-- **No DB migrations.** All four "brackets" already exist via `tags.category` (`personal` / `one_to_one` / `group` / `public`) and the Sanctuary/Admin toggle already filters them. No schema work needed for this round.
-
-## 5. What I am NOT doing in this pass
-
-- Not changing the privacy model, RLS, or status logic — that's solid.
-- Not touching the Vault behaviour — only adding it to the Kickstarter copy.
-- Not removing topics from anywhere else — `ContentSidebar`, `/t/:slug`, search all keep working. Home is the only page getting the calm treatment.
-
----
-
-Approve this and I'll build it. If you'd rather the tray opens from the side instead of the bottom on desktop, or you want a different word than "Space", say so before I start and I'll bake it in.
+- [ ] One migration: add audience, backfill, rename tables, drop legacy, rewrite RLS + RPCs.
+- [ ] Hook/component/page renames + dead-code deletion.
+- [ ] Share dialog + audience picker.
+- [ ] HomeTray + Kickstarter copy rewrite with glossary step.
+- [ ] Legacy URL redirects intact.
+- [ ] Manual smoke: create personal → share as group → join from second account → play → vault → unshare.
