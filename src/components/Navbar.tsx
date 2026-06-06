@@ -153,12 +153,23 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => setTrayOpen(true)}
+              className="gap-1.5 px-2 sm:px-3"
+              title="Open your tray (⌘J)"
+            >
+              <PanelRight className="w-4 h-4" />
+              <span className="hidden md:inline text-xs">Tray</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setTourOpen(true)}
               className="px-2 sm:px-3"
               title="How to use this app"
             >
               <HelpCircle className="w-4 h-4" />
             </Button>
+
             <Button variant="ghost" size="sm" onClick={signOut} className="px-2 sm:px-3" title="Sign Out">
               <LogOut className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Sign Out</span>
