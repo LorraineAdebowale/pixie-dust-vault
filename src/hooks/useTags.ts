@@ -200,6 +200,7 @@ export const useTags = () => {
     setAssetTags,
     getAssetTagNames,
     updateTagCategory,
+    toggleTagLocked,
     deleteTag,
   };
 };
