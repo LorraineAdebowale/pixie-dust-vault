@@ -35,20 +35,26 @@ export const Navbar = () => {
   const [addNewOpen, setAddNewOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const { adminMode, toggleAdminMode } = useAdminMode();
+  const [, setTrayOpen] = useTrayOpen();
 
-  // Cmd/Ctrl+K to open search
+  // Cmd/Ctrl+K to open search, Cmd/Ctrl+J to toggle tray
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((v) => !v);
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setTrayOpen(true);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [setTrayOpen]);
 
   return (
+
     <>
       <nav className="glass-card border-b border-glass-border/50 px-3 sm:px-6 py-3 sm:py-4">
         <div className="flex items-center justify-between gap-2 max-w-7xl mx-auto">
