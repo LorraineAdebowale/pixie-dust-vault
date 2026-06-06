@@ -165,7 +165,7 @@ export const Navbar = () => {
               size="sm"
               onClick={() => setTrayOpen(true)}
               className="gap-1.5 px-2 sm:px-3"
-              title="Open your tray (⌘J)"
+              title="Open your tray (press T)"
             >
               <PanelRight className="w-4 h-4" />
               <span className="hidden md:inline text-xs">Tray</span>
