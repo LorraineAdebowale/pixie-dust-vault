@@ -1,7 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/contexts/AuthContext';
 import { Kickstarter } from '@/components/Kickstarter';
+import { Button } from '@/components/ui/button';
+import { Search, Plus } from 'lucide-react';
+import { GlobalSearch } from '@/components/GlobalSearch';
+import { AddNewDialog } from '@/components/AddNewDialog';
+
 
 
 const greetingFor = (date = new Date()) => {
