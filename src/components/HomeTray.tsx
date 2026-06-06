@@ -1,13 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from '@/components/ui/sheet';
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -29,6 +22,7 @@ import {
   ArrowDown,
   Sparkles,
   Plus,
+  Search,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHomeTray, TraySection } from '@/hooks/useHomeTray';
@@ -36,19 +30,21 @@ import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
 import { useAdminMode } from '@/hooks/useAdminMode';
 import { JoinSpaceDialog } from '@/components/JoinSpaceDialog';
+import { GlobalSearch } from '@/components/GlobalSearch';
+import { AddNewDialog } from '@/components/AddNewDialog';
 import { toast } from 'sonner';
 
 interface Props {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
+  /** Optional className for outer wrapper (lets caller control width/positioning). */
+  className?: string;
 }
 
 /**
- * HomeTray — the slide-out drawer that holds Favourites, Spaces, All files,
- * Recent, and Join. Closed by default so the Home page stays calm. The user
- * can reorder, hide, and choose whether it auto-opens.
+ * HomeTray — permanently visible side panel containing Search, Add new,
+ * Favourites, Channels, All files, Recent, and Join. Always rendered so the
+ * user never has to hunt for it.
  */
-export const HomeTray = ({ open, onOpenChange }: Props) => {
+export const HomeTray = ({ className }: Props) => {
   const { visibleOrder, hidden, order, move, toggleHidden, defaultOpen, setDefaultOpen } =
     useHomeTray();
   const { topics, createTopic } = useTopics();
@@ -56,6 +52,8 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
   const { files } = useFiles({ includeThumbnails: false });
   const [customise, setCustomise] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [addNewOpen, setAddNewOpen] = useState(false);
   const [newSpaceOpen, setNewSpaceOpen] = useState(false);
   const [newSpaceName, setNewSpaceName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -85,7 +83,6 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
             subtitle={`${favCount} ${favCount === 1 ? 'item' : 'items'}`}
             icon={<Heart className="w-5 h-5" />}
             tone="accent"
-            onNav={() => onOpenChange(false)}
           />
         );
       case 'all':
@@ -97,7 +94,6 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
             subtitle={`${files.length} ${files.length === 1 ? 'item' : 'items'}`}
             icon={<Library className="w-5 h-5" />}
             tone="primary"
-            onNav={() => onOpenChange(false)}
           />
         );
       case 'spaces':
@@ -130,7 +126,7 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
                 <span className="text-sm">Create your first channel</span>
               </button>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {(pinnedSpaces.length ? pinnedSpaces : allSpaces.slice(0, 6)).map((t) => (
                   <SectionLink
                     key={t.id}
@@ -140,7 +136,6 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
                     icon={<Library className="w-5 h-5" />}
                     tone="muted"
                     pinned={t.pinned}
-                    onNav={() => onOpenChange(false)}
                   />
                 ))}
               </div>
@@ -161,7 +156,6 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
                   <li key={f.id}>
                     <Link
                       to={`/c/${(f as any).slug || f.id}`}
-                      onClick={() => onOpenChange(false)}
                       className="flex items-center gap-3 px-3 py-2 hover:bg-muted/40 transition-colors"
                     >
                       <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -184,7 +178,7 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium">Join a channel</div>
               <div className="text-xs text-muted-foreground">
-                Got an invite code from someone? Redeem it here.
+                Got an invite code? Redeem it here.
               </div>
             </div>
           </button>
@@ -194,25 +188,49 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
-          className="w-full sm:max-w-md overflow-y-auto"
-        >
-          <SheetHeader>
-            <SheetTitle className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" /> Your tray
-            </SheetTitle>
-            <SheetDescription>
-              Everything you need, hidden until you ask for it.
-            </SheetDescription>
-          </SheetHeader>
+      <aside
+        className={cn(
+          'flex flex-col w-full lg:w-80 xl:w-96 shrink-0 border-l border-border/60 bg-card/40 backdrop-blur-sm',
+          'lg:fixed lg:right-0 lg:top-16 lg:bottom-0 lg:h-[calc(100vh-4rem)] overflow-y-auto',
+          className,
+        )}
+        aria-label="Tray"
+      >
+        <div className="p-4 sm:p-5 space-y-5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-semibold">Your tray</h2>
+          </div>
 
-          <div className="mt-5 space-y-5">
+          {/* Permanent Search trigger */}
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="w-full flex items-center gap-2 rounded-xl border border-border/60 bg-background/60 hover:bg-background px-3 py-2.5 text-left transition-colors"
+            aria-label="Search"
+          >
+            <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+            <span className="text-sm text-muted-foreground flex-1 truncate">
+              Search files, tags, channels…
+            </span>
+            <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              ⌘K
+            </kbd>
+          </button>
+
+          {/* Permanent New button */}
+          <Button
+            onClick={() => setAddNewOpen(true)}
+            className="w-full gap-2"
+            variant="default"
+          >
+            <Plus className="w-4 h-4" /> New
+          </Button>
+
+          <div className="space-y-5">
             {visibleOrder.map(renderSection)}
           </div>
 
-          <div className="mt-6 pt-4 border-t border-border/60 space-y-3">
+          <div className="pt-4 border-t border-border/60 space-y-3">
             <button
               onClick={() => setCustomise((v) => !v)}
               className="text-xs text-muted-foreground hover:text-foreground"
@@ -276,8 +294,11 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
               </div>
             )}
           </div>
-        </SheetContent>
-      </Sheet>
+        </div>
+      </aside>
+
+      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
       <JoinSpaceDialog open={joinOpen} onOpenChange={setJoinOpen} />
       <Dialog
         open={newSpaceOpen}
@@ -307,7 +328,6 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
                 if (t) {
                   setNewSpaceOpen(false);
                   setNewSpaceName('');
-                  onOpenChange(false);
                   navigate(`/t/${t.slug || t.id}`);
                 }
               }
@@ -326,7 +346,6 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
                 if (t) {
                   setNewSpaceOpen(false);
                   setNewSpaceName('');
-                  onOpenChange(false);
                   toast.success(`Channel “${t.name}” created`);
                   navigate(`/t/${t.slug || t.id}`);
                 }
@@ -348,10 +367,9 @@ interface SLProps {
   icon: React.ReactNode;
   tone: 'primary' | 'accent' | 'muted';
   pinned?: boolean;
-  onNav?: () => void;
 }
 
-const SectionLink = ({ to, title, subtitle, icon, tone, pinned, onNav }: SLProps) => {
+const SectionLink = ({ to, title, subtitle, icon, tone, pinned }: SLProps) => {
   const toneClass =
     tone === 'primary'
       ? 'bg-primary/10 text-primary'
@@ -361,7 +379,6 @@ const SectionLink = ({ to, title, subtitle, icon, tone, pinned, onNav }: SLProps
   return (
     <Link
       to={to}
-      onClick={onNav}
       className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/60 hover:bg-card px-3 py-3 transition-colors"
     >
       <div
