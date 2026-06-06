@@ -302,7 +302,10 @@ export const HomeTray = (_props: Props) => {
             )}
           </div>
         </div>
-      </aside>
+          </div>
+        </SheetContent>
+      </Sheet>
+
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
