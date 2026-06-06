@@ -181,6 +181,8 @@ export const Navbar = () => {
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
       <Kickstarter open={tourOpen || undefined} onOpenChange={setTourOpen} />
+      <HomeTray />
     </>
+
   );
 };
