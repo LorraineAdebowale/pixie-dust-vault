@@ -25,6 +25,8 @@ const greetingFor = (date = new Date()) => {
  */
 export const Home = () => {
   const { user } = useAuth();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [addNewOpen, setAddNewOpen] = useState(false);
 
   const name = useMemo(() => {
     const meta: any = user?.user_metadata || {};
@@ -53,17 +55,42 @@ export const Home = () => {
               {greeting}{name ? `, ${name}` : ''}.
             </h1>
             <p className="text-muted-foreground text-base">
-              Take your time. Open your tray whenever you need it.
+              Take your time. Press <kbd className="px-1.5 py-0.5 rounded border border-border bg-muted/40 text-[11px]">T</kbd> to open your tray.
             </p>
           </header>
+
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => setSearchOpen(true)}
+              className="gap-2"
+            >
+              <Search className="w-4 h-4" />
+              Search
+              <kbd className="ml-1 inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                ⌘K
+              </kbd>
+            </Button>
+            <Button
+              size="lg"
+              onClick={() => setAddNewOpen(true)}
+              className="gap-2 electric-glow"
+            >
+              <Plus className="w-4 h-4" />
+              Create new
+            </Button>
+          </div>
         </div>
       </main>
 
+      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
       <Kickstarter />
-
     </div>
   );
 };
+
 
 
 export default Home;
