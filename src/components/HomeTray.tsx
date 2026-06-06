@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sheet,
   SheetContent,
@@ -7,6 +7,15 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
   Heart,
@@ -19,12 +28,14 @@ import {
   ArrowUp,
   ArrowDown,
   Sparkles,
+  Plus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHomeTray, TraySection } from '@/hooks/useHomeTray';
 import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
 import { JoinSpaceDialog } from '@/components/JoinSpaceDialog';
+import { toast } from 'sonner';
 
 interface Props {
   open: boolean;
@@ -39,10 +50,14 @@ interface Props {
 export const HomeTray = ({ open, onOpenChange }: Props) => {
   const { visibleOrder, hidden, order, move, toggleHidden, defaultOpen, setDefaultOpen } =
     useHomeTray();
-  const { topics } = useTopics();
+  const { topics, createTopic } = useTopics();
   const { files } = useFiles({ includeThumbnails: false });
   const [customise, setCustomise] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [newSpaceOpen, setNewSpaceOpen] = useState(false);
+  const [newSpaceName, setNewSpaceName] = useState('');
+  const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
 
   const favCount = files.filter((f) => f.favorite).length;
   const pinnedSpaces = topics.filter((t) => t.pinned);
@@ -88,14 +103,28 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
               <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 Your spaces
               </h3>
-              <span className="text-[10px] text-muted-foreground">
-                {allSpaces.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-muted-foreground">
+                  {allSpaces.length}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-[11px] gap-1"
+                  onClick={() => setNewSpaceOpen(true)}
+                >
+                  <Plus className="w-3 h-3" /> New
+                </Button>
+              </div>
             </div>
             {allSpaces.length === 0 ? (
-              <p className="text-xs text-muted-foreground px-1 py-2">
-                No spaces yet. Create one with Add new.
-              </p>
+              <button
+                onClick={() => setNewSpaceOpen(true)}
+                className="w-full flex items-center gap-2 rounded-xl border border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 px-3 py-3 text-left transition-colors"
+              >
+                <Plus className="w-4 h-4 text-primary" />
+                <span className="text-sm">Create your first space</span>
+              </button>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(pinnedSpaces.length ? pinnedSpaces : allSpaces.slice(0, 6)).map((t) => (
@@ -246,6 +275,64 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
         </SheetContent>
       </Sheet>
       <JoinSpaceDialog open={joinOpen} onOpenChange={setJoinOpen} />
+      <Dialog
+        open={newSpaceOpen}
+        onOpenChange={(o) => {
+          setNewSpaceOpen(o);
+          if (!o) setNewSpaceName('');
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New space</DialogTitle>
+            <DialogDescription>
+              A space groups related files together — like a project, subject or theme.
+              You can add tag rules later so files file themselves in automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            autoFocus
+            placeholder="e.g. Project X, English Lit, Garden ideas…"
+            value={newSpaceName}
+            onChange={(e) => setNewSpaceName(e.target.value)}
+            onKeyDown={async (e) => {
+              if (e.key === 'Enter' && newSpaceName.trim() && !creating) {
+                setCreating(true);
+                const t = await createTopic({ name: newSpaceName.trim() });
+                setCreating(false);
+                if (t) {
+                  setNewSpaceOpen(false);
+                  setNewSpaceName('');
+                  onOpenChange(false);
+                  navigate(`/t/${t.slug || t.id}`);
+                }
+              }
+            }}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNewSpaceOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!newSpaceName.trim() || creating}
+              onClick={async () => {
+                setCreating(true);
+                const t = await createTopic({ name: newSpaceName.trim() });
+                setCreating(false);
+                if (t) {
+                  setNewSpaceOpen(false);
+                  setNewSpaceName('');
+                  onOpenChange(false);
+                  toast.success(`Space “${t.name}” created`);
+                  navigate(`/t/${t.slug || t.id}`);
+                }
+              }}
+            >
+              {creating ? 'Creating…' : 'Create space'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
