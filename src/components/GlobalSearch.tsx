@@ -135,7 +135,7 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
                   <CommandItem
                     key={tag}
                     value={`tag-${tag}`}
-                    onSelect={() => goto("/tags")}
+                    onSelect={() => goto(`/tag/${encodeURIComponent(tag)}`)}
                   >
                     <Hash className="w-4 h-4 mr-2 text-muted-foreground" />
                     <span>{tag}</span>
