@@ -216,29 +216,43 @@ export const FileCard = ({
           className
         )}
         style={style}
-        draggable
-        onDragStart={handleDragStart}
+        draggable={!obscure}
+        onDragStart={obscure ? (e) => e.preventDefault() : handleDragStart}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={handleCardClick}
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
-          {file.type === 'image' && file.thumbnail ? (
-            <img
-              src={file.thumbnail}
-              alt={file.name}
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-            />
-          ) : (
-            // Skip stored hero/canvas snapshots in the grid — they tank load
-            // performance. Show the friendly TitleThumbnail tile instead so
-            // the wall stays scannable and fast.
-            <TitleThumbnail file={file} />
+          <div className={cn(obscure && 'blur-2xl scale-110')}>
+            {file.type === 'image' && file.thumbnail ? (
+              <img
+                src={file.thumbnail}
+                alt={obscure ? 'Locked' : file.name}
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+              />
+            ) : (
+              // Skip stored hero/canvas snapshots in the grid — they tank load
+              // performance. Show the friendly TitleThumbnail tile instead so
+              // the wall stays scannable and fast.
+              <TitleThumbnail file={file} />
+            )}
+          </div>
+
+          {obscure && (
+            <button
+              type="button"
+              onClick={(e) => { stop(e); requireUnlock(); }}
+              className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-background/40 backdrop-blur-md text-foreground"
+              title="Locked — tap to unlock"
+            >
+              <Lock className="w-8 h-8 text-amber-500" />
+              <span className="text-xs font-medium">Locked</span>
+            </button>
           )}
 
-          {file.status === 'draft' && (
+          {!obscure && file.status === 'draft' && (
             <div className="absolute top-2 left-2 z-10 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/90 text-amber-950 shadow-sm">
               Draft
             </div>
