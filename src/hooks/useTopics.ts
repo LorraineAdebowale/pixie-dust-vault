@@ -532,6 +532,8 @@ export const useTopics = () => {
     refetch: fetchAll,
     createTopic,
     updateTopic,
+    uniqueChannelSlug,
+    slugifyChannel,
     deleteTopic,
     togglePin,
     addAssetsToTopic,
