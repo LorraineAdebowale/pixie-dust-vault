@@ -19,7 +19,10 @@ import {
   ExternalLink,
   StickyNote,
   PenLine,
+  Lock,
+  Unlock,
 } from "lucide-react";
+import { useVault } from "@/hooks/useVault";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,6 +72,8 @@ export interface FileItem {
   status?: 'draft' | 'published';
   /** Short plain-text preview (notes/canvases) for fallback thumbnails. */
   bodySnippet?: string | null;
+  /** Confidential — must be unlocked via PIN to view. */
+  locked?: boolean;
 }
 
 interface FileCardProps {
@@ -84,6 +89,10 @@ interface FileCardProps {
   onRename?: (file: FileItem, newName: string) => void;
   onPreview?: (file: FileItem) => void;
   onUpdateTags?: (file: FileItem, tags: string[]) => void | Promise<void>;
+  /** Toggle the LOCKED flag on this file. */
+  onToggleLocked?: (file: FileItem, locked: boolean) => void | Promise<void>;
+  /** Locked-tag lookup so cards inherit lock from any tag. */
+  lockedTagNames?: Set<string>;
 }
 
 const getFileIcon = (type: FileItem['type']) => {
