@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { useHomeTray, TraySection } from '@/hooks/useHomeTray';
 import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
+import { useAdminMode } from '@/hooks/useAdminMode';
 import { JoinSpaceDialog } from '@/components/JoinSpaceDialog';
 import { toast } from 'sonner';
 
@@ -51,6 +52,7 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
   const { visibleOrder, hidden, order, move, toggleHidden, defaultOpen, setDefaultOpen } =
     useHomeTray();
   const { topics, createTopic } = useTopics();
+  const { adminMode } = useAdminMode();
   const { files } = useFiles({ includeThumbnails: false });
   const [customise, setCustomise] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -60,8 +62,10 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
   const navigate = useNavigate();
 
   const favCount = files.filter((f) => f.favorite).length;
-  const pinnedSpaces = topics.filter((t) => t.pinned);
-  const allSpaces = topics;
+  // In Sanctuary mode, only personal (private) channels are shown.
+  const visibleTopics = adminMode ? topics : topics.filter((t: any) => (t.audience ?? 'personal') === 'personal');
+  const pinnedSpaces = visibleTopics.filter((t) => t.pinned);
+  const allSpaces = visibleTopics;
   const recent = [...files]
     .sort((a: any, b: any) => {
       const av = a.created_at ?? a.uploadDate ?? '';
