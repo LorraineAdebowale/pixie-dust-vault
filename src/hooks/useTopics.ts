@@ -171,7 +171,7 @@ export const useTopics = () => {
   const updateTopic = async (
     id: string,
     patch: Partial<
-      Pick<Topic, 'name' | 'description' | 'color' | 'icon' | 'audience' | 'pinned'>
+      Pick<Topic, 'name' | 'slug' | 'description' | 'color' | 'icon' | 'audience' | 'pinned'>
     >
   ) => {
     const { error } = await supabase.from('channels').update(patch as any).eq('id', id);
@@ -182,6 +182,38 @@ export const useTopics = () => {
     await fetchAll();
     return true;
   };
+
+  /** Slugify a string the same way the DB trigger does. */
+  const slugifyChannel = (text: string) =>
+    text
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/[\s-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80);
+
+  /** Find a slug that doesn't collide with another channel owned by the same user. */
+  const uniqueChannelSlug = useCallback(
+    async (userId: string, base: string, ignoreId?: string) => {
+      const root = slugifyChannel(base) || 'channel';
+      let attempt = 0;
+      while (attempt < 25) {
+        const candidate = attempt === 0 ? root : `${root}-${attempt + 1}`;
+        let q = supabase
+          .from('channels')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('slug', candidate);
+        if (ignoreId) q = q.neq('id', ignoreId);
+        const { data } = await q.maybeSingle();
+        if (!data) return candidate;
+        attempt += 1;
+      }
+      return `${root}-${Date.now().toString(36)}`;
+    },
+    [],
+  );
 
   const deleteTopic = async (id: string) => {
     const { error } = await supabase.from('channels').delete().eq('id', id);
@@ -500,6 +532,8 @@ export const useTopics = () => {
     refetch: fetchAll,
     createTopic,
     updateTopic,
+    uniqueChannelSlug,
+    slugifyChannel,
     deleteTopic,
     togglePin,
     addAssetsToTopic,

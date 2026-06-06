@@ -39,6 +39,7 @@ import {
   Trash2,
   Users,
   GripVertical,
+  Link2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -66,6 +67,8 @@ const TopicHub = () => {
     loading: topicsLoading,
     refetch,
     updateTopic,
+    uniqueChannelSlug,
+    slugifyChannel,
     deleteTopic,
     unsubscribe,
     getTopicTags,
@@ -116,6 +119,50 @@ const TopicHub = () => {
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [manualIds, setManualIds] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [slugDialogOpen, setSlugDialogOpen] = useState(false);
+  const [proposedSlug, setProposedSlug] = useState('');
+  const [slugBusy, setSlugBusy] = useState(false);
+
+  // Slug ⇄ name sync — mirrors the file/content title→URL flow.
+  const proposedSlugFromName = useMemo(
+    () => (topic ? slugifyChannel(topic.name || '') : ''),
+    [topic, slugifyChannel],
+  );
+  const slugOutOfSync = !!(
+    topic && isOwner && proposedSlugFromName && proposedSlugFromName !== topic.slug
+  );
+
+  const openSlugDialog = useCallback(async () => {
+    if (!topic) return;
+    const base = proposedSlugFromName || topic.slug || 'channel';
+    if (base === topic.slug) {
+      toast.info('URL already matches the name');
+      return;
+    }
+    setSlugBusy(true);
+    try {
+      const next = await uniqueChannelSlug(topic.user_id, base, topic.id);
+      setProposedSlug(next);
+      setSlugDialogOpen(true);
+    } finally {
+      setSlugBusy(false);
+    }
+  }, [topic, proposedSlugFromName, uniqueChannelSlug]);
+
+  const confirmSlugChange = useCallback(async () => {
+    if (!topic || !proposedSlug) return;
+    setSlugBusy(true);
+    try {
+      const ok = await updateTopic(topic.id, { slug: proposedSlug });
+      if (ok) {
+        setSlugDialogOpen(false);
+        toast.success('URL updated');
+        navigate(`/t/${proposedSlug}`, { replace: true });
+      }
+    } finally {
+      setSlugBusy(false);
+    }
+  }, [topic, proposedSlug, updateTopic, navigate]);
 
   // Resolve (and seed if missing) the enforced tag whenever the add dialog
   // opens, then refresh local topic tag rules so the new asset shows up via
@@ -425,6 +472,28 @@ const TopicHub = () => {
                     {topic.name}
                   </h1>
                 )}
+                {/* URL chip — click to sync with the renamed channel. */}
+                <button
+                  type="button"
+                  onClick={slugOutOfSync ? openSlugDialog : undefined}
+                  disabled={!slugOutOfSync || slugBusy}
+                  title={
+                    !isOwner
+                      ? `/t/${topic.slug}`
+                      : slugOutOfSync
+                      ? 'URL is out of sync with the name — click to update'
+                      : 'URL matches the name'
+                  }
+                  className={cn(
+                    'group inline-flex items-center gap-1 text-xs truncate max-w-[40ch] px-1.5 py-0.5 rounded transition',
+                    slugOutOfSync
+                      ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer'
+                      : 'text-muted-foreground cursor-default',
+                  )}
+                >
+                  <span className="truncate">/t/{topic.slug}</span>
+                  {slugOutOfSync && <Link2 className="w-3 h-3 shrink-0" />}
+                </button>
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -844,6 +913,35 @@ const TopicHub = () => {
           }}
         />
       )}
+
+      <AlertDialog open={slugDialogOpen} onOpenChange={setSlugDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Update URL to match the name?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm">
+                <p>
+                  Any existing links, bookmarks, or invite-code previews
+                  pointing to the old URL will stop working. The channel name
+                  itself won't change.
+                </p>
+                <div className="rounded-md border border-border bg-muted/40 p-2 font-mono text-xs space-y-1">
+                  <div className="text-muted-foreground line-through">
+                    /t/{topic?.slug}
+                  </div>
+                  <div className="text-foreground">/t/{proposedSlug}</div>
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={slugBusy}>Keep current URL</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmSlugChange} disabled={slugBusy}>
+              {slugBusy ? 'Updating…' : 'Update URL'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
