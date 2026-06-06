@@ -316,10 +316,11 @@ export const TagCloud = () => {
                                 key={tag}
                                 variant="secondary"
                                 className="text-xs cursor-pointer hover:bg-primary/20"
-                                onClick={() => setSelectedTag(tag)}
+                                onClick={() => navigate(`/tag/${encodeURIComponent(tag)}`)}
                               >
                                 {tag}
                               </Badge>
+
                             ))}
                         </div>
                       </div>
