@@ -54,8 +54,8 @@ export const Home = () => {
         </div>
       </main>
 
-      <HomeTray />
       <Kickstarter />
+
     </div>
   );
 };
