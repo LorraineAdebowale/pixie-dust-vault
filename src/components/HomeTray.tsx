@@ -48,10 +48,11 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
   const pinnedSpaces = topics.filter((t) => t.pinned);
   const allSpaces = topics;
   const recent = [...files]
-    .sort(
-      (a, b) =>
-        new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()
-    )
+    .sort((a: any, b: any) => {
+      const av = a.created_at ?? a.uploadDate ?? '';
+      const bv = b.created_at ?? b.uploadDate ?? '';
+      return String(bv).localeCompare(String(av));
+    })
     .slice(0, 6);
 
   const renderSection = (s: TraySection) => {
