@@ -140,6 +140,15 @@ export const Navbar = () => {
                 ⌘K
               </kbd>
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setTourOpen(true)}
+              className="px-2 sm:px-3"
+              title="How to use this app"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </Button>
             <Button variant="ghost" size="sm" onClick={signOut} className="px-2 sm:px-3" title="Sign Out">
               <LogOut className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Sign Out</span>
@@ -150,6 +159,7 @@ export const Navbar = () => {
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
+      <Kickstarter open={tourOpen || undefined} onOpenChange={setTourOpen} />
     </>
   );
 };
