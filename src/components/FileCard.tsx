@@ -133,12 +133,21 @@ export const FileCard = ({
   onRename,
   onPreview,
   onUpdateTags,
+  onToggleLocked,
+  lockedTagNames,
 }: FileCardProps) => {
   const [isHovered, setIsHovered] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [newName, setNewName] = useState(file.name);
+  const { isUnlocked, requireUnlock } = useVault();
+
+  const tagLocked = !!file.tags?.some((t) =>
+    lockedTagNames?.has(t.toLowerCase())
+  );
+  const isLocked = !!file.locked || tagLocked;
+  const obscure = isLocked && !isUnlocked;
 
   const Icon = getFileIcon(file.type);
 
@@ -185,6 +194,10 @@ export const FileCard = ({
   };
 
   const handleCardClick = () => {
+    if (obscure) {
+      requireUnlock();
+      return;
+    }
     // Bookmarks ARE links — open the external URL directly. Everything else
     // goes through the normal preview handler (modal in most contexts).
     if (file.type === 'bookmark') {
