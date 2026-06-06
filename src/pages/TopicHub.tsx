@@ -118,6 +118,50 @@ const TopicHub = () => {
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [manualIds, setManualIds] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [slugDialogOpen, setSlugDialogOpen] = useState(false);
+  const [proposedSlug, setProposedSlug] = useState('');
+  const [slugBusy, setSlugBusy] = useState(false);
+
+  // Slug ⇄ name sync — mirrors the file/content title→URL flow.
+  const proposedSlugFromName = useMemo(
+    () => (topic ? slugifyChannel(topic.name || '') : ''),
+    [topic, slugifyChannel],
+  );
+  const slugOutOfSync = !!(
+    topic && isOwner && proposedSlugFromName && proposedSlugFromName !== topic.slug
+  );
+
+  const openSlugDialog = useCallback(async () => {
+    if (!topic) return;
+    const base = proposedSlugFromName || topic.slug || 'channel';
+    if (base === topic.slug) {
+      toast.info('URL already matches the name');
+      return;
+    }
+    setSlugBusy(true);
+    try {
+      const next = await uniqueChannelSlug(topic.user_id, base, topic.id);
+      setProposedSlug(next);
+      setSlugDialogOpen(true);
+    } finally {
+      setSlugBusy(false);
+    }
+  }, [topic, proposedSlugFromName, uniqueChannelSlug]);
+
+  const confirmSlugChange = useCallback(async () => {
+    if (!topic || !proposedSlug) return;
+    setSlugBusy(true);
+    try {
+      const ok = await updateTopic(topic.id, { slug: proposedSlug });
+      if (ok) {
+        setSlugDialogOpen(false);
+        toast.success('URL updated');
+        navigate(`/t/${proposedSlug}`, { replace: true });
+      }
+    } finally {
+      setSlugBusy(false);
+    }
+  }, [topic, proposedSlug, updateTopic, navigate]);
 
   // Resolve (and seed if missing) the enforced tag whenever the add dialog
   // opens, then refresh local topic tag rules so the new asset shows up via
