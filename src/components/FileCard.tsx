@@ -347,6 +347,25 @@ export const FileCard = ({
                 <DropdownMenuItem onClick={(e) => { stop(e); onShare?.(file); }}>
                   <Share className="w-4 h-4 mr-2" /> Share
                 </DropdownMenuItem>
+                {onToggleLocked && (
+                  <DropdownMenuItem
+                    onClick={async (e) => {
+                      stop(e);
+                      if (!file.locked) {
+                        // Require unlock before flagging — sets PIN if missing.
+                        const ok = await requireUnlock();
+                        if (!ok) return;
+                      }
+                      await onToggleLocked?.(file, !file.locked);
+                    }}
+                  >
+                    {file.locked ? (
+                      <><Unlock className="w-4 h-4 mr-2" /> Unmark as Locked</>
+                    ) : (
+                      <><Lock className="w-4 h-4 mr-2" /> Mark as Locked</>
+                    )}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
@@ -384,8 +403,14 @@ export const FileCard = ({
         {/* File Info */}
         <div className="p-4 space-y-3">
           <div>
-            <h3 className="font-medium text-sm truncate" title={file.name}>
-              {file.name}
+            <h3
+              className={cn(
+                'font-medium text-sm truncate',
+                obscure && 'blur-sm select-none'
+              )}
+              title={obscure ? 'Locked' : file.name}
+            >
+              {obscure ? '••••••••••' : file.name}
             </h3>
             <p className="text-xs text-muted-foreground">
               {file.size} • {file.uploadDate}
