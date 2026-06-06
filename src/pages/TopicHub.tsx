@@ -459,10 +459,10 @@ const TopicHub = () => {
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Delete this topic?</AlertDialogTitle>
+                        <AlertDialogTitle>Delete this channel?</AlertDialogTitle>
                         <AlertDialogDescription>
                           {isShared
-                            ? 'Subscribers will lose access to files shared via this topic. Your original files are not deleted.'
+                            ? 'Subscribers will lose access to files shared via this channel. Your original files are not deleted.'
                             : 'The topic will be removed. Your original files are not deleted.'}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
@@ -489,7 +489,7 @@ const TopicHub = () => {
               <Textarea
                 value={descDraft}
                 onChange={(e) => setDescDraft(e.target.value)}
-                placeholder="Describe what this topic is about…"
+                placeholder="Describe what this channel is about…"
                 rows={3}
                 className="resize-none"
               />
@@ -817,7 +817,7 @@ const TopicHub = () => {
         initialTags={tags}
         suggestions={allUserTags}
         title="Topic tag rules"
-        subtitle="Files of yours tagged with any of these will appear in this topic."
+        subtitle="Files of yours tagged with any of these will appear in this channel."
         onSave={handleSaveTags}
       />
 
@@ -829,7 +829,7 @@ const TopicHub = () => {
           files={files}
           existingIds={manualIds}
           onAdd={handleAddAssets}
-          topicName={topic.name}
+          channelName={topic.name}
           enforcedTag={enforcedTag}
           onAssetCreated={async () => {
             // Re-pull files (the new asset just got created) and the topic's

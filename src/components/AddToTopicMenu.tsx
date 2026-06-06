@@ -48,7 +48,7 @@ export const AddToTopicMenu = ({ fileId }: Props) => {
     <>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
-          <BookOpen className="w-4 h-4 mr-2" /> Add to topic
+          <BookOpen className="w-4 h-4 mr-2" /> Add to channel
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
           <DropdownMenuItem
@@ -58,12 +58,12 @@ export const AddToTopicMenu = ({ fileId }: Props) => {
               setCreateOpen(true);
             }}
           >
-            <Plus className="w-4 h-4 mr-2" /> New topic…
+            <Plus className="w-4 h-4 mr-2" /> New channel…
           </DropdownMenuItem>
           {owned.length > 0 && <DropdownMenuSeparator />}
           {owned.length === 0 ? (
             <div className="px-2 py-1.5 text-xs text-muted-foreground">
-              No topics yet
+              No channels yet
             </div>
           ) : (
             owned.map((t) => (
@@ -89,13 +89,13 @@ export const AddToTopicMenu = ({ fileId }: Props) => {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New topic</DialogTitle>
+            <DialogTitle>New channel</DialogTitle>
           </DialogHeader>
           <Input
             autoFocus
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Topic name"
+            placeholder="Channel name"
             onKeyDown={(e) => e.key === 'Enter' && handleCreateAndAdd()}
           />
           <DialogFooter>
