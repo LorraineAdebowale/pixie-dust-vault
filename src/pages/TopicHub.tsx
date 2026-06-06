@@ -913,6 +913,35 @@ const TopicHub = () => {
           }}
         />
       )}
+
+      <AlertDialog open={slugDialogOpen} onOpenChange={setSlugDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Update URL to match the name?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm">
+                <p>
+                  Any existing links, bookmarks, or invite-code previews
+                  pointing to the old URL will stop working. The channel name
+                  itself won't change.
+                </p>
+                <div className="rounded-md border border-border bg-muted/40 p-2 font-mono text-xs space-y-1">
+                  <div className="text-muted-foreground line-through">
+                    /t/{topic?.slug}
+                  </div>
+                  <div className="text-foreground">/t/{proposedSlug}</div>
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={slugBusy}>Keep current URL</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmSlugChange} disabled={slugBusy}>
+              {slugBusy ? 'Updating…' : 'Update URL'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
