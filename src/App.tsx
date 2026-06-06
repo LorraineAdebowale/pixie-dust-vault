@@ -16,9 +16,7 @@ import TagCloud from "./pages/TagCloud";
 import ListView from "./pages/ListView";
 import MoodBoard from "./pages/MoodBoard";
 import Notes from "./pages/Notes";
-import PlaylistView from "./pages/PlaylistView";
-
-import JoinSubject from "./pages/JoinSubject";
+import SmartView from "./pages/PlaylistView";
 import Lesson from "./pages/Lesson";
 import Content from "./pages/Content";
 import TagPage from "./pages/TagPage";
@@ -45,16 +43,17 @@ const App = () => (
             <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
             <Route path="/settings/tags" element={<ProtectedRoute><TagSettings /></ProtectedRoute>} />
             <Route path="/notes/:id" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
-            {/* Universal Topic Hub — replaces playlists + subjects */}
+            {/* Channel page — every collection lives here */}
             <Route path="/t/:slug" element={<ProtectedRoute><TopicHub /></ProtectedRoute>} />
-            {/* Tag dashboards moved off /t/:tag to /tag/:tag */}
             <Route path="/tag/:tag" element={<ProtectedRoute><TagPage /></ProtectedRoute>} />
-            <Route path="/join/:code" element={<ProtectedRoute><JoinSubject /></ProtectedRoute>} />
             <Route path="/c/:slug" element={<ProtectedRoute><Content /></ProtectedRoute>} />
-            {/* Backwards-compat redirects to the new Topic Hub */}
+            {/* Smart built-in collections (Favourites / All files) */}
             <Route path="/playlist/:id" element={<ProtectedRoute><LegacyTopicRedirect source="playlist" /></ProtectedRoute>} />
+            {/* Backwards-compat redirects */}
             <Route path="/subjects/:id" element={<ProtectedRoute><LegacyTopicRedirect source="subject" /></ProtectedRoute>} />
             <Route path="/subjects" element={<Navigate to="/" replace />} />
+            <Route path="/join/:code" element={<Navigate to="/" replace />} />
+            
             
             <Route path="/lessons/:slug" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             {/* Power-user / browse views — kept available, reachable via search */}

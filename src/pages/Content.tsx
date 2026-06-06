@@ -16,7 +16,6 @@ import { TagMultiSelect } from '@/components/TagMultiSelect';
 import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
-import { PlaylistNavBar } from '@/components/content/PlaylistNavBar';
 import { TagNavBar } from '@/components/content/TagNavBar';
 import { TopicNavBar } from '@/components/content/TopicNavBar';
 import { supabase } from '@/integrations/supabase/client';
@@ -229,11 +228,11 @@ const ContentPage = () => {
     (async () => {
       // UUID-ish? Try id first; otherwise slug.
       const isUuid = /^[0-9a-f-]{36}$/i.test(tParam);
-      const q = supabase.from('topics').select('id').limit(1);
+      const q = supabase.from('channels').select('id').limit(1);
       const { data } = isUuid
         ? await q.eq('id', tParam).maybeSingle()
         : await q.eq('slug', tParam).maybeSingle();
-      if (!cancelled) setTopicId(data?.id ?? null);
+      if (!cancelled) setTopicId((data as any)?.id ?? null);
     })();
     return () => {
       cancelled = true;
@@ -858,21 +857,11 @@ const ContentPage = () => {
         </div>
       </div>
 
-      {/* Persistent navigator — Topic > Playlist > Tag context */}
+      {/* Persistent navigator — Channel or Tag context */}
       {item && topicId ? (
         <TopicNavBar
           topicId={topicId}
           topicSlug={tParam}
-          currentId={item.id}
-          initialIndex={
-            params.get('i') !== null && !Number.isNaN(Number(params.get('i')))
-              ? Number(params.get('i'))
-              : undefined
-          }
-        />
-      ) : item && params.get('pl') ? (
-        <PlaylistNavBar
-          playlistId={params.get('pl')!}
           currentId={item.id}
           initialIndex={
             params.get('i') !== null && !Number.isNaN(Number(params.get('i')))

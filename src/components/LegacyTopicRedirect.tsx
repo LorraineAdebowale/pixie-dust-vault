@@ -27,12 +27,12 @@ export const LegacyTopicRedirect = ({
     }
     const col = source === 'playlist' ? 'legacy_playlist_id' : 'legacy_subject_id';
     (async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as any)
         .from('channels')
         .select('slug')
-        .eq(col as any, id)
+        .eq(col, id)
         .maybeSingle();
-      const slug = (data as any)?.slug as string | undefined;
+      const slug = data?.slug as string | undefined;
       setTarget(slug ? `/t/${slug}` : '/');
       setDone(true);
     })();

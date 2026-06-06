@@ -49,7 +49,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { TagEditor } from "@/components/TagEditor";
-import { AddToPlaylistMenu } from "@/components/AddToPlaylistMenu";
+
 import { TitleThumbnail } from "@/components/TitleThumbnail";
 import { cn } from "@/lib/utils";
 
@@ -338,7 +338,7 @@ export const FileCard = ({
                 <DropdownMenuItem onClick={(e) => { stop(e); setTimeout(() => setTagsOpen(true), 0); }}>
                   <TagIcon className="w-4 h-4 mr-2" /> Manage tags
                 </DropdownMenuItem>
-                <AddToPlaylistMenu fileId={file.id} />
+                
                 {file.type !== 'bookmark' && (
                   <DropdownMenuItem onClick={(e) => { stop(e); onDownload?.(file); }}>
                     <Download className="w-4 h-4 mr-2" /> Download
