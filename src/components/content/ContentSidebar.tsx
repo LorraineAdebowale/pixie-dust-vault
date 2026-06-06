@@ -125,6 +125,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
 
   const { adminMode } = useAdminMode();
   const { tags: tagLibrary } = useTags();
+  const { isUnlocked, requireUnlock } = useVault();
 
   // Channel lookup keyed by lowercase tag name → category.
   const tagCategoryMap = useMemo(() => {
@@ -141,6 +142,22 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
           .map((t) => t.name.toLowerCase())
       ),
     [tagLibrary]
+  );
+
+  const lockedTagSet = useMemo(
+    () =>
+      new Set(
+        tagLibrary
+          .filter((t) => (t as any).locked)
+          .map((t) => t.name.toLowerCase())
+      ),
+    [tagLibrary]
+  );
+
+  const isLockedItem = useCallback(
+    (a: AssetRow) =>
+      a.locked || a.tags?.some((t) => lockedTagSet.has(t.toLowerCase())),
+    [lockedTagSet]
   );
 
   // Whether this file has ANY personal tag → strictest-wins privacy: it is
