@@ -472,6 +472,28 @@ const TopicHub = () => {
                     {topic.name}
                   </h1>
                 )}
+                {/* URL chip — click to sync with the renamed channel. */}
+                <button
+                  type="button"
+                  onClick={slugOutOfSync ? openSlugDialog : undefined}
+                  disabled={!slugOutOfSync || slugBusy}
+                  title={
+                    !isOwner
+                      ? `/t/${topic.slug}`
+                      : slugOutOfSync
+                      ? 'URL is out of sync with the name — click to update'
+                      : 'URL matches the name'
+                  }
+                  className={cn(
+                    'group inline-flex items-center gap-1 text-xs truncate max-w-[40ch] px-1.5 py-0.5 rounded transition',
+                    slugOutOfSync
+                      ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer'
+                      : 'text-muted-foreground cursor-default',
+                  )}
+                >
+                  <span className="truncate">/t/{topic.slug}</span>
+                  {slugOutOfSync && <Link2 className="w-3 h-3 shrink-0" />}
+                </button>
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
