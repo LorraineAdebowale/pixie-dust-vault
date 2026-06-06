@@ -50,10 +50,14 @@ interface Props {
 export const HomeTray = ({ open, onOpenChange }: Props) => {
   const { visibleOrder, hidden, order, move, toggleHidden, defaultOpen, setDefaultOpen } =
     useHomeTray();
-  const { topics } = useTopics();
+  const { topics, createTopic } = useTopics();
   const { files } = useFiles({ includeThumbnails: false });
   const [customise, setCustomise] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [newSpaceOpen, setNewSpaceOpen] = useState(false);
+  const [newSpaceName, setNewSpaceName] = useState('');
+  const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
 
   const favCount = files.filter((f) => f.favorite).length;
   const pinnedSpaces = topics.filter((t) => t.pinned);
