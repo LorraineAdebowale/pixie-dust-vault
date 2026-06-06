@@ -206,12 +206,8 @@ export const HomeTray = (_props: Props) => {
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
               <h2 className="text-sm font-semibold">Your tray</h2>
-          </div>
+            </div>
 
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <h2 className="text-sm font-semibold">Your tray</h2>
-          </div>
 
           {/* Permanent Search trigger */}
           <button
