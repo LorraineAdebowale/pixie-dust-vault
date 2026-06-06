@@ -36,7 +36,10 @@ import {
   ShieldCheck,
   GripVertical,
   X,
+  Lock,
+  Unlock,
 } from 'lucide-react';
+import { useVault } from '@/hooks/useVault';
 import { Navbar } from '@/components/Navbar';
 import { toast } from 'sonner';
 
@@ -91,8 +94,9 @@ const BRACKETS: BracketDef[] = [
 
 const TagSettings = () => {
   const { rules, loading: rulesLoading, addRule, removeRule } = useTagRules();
-  const { tags, ensureTag, updateTagCategory, deleteTag } = useTags();
+  const { tags, ensureTag, updateTagCategory, deleteTag, toggleTagLocked } = useTags();
   const { adminMode, setAdminMode } = useAdminMode();
+  const { requireUnlock } = useVault();
 
   const [newTag, setNewTag] = useState<Record<TagCategory, string>>({
     one_to_one: '',
