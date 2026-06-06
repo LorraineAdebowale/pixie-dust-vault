@@ -66,6 +66,8 @@ const TopicHub = () => {
     loading: topicsLoading,
     refetch,
     updateTopic,
+    uniqueChannelSlug,
+    slugifyChannel,
     deleteTopic,
     unsubscribe,
     getTopicTags,
