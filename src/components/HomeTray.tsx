@@ -275,6 +275,64 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
         </SheetContent>
       </Sheet>
       <JoinSpaceDialog open={joinOpen} onOpenChange={setJoinOpen} />
+      <Dialog
+        open={newSpaceOpen}
+        onOpenChange={(o) => {
+          setNewSpaceOpen(o);
+          if (!o) setNewSpaceName('');
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New space</DialogTitle>
+            <DialogDescription>
+              A space groups related files together — like a project, subject or theme.
+              You can add tag rules later so files file themselves in automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            autoFocus
+            placeholder="e.g. Project X, English Lit, Garden ideas…"
+            value={newSpaceName}
+            onChange={(e) => setNewSpaceName(e.target.value)}
+            onKeyDown={async (e) => {
+              if (e.key === 'Enter' && newSpaceName.trim() && !creating) {
+                setCreating(true);
+                const t = await createTopic({ name: newSpaceName.trim() });
+                setCreating(false);
+                if (t) {
+                  setNewSpaceOpen(false);
+                  setNewSpaceName('');
+                  onOpenChange(false);
+                  navigate(`/t/${t.slug || t.id}`);
+                }
+              }
+            }}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNewSpaceOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!newSpaceName.trim() || creating}
+              onClick={async () => {
+                setCreating(true);
+                const t = await createTopic({ name: newSpaceName.trim() });
+                setCreating(false);
+                if (t) {
+                  setNewSpaceOpen(false);
+                  setNewSpaceName('');
+                  onOpenChange(false);
+                  toast.success(`Space “${t.name}” created`);
+                  navigate(`/t/${t.slug || t.id}`);
+                }
+              }}
+            >
+              {creating ? 'Creating…' : 'Create space'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
