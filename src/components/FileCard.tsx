@@ -419,39 +419,64 @@ export const FileCard = ({
             </p>
           </div>
 
-          {/* Tags */}
+          {/* Tags — each pill navigates to its dedicated /tag/:tag page.
+              Click the dashed "Add tags" placeholder (or the row whitespace
+              when no tags exist) to open the tag editor. */}
           <div
-            className="flex flex-wrap gap-1 cursor-pointer rounded-md -m-1 p-1 hover:bg-muted/40 transition-colors"
-            onClick={(e) => { stop(e); setTagsOpen(true); }}
-            title="Click to manage tags"
+            className="flex flex-wrap gap-1 rounded-md -m-1 p-1 transition-colors"
           >
             {file.tags.length === 0 ? (
-              <Badge
-                variant="outline"
-                className="text-xs border-dashed text-muted-foreground hover:text-foreground"
+              <button
+                type="button"
+                onClick={(e) => { stop(e); setTagsOpen(true); }}
+                className="inline-flex"
+                title="Add tags"
               >
-                <TagIcon className="w-3 h-3 mr-1" />
-                Add tags
-              </Badge>
+                <Badge
+                  variant="outline"
+                  className="text-xs border-dashed text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <TagIcon className="w-3 h-3 mr-1" />
+                  Add tags
+                </Badge>
+              </button>
             ) : (
               <>
                 {file.tags.slice(0, 3).map((tag) => (
-                  <Badge
+                  <button
                     key={tag}
-                    variant="outline"
-                    className="text-xs bg-primary/10 border-primary/20 text-primary"
+                    type="button"
+                    onClick={(e) => {
+                      stop(e);
+                      navigate(`/tag/${encodeURIComponent(tag.toLowerCase())}`);
+                    }}
+                    className="inline-flex"
+                    title={`Open #${tag}`}
                   >
-                    {tag}
-                  </Badge>
+                    <Badge
+                      variant="outline"
+                      className="text-xs bg-primary/10 border-primary/20 text-primary cursor-pointer hover:bg-primary/20"
+                    >
+                      {tag}
+                    </Badge>
+                  </button>
                 ))}
                 {file.tags.length > 3 && (
-                  <Badge variant="outline" className="text-xs">
-                    +{file.tags.length - 3}
-                  </Badge>
+                  <button
+                    type="button"
+                    onClick={(e) => { stop(e); setTagsOpen(true); }}
+                    className="inline-flex"
+                    title="Manage tags"
+                  >
+                    <Badge variant="outline" className="text-xs cursor-pointer">
+                      +{file.tags.length - 3}
+                    </Badge>
+                  </button>
                 )}
               </>
             )}
           </div>
+
         </div>
       </Card>
 
