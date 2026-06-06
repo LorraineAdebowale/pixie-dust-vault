@@ -19,8 +19,9 @@ interface Props {
 }
 
 /**
- * Redeem a Shared Space invite code. A "shared space" is a topic with
- * visibility = 'shared'. Uses the existing redeem_topic_invite RPC.
+ * Redeem a Channel invite code. Channels with an audience of 1-to-1, group
+ * or public have an invite code; pasting it here calls `redeem_channel_invite`
+ * to grant membership.
  */
 export const JoinSpaceDialog = ({ open, onOpenChange }: Props) => {
   const navigate = useNavigate();
@@ -32,16 +33,16 @@ export const JoinSpaceDialog = ({ open, onOpenChange }: Props) => {
     if (!clean) return;
     setBusy(true);
     try {
-      const { data, error } = await supabase.rpc('redeem_topic_invite', { _code: clean });
+      const { data, error } = await supabase.rpc('redeem_channel_invite', { _code: clean });
       if (error) throw error;
       const row: any = Array.isArray(data) ? data[0] : data;
-      if (!row) throw new Error('No space found for that code');
+      if (!row) throw new Error('No channel found for that code');
       toast.success(
         row.already_subscribed ? `Already a member of ${row.name}` : `Joined ${row.name}`
       );
       onOpenChange(false);
       setCode('');
-      navigate(`/t/${row.slug || row.topic_id}`);
+      navigate(`/t/${row.slug || row.channel_id}`);
     } catch (e: any) {
       toast.error(e.message ?? 'Could not join — check the code');
     } finally {
@@ -54,7 +55,7 @@ export const JoinSpaceDialog = ({ open, onOpenChange }: Props) => {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-primary" /> Join a shared space
+            <Users className="w-4 h-4 text-primary" /> Join a channel
           </DialogTitle>
           <DialogDescription>
             Paste the invite code someone shared with you. Looks like{' '}
@@ -72,7 +73,7 @@ export const JoinSpaceDialog = ({ open, onOpenChange }: Props) => {
             autoFocus
           />
           <Button onClick={submit} disabled={busy || !code.trim()} className="w-full">
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Join space'}
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Join channel'}
           </Button>
         </div>
       </DialogContent>

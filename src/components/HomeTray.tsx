@@ -101,7 +101,7 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
           <div key={s} className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Your spaces
+                Your channels
               </h3>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-muted-foreground">
@@ -123,7 +123,7 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
                 className="w-full flex items-center gap-2 rounded-xl border border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 px-3 py-3 text-left transition-colors"
               >
                 <Plus className="w-4 h-4 text-primary" />
-                <span className="text-sm">Create your first space</span>
+                <span className="text-sm">Create your first channel</span>
               </button>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -178,7 +178,7 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
           >
             <Users className="w-5 h-5 text-primary" />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium">Join a shared space</div>
+              <div className="text-sm font-medium">Join a channel</div>
               <div className="text-xs text-muted-foreground">
                 Got an invite code from someone? Redeem it here.
               </div>
@@ -284,9 +284,9 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New space</DialogTitle>
+            <DialogTitle>New channel</DialogTitle>
             <DialogDescription>
-              A space groups related files together — like a project, subject or theme.
+              A channel groups related files together — like a project, subject or theme.
               You can add tag rules later so files file themselves in automatically.
             </DialogDescription>
           </DialogHeader>
@@ -323,12 +323,12 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
                   setNewSpaceOpen(false);
                   setNewSpaceName('');
                   onOpenChange(false);
-                  toast.success(`Space “${t.name}” created`);
+                  toast.success(`Channel “${t.name}” created`);
                   navigate(`/t/${t.slug || t.id}`);
                 }
               }}
             >
-              {creating ? 'Creating…' : 'Create space'}
+              {creating ? 'Creating…' : 'Create channel'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -607,7 +607,7 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
 
             <div className="space-y-1.5">
               <Label className="text-xs">
-                Tags (auto-files into matching folders & subjects)
+                Tags (auto-files into matching channels)
               </Label>
               <TagMultiSelect value={tags} onChange={setTags} />
             </div>

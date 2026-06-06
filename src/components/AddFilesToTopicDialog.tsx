@@ -36,7 +36,7 @@ interface Props {
   existingIds: string[];
   onAdd: (fileIds: string[]) => Promise<void> | void;
   /** Topic display name — used in the banner explaining the enforced tag. */
-  topicName: string;
+  channelName: string;
   /**
    * The tag that will be auto-applied to any added or newly-created asset
    * so it stays anchored to the topic. Required — keeps topic anatomy intact.
@@ -64,7 +64,7 @@ export const AddFilesToTopicDialog = ({
   files,
   existingIds,
   onAdd,
-  topicName,
+  channelName,
   enforcedTag,
   onAssetCreated,
 }: Props) => {
@@ -117,10 +117,10 @@ export const AddFilesToTopicDialog = ({
       <Dialog open={open} onOpenChange={handleClose}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Add assets to “{topicName}”</DialogTitle>
+            <DialogTitle>Add files to “{channelName}”</DialogTitle>
             <DialogDescription>
               Pick from your library, or create something new — it'll be added
-              straight to this topic.
+              straight to this channel.
             </DialogDescription>
           </DialogHeader>
 
@@ -133,7 +133,7 @@ export const AddFilesToTopicDialog = ({
                 <Badge variant="secondary" className="font-mono text-[10px] mx-0.5">
                   #{enforcedTag}
                 </Badge>{' '}
-                so it stays linked to this topic.
+                so it stays linked to this channel.
               </p>
             </div>
           </div>
@@ -145,7 +145,7 @@ export const AddFilesToTopicDialog = ({
             onClick={() => setCreateOpen(true)}
           >
             <Plus className="w-4 h-4" />
-            Create a new asset for this topic…
+            Create a new asset for this channel…
           </Button>
 
           <div className="relative">

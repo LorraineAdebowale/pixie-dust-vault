@@ -1,13 +1,13 @@
 import { Navigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import PlaylistView from '@/pages/PlaylistView';
+import SmartView from '@/pages/PlaylistView';
 
 /**
- * Compatibility redirect: old /playlist/:id and /subjects/:id URLs resolve
- * to the new /t/:slug Topic Hub by looking up the topic backfilled from
- * that legacy id. Smart playlists (smart-all, smart-favorites) keep their
- * dedicated PlaylistView page with slideshow + autoplay.
+ * Compatibility redirect: old `/playlist/:id` and `/subjects/:id` URLs
+ * resolve to the new `/t/:slug` Channel page by looking up the channel
+ * backfilled from that legacy id. Smart playlist routes (`smart-all`,
+ * `smart-favorites`) keep their dedicated SmartView page with autoplay.
  */
 export const LegacyTopicRedirect = ({
   source,
@@ -18,7 +18,6 @@ export const LegacyTopicRedirect = ({
   const [target, setTarget] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  // Smart playlists render the original PlaylistView (not a redirect target).
   const isSmart = source === 'playlist' && id?.startsWith('smart-');
 
   useEffect(() => {
@@ -27,18 +26,19 @@ export const LegacyTopicRedirect = ({
       return;
     }
     const col = source === 'playlist' ? 'legacy_playlist_id' : 'legacy_subject_id';
-    supabase
-      .from('topics')
-      .select('slug')
-      .eq(col, id)
-      .maybeSingle()
-      .then(({ data }) => {
-        setTarget(data?.slug ? `/t/${data.slug}` : '/');
-        setDone(true);
-      });
+    (async () => {
+      const { data } = await (supabase as any)
+        .from('channels')
+        .select('slug')
+        .eq(col, id)
+        .maybeSingle();
+      const slug = data?.slug as string | undefined;
+      setTarget(slug ? `/t/${slug}` : '/');
+      setDone(true);
+    })();
   }, [id, source, isSmart]);
 
-  if (isSmart) return <PlaylistView />;
+  if (isSmart) return <SmartView />;
   if (!done) return null;
   return <Navigate to={target ?? '/'} replace />;
 };

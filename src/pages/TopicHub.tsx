@@ -96,7 +96,8 @@ const TopicHub = () => {
   }, [topics, slug]);
 
   const isOwner = topic?.is_owner ?? false;
-  const isShared = topic?.visibility === 'shared';
+  const isShared = topic?.is_shared ?? false;
+  const audience = topic?.audience ?? 'personal';
 
   // Local state
   const [tags, setTags] = useState<string[]>([]);
@@ -144,15 +145,15 @@ const TopicHub = () => {
       const [t, manual] = await Promise.all([
         getTopicTags(topic.id),
         supabase
-          .from('topic_assets')
+          .from('channel_assets')
           .select('file_id, position, created_at')
-          .eq('topic_id', topic.id)
+          .eq('channel_id', topic.id)
           .order('position', { ascending: true })
           .order('created_at', { ascending: true }),
       ]);
       if (cancelled) return;
       setTags(t);
-      setManualIds((manual.data ?? []).map((r) => r.file_id));
+      setManualIds(((manual.data as any[]) ?? []).map((r) => r.file_id));
       setTagsLoading(false);
 
       if (isOwner && isShared) {
@@ -256,11 +257,9 @@ const TopicHub = () => {
     if (ok) navigate('/');
   };
 
-  const handleToggleVisibility = async () => {
+  const handleSetAudience = async (next: 'personal' | 'one_to_one' | 'group' | 'public') => {
     if (!topic) return;
-    await updateTopic(topic.id, {
-      visibility: topic.visibility === 'shared' ? 'private' : 'shared',
-    });
+    await updateTopic(topic.id, { audience: next });
   };
 
   const handleAddAssets = async (ids: string[]) => {
@@ -383,19 +382,19 @@ const TopicHub = () => {
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  Topic
+                  Channel
                   <Badge
                     variant="outline"
                     className="text-[10px] uppercase tracking-wider gap-1"
                   >
-                    {isShared ? (
-                      <>
-                        <Globe className="w-3 h-3" /> Shared
-                      </>
+                    {audience === 'personal' ? (
+                      <><Lock className="w-3 h-3" /> Personal</>
+                    ) : audience === 'one_to_one' ? (
+                      <><Users className="w-3 h-3" /> 1-to-1</>
+                    ) : audience === 'group' ? (
+                      <><Users className="w-3 h-3" /> Group</>
                     ) : (
-                      <>
-                        <Lock className="w-3 h-3" /> Private
-                      </>
+                      <><Globe className="w-3 h-3" /> Public</>
                     )}
                   </Badge>
                 </p>
@@ -460,10 +459,10 @@ const TopicHub = () => {
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Delete this topic?</AlertDialogTitle>
+                        <AlertDialogTitle>Delete this channel?</AlertDialogTitle>
                         <AlertDialogDescription>
                           {isShared
-                            ? 'Subscribers will lose access to files shared via this topic. Your original files are not deleted.'
+                            ? 'Subscribers will lose access to files shared via this channel. Your original files are not deleted.'
                             : 'The topic will be removed. Your original files are not deleted.'}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
@@ -490,7 +489,7 @@ const TopicHub = () => {
               <Textarea
                 value={descDraft}
                 onChange={(e) => setDescDraft(e.target.value)}
-                placeholder="Describe what this topic is about…"
+                placeholder="Describe what this channel is about…"
                 rows={3}
                 className="resize-none"
               />
@@ -552,51 +551,64 @@ const TopicHub = () => {
         {/* ===== Owner controls ===== */}
         {isOwner && (
           <>
-            {/* Visibility + invite */}
-            <Card className="p-4 sm:p-5 glass-card space-y-3">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <p className="text-sm font-medium flex items-center gap-1.5">
-                    {isShared ? (
-                      <>
-                        <Globe className="w-4 h-4 text-primary" /> Shared topic
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="w-4 h-4 text-muted-foreground" /> Private topic
-                      </>
-                    )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {isShared
-                      ? 'Anyone with the invite code can join and see your tagged content.'
-                      : 'Only you can see this topic. Make it shared to invite others.'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {isShared && topic.invite_code && (
-                    <>
-                      <Badge
-                        variant="outline"
-                        className="font-mono text-sm uppercase tracking-wider px-3 py-1 cursor-pointer"
-                        onClick={copyCode}
-                      >
-                        {topic.invite_code}
-                      </Badge>
-                      <Button size="sm" variant="outline" onClick={copyInvite}>
-                        <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy link
-                      </Button>
-                    </>
+            {/* Audience + invite */}
+            <Card className="p-4 sm:p-5 glass-card space-y-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium flex items-center gap-1.5">
+                  {audience === 'personal' ? (
+                    <><Lock className="w-4 h-4 text-muted-foreground" /> Personal channel</>
+                  ) : audience === 'one_to_one' ? (
+                    <><Users className="w-4 h-4 text-primary" /> 1-to-1 channel</>
+                  ) : audience === 'group' ? (
+                    <><Users className="w-4 h-4 text-primary" /> Group channel</>
+                  ) : (
+                    <><Globe className="w-4 h-4 text-primary" /> Public channel</>
                   )}
-                  <Button
-                    size="sm"
-                    variant={isShared ? 'ghost' : 'default'}
-                    onClick={handleToggleVisibility}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Pick who can see this channel. You can change it any time.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {([
+                  { key: 'personal', label: 'Personal', hint: 'Only me' },
+                  { key: 'one_to_one', label: '1-to-1', hint: 'Me + one person' },
+                  { key: 'group', label: 'Group', hint: 'Anyone with the code' },
+                  { key: 'public', label: 'Public', hint: 'Anyone signed in' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => handleSetAudience(opt.key)}
+                    className={cn(
+                      'text-left rounded-xl border px-3 py-2 transition',
+                      audience === opt.key
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border/60 bg-card/40 hover:bg-card/70'
+                    )}
                   >
-                    {isShared ? 'Make private' : 'Make shared'}
+                    <div className="text-sm font-medium">{opt.label}</div>
+                    <div className="text-[11px] text-muted-foreground">{opt.hint}</div>
+                  </button>
+                ))}
+              </div>
+
+              {isShared && topic.invite_code && (
+                <div className="flex items-center gap-2 flex-wrap pt-1">
+                  <span className="text-xs text-muted-foreground">Invite code:</span>
+                  <Badge
+                    variant="outline"
+                    className="font-mono text-sm uppercase tracking-wider px-3 py-1 cursor-pointer"
+                    onClick={copyCode}
+                  >
+                    {topic.invite_code}
+                  </Badge>
+                  <Button size="sm" variant="outline" onClick={copyInvite}>
+                    <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy invite link
                   </Button>
                 </div>
-              </div>
+              )}
             </Card>
 
             {/* Tag rules */}
@@ -805,7 +817,7 @@ const TopicHub = () => {
         initialTags={tags}
         suggestions={allUserTags}
         title="Topic tag rules"
-        subtitle="Files of yours tagged with any of these will appear in this topic."
+        subtitle="Files of yours tagged with any of these will appear in this channel."
         onSave={handleSaveTags}
       />
 
@@ -817,7 +829,7 @@ const TopicHub = () => {
           files={files}
           existingIds={manualIds}
           onAdd={handleAddAssets}
-          topicName={topic.name}
+          channelName={topic.name}
           enforcedTag={enforcedTag}
           onAssetCreated={async () => {
             // Re-pull files (the new asset just got created) and the topic's

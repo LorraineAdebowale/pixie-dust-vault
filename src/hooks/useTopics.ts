@@ -3,21 +3,22 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 /**
- * Universal Topics — the unified replacement for "Playlists" and "Subjects".
+ * Channels — the unified collection concept.
  *
- * A Topic owns:
+ * A Channel owns:
  *   - identity        (name, slug, color, icon, description)
- *   - visibility      ('private' | 'shared')
- *   - manual members  (topic_assets — explicit file_id + position)
- *   - smart rules     (topic_tags — auto-include any of the owner's files
+ *   - audience        ('personal' | 'one_to_one' | 'group' | 'public')
+ *   - manual members  (channel_assets — explicit file_id + position)
+ *   - smart rules     (channel_tags — auto-include any of the owner's files
  *                      whose tags match)
- *   - access          (invite_code + topic_subscriptions when shared)
+ *   - access          (invite_code + channel_subscriptions when shared)
  *
- * The asset list a viewer sees is the **union** of manual + tag-matched files,
- * filtered by role (owners see drafts, subscribers only see published).
+ * `useTopics` is kept as a hook name for source-level compatibility; in the
+ * UI everything reads "Channel". The exported `Topic` type carries an
+ * `audience` field which replaces the old `visibility` toggle.
  */
 
-export type TopicVisibility = 'private' | 'shared';
+export type ChannelAudience = 'personal' | 'one_to_one' | 'group' | 'public';
 export type SmartType = 'all' | 'favorites' | 'recent' | null;
 
 export interface Topic {
@@ -28,18 +29,20 @@ export interface Topic {
   description: string | null;
   color: string;
   icon: string;
-  visibility: TopicVisibility;
+  audience: ChannelAudience;
   invite_code: string | null;
   pinned: boolean;
   smart_type: SmartType;
   created_at: string;
   updated_at: string;
-  /** Derived: total assets visible inside the topic. */
+  /** Derived: total assets visible inside the channel. */
   asset_count: number;
   /** Derived: number of subscribers (only meaningful when shared). */
   subscriber_count: number;
-  /** Derived: viewer's role for this topic. */
+  /** Derived: viewer's role for this channel. */
   is_owner: boolean;
+  /** Derived convenience. True for anything that isn't `personal`. */
+  is_shared: boolean;
 }
 
 export const useTopics = () => {
@@ -57,42 +60,43 @@ export const useTopics = () => {
         return;
       }
 
-      // RLS limits this to topics owned or subscribed to.
       const { data, error } = await supabase
-        .from('topics')
+        .from('channels')
         .select(
-          '*, topic_assets(count), topic_subscriptions(count), topic_tags(count)'
+          '*, channel_assets(count), channel_subscriptions(count), channel_tags(count)'
         )
         .order('pinned', { ascending: false })
         .order('updated_at', { ascending: false });
       if (error) throw error;
 
       setTopics(
-        (data ?? []).map((row: any) => ({
-          id: row.id,
-          user_id: row.user_id,
-          name: row.name,
-          slug: row.slug,
-          description: row.description,
-          color: row.color,
-          icon: row.icon,
-          visibility: row.visibility,
-          invite_code: row.invite_code,
-          pinned: row.pinned,
-          smart_type: row.smart_type,
-          created_at: row.created_at,
-          updated_at: row.updated_at,
-          // We approximate "asset_count" as manual + tag-rule count.
-          // Real union is computed lazily via getTopicAssets.
-          asset_count:
-            (row.topic_assets?.[0]?.count ?? 0) +
-            (row.topic_tags?.[0]?.count ?? 0),
-          subscriber_count: row.topic_subscriptions?.[0]?.count ?? 0,
-          is_owner: row.user_id === uid,
-        }))
+        (data ?? []).map((row: any) => {
+          const audience = (row.audience ?? 'personal') as ChannelAudience;
+          return {
+            id: row.id,
+            user_id: row.user_id,
+            name: row.name,
+            slug: row.slug,
+            description: row.description,
+            color: row.color,
+            icon: row.icon,
+            audience,
+            invite_code: row.invite_code,
+            pinned: row.pinned,
+            smart_type: row.smart_type,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+            asset_count:
+              (row.channel_assets?.[0]?.count ?? 0) +
+              (row.channel_tags?.[0]?.count ?? 0),
+            subscriber_count: row.channel_subscriptions?.[0]?.count ?? 0,
+            is_owner: row.user_id === uid,
+            is_shared: audience !== 'personal',
+          };
+        })
       );
     } catch (e) {
-      console.error('Failed to load topics', e);
+      console.error('Failed to load channels', e);
     } finally {
       setLoading(false);
     }
@@ -109,7 +113,7 @@ export const useTopics = () => {
     description?: string;
     color?: string;
     icon?: string;
-    visibility?: TopicVisibility;
+    audience?: ChannelAudience;
     tags?: string[];
   }) => {
     const { data: userData } = await supabase.auth.getUser();
@@ -118,19 +122,19 @@ export const useTopics = () => {
       return null;
     }
     const { data, error } = await supabase
-      .from('topics')
+      .from('channels')
       .insert({
         user_id: userData.user.id,
         name: input.name,
         description: input.description ?? null,
         color: input.color ?? 'ocean',
         icon: input.icon ?? 'BookOpen',
-        visibility: input.visibility ?? 'private',
+        audience: input.audience ?? 'personal',
       })
       .select()
       .single();
     if (error) {
-      toast.error(error.message || 'Could not create topic');
+      toast.error(error.message || 'Could not create channel');
       return null;
     }
 
@@ -139,9 +143,8 @@ export const useTopics = () => {
     );
     if (cleanTags.length > 0) {
       await supabase
-        .from('topic_tags')
-        .insert(cleanTags.map((tag) => ({ topic_id: data.id, tag })));
-      // Mirror into the user's tag library so they show up in autocomplete.
+        .from('channel_tags')
+        .insert(cleanTags.map((tag) => ({ channel_id: data.id, tag })));
       const { data: existing } = await supabase
         .from('tags')
         .select('name')
@@ -156,22 +159,22 @@ export const useTopics = () => {
       }
     }
 
-    if (input.visibility === 'shared' && data.invite_code) {
+    if (data.audience !== 'personal' && data.invite_code) {
       toast.success(`Created “${data.name}” — code ${data.invite_code}`);
     } else {
       toast.success(`Created “${data.name}”`);
     }
     await fetchAll();
-    return data;
+    return data as any;
   };
 
   const updateTopic = async (
     id: string,
     patch: Partial<
-      Pick<Topic, 'name' | 'description' | 'color' | 'icon' | 'visibility' | 'pinned'>
+      Pick<Topic, 'name' | 'description' | 'color' | 'icon' | 'audience' | 'pinned'>
     >
   ) => {
-    const { error } = await supabase.from('topics').update(patch).eq('id', id);
+    const { error } = await supabase.from('channels').update(patch as any).eq('id', id);
     if (error) {
       toast.error('Could not update');
       return false;
@@ -181,28 +184,24 @@ export const useTopics = () => {
   };
 
   const deleteTopic = async (id: string) => {
-    const { error } = await supabase.from('topics').delete().eq('id', id);
+    const { error } = await supabase.from('channels').delete().eq('id', id);
     if (error) {
       toast.error('Could not delete');
       return false;
     }
     setTopics((prev) => prev.filter((t) => t.id !== id));
-    toast.success('Topic removed');
+    toast.success('Channel removed');
     return true;
   };
 
   const togglePin = async (id: string, pinned: boolean) => {
-    const { error } = await supabase.from('topics').update({ pinned: !pinned }).eq('id', id);
+    const { error } = await supabase.from('channels').update({ pinned: !pinned }).eq('id', id);
     if (error) return toast.error('Could not pin');
     await fetchAll();
   };
 
   // ---- Manual asset membership ------------------------------------
 
-  /**
-   * Normalise a topic name into a safe tag string (lowercase, alphanumerics
-   * and single spaces). Mirrors the rules used by useTags.normalize().
-   */
   const topicNameToTag = (name: string) =>
     name
       .toLowerCase()
@@ -210,37 +209,28 @@ export const useTopics = () => {
       .replace(/\s+/g, ' ')
       .trim();
 
-  /**
-   * Resolve the "enforced" tag for a topic — the one we'll auto-apply to any
-   * asset added to the topic so it stays linked even when removed from the
-   * manual list. Prefers an existing topic tag rule that matches the topic
-   * name, then falls back to the first rule, then to a derived rule from the
-   * topic name.
-   */
   const resolveEnforcedTag = async (
-    topicId: string,
-    topicName: string,
-    userId: string
+    channelId: string,
+    channelName: string,
+    _userId: string
   ): Promise<string | null> => {
-    const derived = topicNameToTag(topicName);
+    const derived = topicNameToTag(channelName);
     const { data: rules } = await supabase
-      .from('topic_tags')
+      .from('channel_tags')
       .select('tag')
-      .eq('topic_id', topicId);
+      .eq('channel_id', channelId);
     const ruleSet = new Set((rules ?? []).map((r) => r.tag));
     if (ruleSet.size === 0) {
-      const seed = derived || 'topic';
-      // Seed a tag rule so future tag-matched files surface in the topic.
+      const seed = derived || 'channel';
       await supabase
-        .from('topic_tags')
-        .upsert({ topic_id: topicId, tag: seed }, { onConflict: 'topic_id,tag' });
+        .from('channel_tags')
+        .upsert({ channel_id: channelId, tag: seed }, { onConflict: 'channel_id,tag' });
       return seed;
     }
     if (derived && ruleSet.has(derived)) return derived;
     return Array.from(ruleSet)[0] ?? derived ?? null;
   };
 
-  /** Ensure a file has at least one tag overlapping the topic's tag rules. */
   const ensureFileHasTopicTag = async (
     fileId: string,
     enforceTag: string,
@@ -255,7 +245,6 @@ export const useTopics = () => {
     const current: string[] = (file?.tags ?? []).map((t: string) => t.toLowerCase());
     if (current.some((t) => ruleTags.has(t))) return;
 
-    // Ensure the tag exists in the user's library.
     let tagId: string | null = null;
     const { data: existingTag } = await supabase
       .from('tags')
@@ -283,49 +272,46 @@ export const useTopics = () => {
       );
   };
 
-  /** Add files to the topic with auto-incrementing position (appends to end). */
-  const addAssetsToTopic = async (topicId: string, fileIds: string[]) => {
+  const addAssetsToTopic = async (channelId: string, fileIds: string[]) => {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) return;
     if (!fileIds.length) return;
     const userId = userData.user.id;
 
     const { data: existing } = await supabase
-      .from('topic_assets')
+      .from('channel_assets')
       .select('position')
-      .eq('topic_id', topicId)
+      .eq('channel_id', channelId)
       .order('position', { ascending: false })
       .limit(1);
     const startPos = (existing?.[0]?.position ?? -1) + 1;
 
     const rows = fileIds.map((fid, i) => ({
       user_id: userId,
-      topic_id: topicId,
+      channel_id: channelId,
       file_id: fid,
       position: startPos + i,
     }));
     const { error } = await supabase
-      .from('topic_assets')
-      .upsert(rows, { onConflict: 'topic_id,file_id', ignoreDuplicates: true });
+      .from('channel_assets')
+      .upsert(rows, { onConflict: 'channel_id,file_id', ignoreDuplicates: true });
     if (error) {
-      toast.error('Could not add to topic');
+      toast.error('Could not add to channel');
       return;
     }
 
-    // Enforce the topic tag on every newly added asset so the topic's
-    // anatomy (manual + tag-rule union) stays intact.
-    const { data: topicRow } = await supabase
-      .from('topics')
+    const { data: channelRow } = await supabase
+      .from('channels')
       .select('name')
-      .eq('id', topicId)
+      .eq('id', channelId)
       .maybeSingle();
-    if (topicRow) {
-      const enforceTag = await resolveEnforcedTag(topicId, topicRow.name, userId);
+    if (channelRow) {
+      const enforceTag = await resolveEnforcedTag(channelId, channelRow.name, userId);
       if (enforceTag) {
         const { data: rules } = await supabase
-          .from('topic_tags')
+          .from('channel_tags')
           .select('tag')
-          .eq('topic_id', topicId);
+          .eq('channel_id', channelId);
         const ruleSet = new Set((rules ?? []).map((r) => r.tag));
         ruleSet.add(enforceTag);
         await Promise.all(
@@ -336,39 +322,33 @@ export const useTopics = () => {
       }
     }
 
-    toast.success(fileIds.length === 1 ? 'Added to topic' : `${fileIds.length} added`);
+    toast.success(fileIds.length === 1 ? 'Added to channel' : `${fileIds.length} added`);
     await fetchAll();
   };
 
-  /**
-   * Public helper: resolve the enforced tag for a topic without adding any
-   * assets — used by the "Add to topic" UI to show the tag that will be
-   * applied and to seed the New-asset dialog.
-   */
-  const getEnforcedTopicTag = async (topicId: string, topicName: string) => {
+  const getEnforcedTopicTag = async (channelId: string, channelName: string) => {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) return null;
-    return resolveEnforcedTag(topicId, topicName, userData.user.id);
+    return resolveEnforcedTag(channelId, channelName, userData.user.id);
   };
 
-  const removeAssetFromTopic = async (topicId: string, fileId: string) => {
+  const removeAssetFromTopic = async (channelId: string, fileId: string) => {
     const { error } = await supabase
-      .from('topic_assets')
+      .from('channel_assets')
       .delete()
-      .eq('topic_id', topicId)
+      .eq('channel_id', channelId)
       .eq('file_id', fileId);
     if (error) return toast.error('Could not remove');
     await fetchAll();
   };
 
-  /** Persist a new manual order. Receives an ordered array of file IDs. */
-  const reorderTopicAssets = async (topicId: string, orderedFileIds: string[]) => {
+  const reorderTopicAssets = async (channelId: string, orderedFileIds: string[]) => {
     if (!orderedFileIds.length) return;
     const updates = orderedFileIds.map((fid, i) =>
       supabase
-        .from('topic_assets')
+        .from('channel_assets')
         .update({ position: i })
-        .eq('topic_id', topicId)
+        .eq('channel_id', channelId)
         .eq('file_id', fid)
     );
     await Promise.all(updates);
@@ -376,39 +356,36 @@ export const useTopics = () => {
 
   // ---- Tag rules --------------------------------------------------
 
-  const getTopicTags = async (topicId: string): Promise<string[]> => {
+  const getTopicTags = async (channelId: string): Promise<string[]> => {
     const { data, error } = await supabase
-      .from('topic_tags')
+      .from('channel_tags')
       .select('tag')
-      .eq('topic_id', topicId)
+      .eq('channel_id', channelId)
       .order('tag');
     if (error) return [];
     return (data ?? []).map((r) => r.tag);
   };
 
-  const setTopicTags = async (topicId: string, tags: string[]) => {
+  const setTopicTags = async (channelId: string, tags: string[]) => {
     const normalized = Array.from(
       new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))
     );
     const { error: delErr } = await supabase
-      .from('topic_tags')
+      .from('channel_tags')
       .delete()
-      .eq('topic_id', topicId);
+      .eq('channel_id', channelId);
     if (delErr) {
       toast.error('Could not update tags');
       return false;
     }
     if (normalized.length > 0) {
       const { error: insErr } = await supabase
-        .from('topic_tags')
-        .insert(normalized.map((tag) => ({ topic_id: topicId, tag })));
+        .from('channel_tags')
+        .insert(normalized.map((tag) => ({ channel_id: channelId, tag })));
       if (insErr) {
         toast.error('Could not save tags');
         return false;
       }
-
-      // Also register each smart-inclusion tag in the user's reusable tag
-      // library so it shows up in autocomplete when creating new assets.
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData.user?.id;
       if (userId) {
@@ -432,11 +409,11 @@ export const useTopics = () => {
 
   // ---- Subscribers ------------------------------------------------
 
-  const getSubscribers = async (topicId: string) => {
+  const getSubscribers = async (channelId: string) => {
     const { data, error } = await supabase
-      .from('topic_subscriptions')
+      .from('channel_subscriptions')
       .select('id, user_id, created_at')
-      .eq('topic_id', topicId)
+      .eq('channel_id', channelId)
       .order('created_at', { ascending: false });
     if (error) return [];
     return data ?? [];
@@ -444,31 +421,31 @@ export const useTopics = () => {
 
   const removeSubscriber = async (subscriptionId: string) => {
     const { error } = await supabase
-      .from('topic_subscriptions')
+      .from('channel_subscriptions')
       .delete()
       .eq('id', subscriptionId);
     if (error) {
       toast.error('Could not remove');
       return false;
     }
-    toast.success('Subscriber removed');
+    toast.success('Member removed');
     return true;
   };
 
-  const unsubscribe = async (topicId: string) => {
+  const unsubscribe = async (channelId: string) => {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) return false;
     const { error } = await supabase
-      .from('topic_subscriptions')
+      .from('channel_subscriptions')
       .delete()
-      .eq('topic_id', topicId)
+      .eq('channel_id', channelId)
       .eq('user_id', userData.user.id);
     if (error) {
-      toast.error('Could not unsubscribe');
+      toast.error('Could not leave');
       return false;
     }
-    toast.success('Unsubscribed');
-    setTopics((prev) => prev.filter((t) => t.id !== topicId));
+    toast.success('Left channel');
+    setTopics((prev) => prev.filter((t) => t.id !== channelId));
     return true;
   };
 
@@ -478,7 +455,7 @@ export const useTopics = () => {
       toast.error('Enter an invite code');
       return null;
     }
-    const { data, error } = await supabase.rpc('redeem_topic_invite', { _code: trimmed });
+    const { data, error } = await supabase.rpc('redeem_channel_invite', { _code: trimmed });
     if (error) {
       toast.error(error.message || 'Invalid invite code');
       return null;
@@ -495,7 +472,7 @@ export const useTopics = () => {
     }
     await fetchAll();
     return {
-      topicId: row.topic_id as string,
+      topicId: row.channel_id as string,
       slug: row.slug as string | null,
       name: row.name as string,
       alreadyJoined: row.already_subscribed as boolean,
@@ -505,13 +482,11 @@ export const useTopics = () => {
   const previewByCode = async (code: string) => {
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) return null;
-    const { data, error } = await supabase.rpc('preview_topic_by_code', { _code: trimmed });
+    const { data, error } = await supabase.rpc('preview_channel_by_code', { _code: trimmed });
     if (error) return null;
     const row = Array.isArray(data) ? data[0] : (data as any);
     return row || null;
   };
-
-  // ---- Convenience --------------------------------------------------
 
   const owned = useMemo(() => topics.filter((t) => t.is_owner), [topics]);
   const subscribed = useMemo(() => topics.filter((t) => !t.is_owner), [topics]);

@@ -12,68 +12,64 @@ interface AssetEntry {
 }
 
 interface Props {
-  /** Topic id providing context for the floating navigator. */
+  /** Channel id providing context for the floating navigator. */
   topicId: string;
-  /** Optional topic slug — used to keep ?t=<slug> stable for the back button. */
+  /** Optional channel slug — keeps `?t=<slug>` stable across hops. */
   topicSlug?: string | null;
-  /** Current asset id, used to derive position when index hint is missing. */
   currentId: string;
-  /** Optional starting index from the URL. */
   initialIndex?: number;
 }
 
 /**
- * Universal floating navigator. Renders only when the URL carries `?t=<slug>`.
- * It resolves the topic's ordered asset list (manual `position` first, then
- * tag-matched files in chronological order — same composition rule the Topic
- * Hub page applies) and exposes Prev / Next links that preserve the topic
+ * Floating channel navigator. Renders only when the URL carries `?t=<slug>`.
+ * Resolves the channel's ordered asset list (manual `position` first, then
+ * tag-matched files in chronological order — same composition rule the
+ * Channel page applies) and exposes Prev / Next links that preserve channel
  * context across hops.
  */
 export const TopicNavBar = ({ topicId, topicSlug, currentId, initialIndex }: Props) => {
   const navigate = useNavigate();
   const [entries, setEntries] = useState<AssetEntry[]>([]);
-  const [topicTitle, setTopicTitle] = useState<string>('');
+  const [channelTitle, setChannelTitle] = useState<string>('');
   const [resolvedSlug, setResolvedSlug] = useState<string | null>(topicSlug ?? null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      // Topic identity
-      const { data: topic } = await supabase
-        .from('topics')
+      const { data: channel } = await supabase
+        .from('channels')
         .select('id, name, slug, user_id')
         .eq('id', topicId)
         .maybeSingle();
-      if (!topic || cancelled) return;
-      setTopicTitle(topic.name);
-      setResolvedSlug(topic.slug);
+      if (!channel || cancelled) return;
+      const ch: any = channel;
+      setChannelTitle(ch.name);
+      setResolvedSlug(ch.slug);
 
-      // Manual members (preserve explicit position).
       const { data: manual } = await supabase
-        .from('topic_assets')
+        .from('channel_assets')
         .select('file_id, position, created_at')
-        .eq('topic_id', topicId)
+        .eq('channel_id', topicId)
         .order('position', { ascending: true })
         .order('created_at', { ascending: true });
-      const manualIds = (manual ?? []).map((r) => r.file_id);
+      const manualIds = ((manual as any[]) ?? []).map((r) => r.file_id);
 
-      // Tag rules → owner files matching any of those tags.
       const { data: ttags } = await supabase
-        .from('topic_tags')
+        .from('channel_tags')
         .select('tag')
-        .eq('topic_id', topicId);
-      const tagList = (ttags ?? []).map((r) => r.tag);
+        .eq('channel_id', topicId);
+      const tagList = ((ttags as any[]) ?? []).map((r) => r.tag);
 
       let tagIds: string[] = [];
       if (tagList.length) {
         const { data: tagFiles } = await supabase
           .from('files')
           .select('id, created_at, tags, user_id, status')
-          .eq('user_id', topic.user_id)
+          .eq('user_id', ch.user_id)
           .overlaps('tags', tagList)
           .order('created_at', { ascending: false });
         tagIds = (tagFiles ?? [])
-          .filter((f: any) => f.status === 'published' || f.user_id === topic.user_id)
+          .filter((f: any) => f.status === 'published' || f.user_id === ch.user_id)
           .map((f: any) => f.id);
       }
 
@@ -121,7 +117,6 @@ export const TopicNavBar = ({ topicId, topicSlug, currentId, initialIndex }: Pro
 
   const goto = (e: AssetEntry, newIdx: number) => {
     const params = new URLSearchParams();
-    // Prefer slug for stable, shareable URLs.
     params.set('t', resolvedSlug || topicId);
     params.set('i', String(newIdx));
     navigate(`/c/${e.slug || e.id}?${params.toString()}`);
@@ -154,11 +149,11 @@ export const TopicNavBar = ({ topicId, topicSlug, currentId, initialIndex }: Pro
         <button
           onClick={goToHub}
           className="flex items-center gap-1.5 px-3 text-xs text-muted-foreground border-l border-r border-border/50 hover:text-foreground transition"
-          title="Back to topic hub"
+          title="Back to channel"
         >
           <BookOpen className="w-3.5 h-3.5" />
-          <span className="truncate max-w-[14ch]" title={topicTitle}>
-            {topicTitle || 'Topic'}
+          <span className="truncate max-w-[14ch]" title={channelTitle}>
+            {channelTitle || 'Channel'}
           </span>
           <span className="tabular-nums">
             {idx + 1}/{entries.length}

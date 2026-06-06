@@ -18,7 +18,7 @@ import { Kickstarter } from "@/components/Kickstarter";
 import { useAdminMode } from "@/hooks/useAdminMode";
 import { Leaf, ShieldCheck } from "lucide-react";
 
-// Calm nav: Home is the hub for everything (topics live there). Other views
+// Calm nav: Home is the hub for everything (channels live there). Other views
 // are reachable via search (⌘K). Notes/canvases are part of unified content.
 const navItems = [
   { href: "/", icon: HomeIcon, label: "Home" },
