@@ -18,22 +18,27 @@ const STEPS: Step[] = [
   {
     title: 'Add new = anything.',
     body:
-      'Press “Add new” to upload a file, paste a link, write a note, or draw on a canvas — one place for all of it.',
+      'Press "Add new" to upload a file, paste a link, write a note, or draw on a canvas — one place for all of it. Drop files anywhere on the page, too.',
   },
   {
-    title: 'Pull the tray for your stuff.',
+    title: 'Tags do the filing for you.',
     body:
-      'Tap the side handle (or press T) to open the tray: favourites, your spaces, recent items, and joining a shared space.',
+      'Tag once and forget. Type #idea in a note and it auto-tags itself. Set up parent → child rules (Tag Settings) so tagging "react" also tags "code" and "learning" — your stuff finds its own home.',
   },
   {
-    title: 'Spaces, Sanctuary, Vault.',
+    title: 'Spaces group things automatically.',
     body:
-      'A "Space" is any group of files you make. "Sanctuary" mode (top right) hides everything shared — only your private workspace shows. The "Vault" blurs locked tags & files until you type your PIN.',
+      'A "Space" is any group of files. Give it a tag rule (e.g. tag = "project-x") and every matching file shows up — no manual filing. Pin the ones you live in.',
   },
   {
-    title: 'Share or join.',
+    title: 'Press Play — sit back and graze.',
     body:
-      'Make a Space "shared" to get an invite code. Anyone with the code can join via the Tray > Join a shared space. That\'s our "channels" system.',
+      'Open any space or tag and hit Play. It auto-advances through your notes, links and media like a slideshow. Spacebar pauses, ← → skip, Esc exits. Great for review or just vibing.',
+  },
+  {
+    title: 'Sanctuary, Vault, and Shared Spaces.',
+    body:
+      'Top-right toggles Sanctuary mode (hides everything shared — only your private workspace). The Vault blurs locked tags & files until you type your PIN. To collaborate, mark a Space as "shared" and send the invite code — that\'s how anyone joins (Tray → Join a shared space).',
   },
 ];
 
