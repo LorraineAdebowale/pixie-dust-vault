@@ -143,6 +143,7 @@ export const FileCard = ({
   const [tagsOpen, setTagsOpen] = useState(false);
   const [newName, setNewName] = useState(file.name);
   const { isUnlocked, requireUnlock } = useVault();
+  const navigate = useNavigate();
 
   const tagLocked = !!file.tags?.some((t) =>
     lockedTagNames?.has(t.toLowerCase())
