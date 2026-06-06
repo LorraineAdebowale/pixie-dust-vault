@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/contexts/AuthContext';
-import { HomeTray } from '@/components/HomeTray';
 import { Kickstarter } from '@/components/Kickstarter';
+
 
 const greetingFor = (date = new Date()) => {
   const h = date.getHours();
@@ -34,33 +34,31 @@ export const Home = () => {
     <div className="min-h-screen bg-gradient-calm">
       <Navbar />
 
-      <div className="flex flex-col lg:flex-row">
-        <main className="flex-1 px-4 sm:px-6 py-16 sm:py-24 lg:pr-[22rem] xl:pr-[26rem]">
-          <div className="max-w-xl mx-auto space-y-8">
-            <header className="space-y-2 text-center">
-              <p className="text-xs text-muted-foreground">
-                {new Date().toLocaleDateString(undefined, {
-                  weekday: 'long',
-                  month: 'long',
-                  day: 'numeric',
-                })}
-              </p>
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
-                {greeting}{name ? `, ${name}` : ''}.
-              </h1>
-              <p className="text-muted-foreground text-base">
-                Take your time. Everything you need is in your tray.
-              </p>
-            </header>
-          </div>
-        </main>
-
-        <HomeTray />
-      </div>
+      <main className="px-4 sm:px-6 py-16 sm:py-24">
+        <div className="max-w-xl mx-auto space-y-8">
+          <header className="space-y-2 text-center">
+            <p className="text-xs text-muted-foreground">
+              {new Date().toLocaleDateString(undefined, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+              {greeting}{name ? `, ${name}` : ''}.
+            </h1>
+            <p className="text-muted-foreground text-base">
+              Take your time. Open your tray whenever you need it.
+            </p>
+          </header>
+        </div>
+      </main>
 
       <Kickstarter />
+
     </div>
   );
 };
+
 
 export default Home;

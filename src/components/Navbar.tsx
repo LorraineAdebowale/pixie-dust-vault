@@ -9,14 +9,18 @@ import {
   Plus,
   Settings as SettingsIcon,
   HelpCircle,
+  PanelRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
 import { Kickstarter } from "@/components/Kickstarter";
+import { HomeTray } from "@/components/HomeTray";
+import { useTrayOpen } from "@/hooks/useTrayOpen";
 import { useAdminMode } from "@/hooks/useAdminMode";
 import { Leaf, ShieldCheck } from "lucide-react";
+
 
 // Calm nav: Home is the hub for everything (channels live there). Other views
 // are reachable via search (⌘K). Notes/canvases are part of unified content.
@@ -31,20 +35,26 @@ export const Navbar = () => {
   const [addNewOpen, setAddNewOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const { adminMode, toggleAdminMode } = useAdminMode();
+  const [, setTrayOpen] = useTrayOpen();
 
-  // Cmd/Ctrl+K to open search
+  // Cmd/Ctrl+K to open search, Cmd/Ctrl+J to toggle tray
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((v) => !v);
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setTrayOpen(true);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [setTrayOpen]);
 
   return (
+
     <>
       <nav className="glass-card border-b border-glass-border/50 px-3 sm:px-6 py-3 sm:py-4">
         <div className="flex items-center justify-between gap-2 max-w-7xl mx-auto">
@@ -143,12 +153,23 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => setTrayOpen(true)}
+              className="gap-1.5 px-2 sm:px-3"
+              title="Open your tray (⌘J)"
+            >
+              <PanelRight className="w-4 h-4" />
+              <span className="hidden md:inline text-xs">Tray</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setTourOpen(true)}
               className="px-2 sm:px-3"
               title="How to use this app"
             >
               <HelpCircle className="w-4 h-4" />
             </Button>
+
             <Button variant="ghost" size="sm" onClick={signOut} className="px-2 sm:px-3" title="Sign Out">
               <LogOut className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Sign Out</span>
@@ -160,6 +181,8 @@ export const Navbar = () => {
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
       <Kickstarter open={tourOpen || undefined} onOpenChange={setTourOpen} />
+      <HomeTray />
     </>
+
   );
 };

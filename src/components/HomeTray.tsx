@@ -29,22 +29,25 @@ import { useHomeTray, TraySection } from '@/hooks/useHomeTray';
 import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
 import { useAdminMode } from '@/hooks/useAdminMode';
+import { useTrayOpen } from '@/hooks/useTrayOpen';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { JoinSpaceDialog } from '@/components/JoinSpaceDialog';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { AddNewDialog } from '@/components/AddNewDialog';
 import { toast } from 'sonner';
 
 interface Props {
-  /** Optional className for outer wrapper (lets caller control width/positioning). */
+  /** Optional className — unused for sheet variant, kept for backwards compat. */
   className?: string;
 }
 
 /**
- * HomeTray — permanently visible side panel containing Search, Add new,
- * Favourites, Channels, All files, Recent, and Join. Always rendered so the
- * user never has to hunt for it.
+ * HomeTray — slide-out side panel containing Search, Add new, Favourites,
+ * Channels, All files, Recent and Join. Toggled globally via `useTrayOpen`
+ * so it can be opened from anywhere in the app (Navbar button or ⌘J).
  */
-export const HomeTray = ({ className }: Props) => {
+export const HomeTray = (_props: Props) => {
+
   const { visibleOrder, hidden, order, move, toggleHidden, defaultOpen, setDefaultOpen } =
     useHomeTray();
   const { topics, createTopic } = useTopics();
@@ -186,21 +189,25 @@ export const HomeTray = ({ className }: Props) => {
     }
   };
 
+  const [trayOpen, setTrayOpen] = useTrayOpen();
+
   return (
     <>
-      <aside
-        className={cn(
-          'flex flex-col w-full lg:w-80 xl:w-96 shrink-0 border-l border-border/60 bg-card/40 backdrop-blur-sm',
-          'lg:fixed lg:right-0 lg:top-16 lg:bottom-0 lg:h-[calc(100vh-4rem)] overflow-y-auto',
-          className,
-        )}
-        aria-label="Tray"
-      >
-        <div className="p-4 sm:p-5 space-y-5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <h2 className="text-sm font-semibold">Your tray</h2>
-          </div>
+      <Sheet open={trayOpen} onOpenChange={setTrayOpen}>
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-md p-0 overflow-y-auto"
+          aria-label="Tray"
+        >
+          <SheetHeader className="sr-only">
+            <SheetTitle>Your tray</SheetTitle>
+          </SheetHeader>
+          <div className="p-4 sm:p-5 space-y-5">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary" />
+              <h2 className="text-sm font-semibold">Your tray</h2>
+            </div>
+
 
           {/* Permanent Search trigger */}
           <button
@@ -294,8 +301,14 @@ export const HomeTray = ({ className }: Props) => {
               </div>
             )}
           </div>
-        </div>
-      </aside>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+
+
+
+
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
