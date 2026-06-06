@@ -301,8 +301,9 @@ export const HomeTray = (_props: Props) => {
               </div>
             )}
           </div>
+          </div>
         </SheetContent>
-      </Sheet>
+
 
 
 
