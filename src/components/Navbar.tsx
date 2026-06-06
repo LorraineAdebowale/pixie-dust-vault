@@ -37,14 +37,23 @@ export const Navbar = () => {
   const { adminMode, toggleAdminMode } = useAdminMode();
   const [, setTrayOpen] = useTrayOpen();
 
-  // Cmd/Ctrl+K to open search, Cmd/Ctrl+J to toggle tray
+  // ⌘K opens search; pressing "T" anywhere (outside inputs) toggles the tray
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((v) => !v);
+        return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+      if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target?.isContentEditable
+        ) return;
         e.preventDefault();
         setTrayOpen(true);
       }
@@ -52,6 +61,7 @@ export const Navbar = () => {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [setTrayOpen]);
+
 
   return (
 
@@ -155,7 +165,7 @@ export const Navbar = () => {
               size="sm"
               onClick={() => setTrayOpen(true)}
               className="gap-1.5 px-2 sm:px-3"
-              title="Open your tray (⌘J)"
+              title="Open your tray (press T)"
             >
               <PanelRight className="w-4 h-4" />
               <span className="hidden md:inline text-xs">Tray</span>
