@@ -8,11 +8,13 @@ import {
   Sparkles,
   Plus,
   Settings as SettingsIcon,
+  HelpCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
+import { Kickstarter } from "@/components/Kickstarter";
 import { useAdminMode } from "@/hooks/useAdminMode";
 import { Leaf, ShieldCheck } from "lucide-react";
 
@@ -27,6 +29,7 @@ export const Navbar = () => {
   const { signOut } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const { adminMode, toggleAdminMode } = useAdminMode();
 
   // Cmd/Ctrl+K to open search
@@ -137,6 +140,15 @@ export const Navbar = () => {
                 ⌘K
               </kbd>
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setTourOpen(true)}
+              className="px-2 sm:px-3"
+              title="How to use this app"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </Button>
             <Button variant="ghost" size="sm" onClick={signOut} className="px-2 sm:px-3" title="Sign Out">
               <LogOut className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Sign Out</span>
@@ -147,6 +159,7 @@ export const Navbar = () => {
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
+      <Kickstarter open={tourOpen || undefined} onOpenChange={setTourOpen} />
     </>
   );
 };
