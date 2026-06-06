@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/contexts/AuthContext';
-import { HomeTray } from '@/components/HomeTray';
 import { Kickstarter } from '@/components/Kickstarter';
+
 
 const greetingFor = (date = new Date()) => {
   const h = date.getHours();
