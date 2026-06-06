@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sheet,
   SheetContent,
@@ -7,6 +7,15 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
   Heart,
@@ -19,12 +28,14 @@ import {
   ArrowUp,
   ArrowDown,
   Sparkles,
+  Plus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHomeTray, TraySection } from '@/hooks/useHomeTray';
 import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
 import { JoinSpaceDialog } from '@/components/JoinSpaceDialog';
+import { toast } from 'sonner';
 
 interface Props {
   open: boolean;
