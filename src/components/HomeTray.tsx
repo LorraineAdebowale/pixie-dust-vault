@@ -301,10 +301,9 @@ export const HomeTray = (_props: Props) => {
               </div>
             )}
           </div>
-        </div>
-          </div>
         </SheetContent>
       </Sheet>
+
 
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
