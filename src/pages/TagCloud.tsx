@@ -227,15 +227,13 @@ export const TagCloud = () => {
                     {filteredTags.map(({ tag, count }, index) => (
                       <div key={tag} className="relative group">
                         <button
-                          onClick={() => setSelectedTag(tag === selectedTag ? null : tag)}
+                          onClick={() => navigate(`/tag/${encodeURIComponent(tag)}`)}
                           className={cn(
                             "font-bold transition-all duration-300 transform hover:scale-110 cursor-pointer",
                             "rounded-lg px-3 py-1 relative",
                             getTagSize(count),
                             getTagColor(index),
-                            selectedTag === tag
-                              ? "bg-primary/20 ring-2 ring-primary electric-glow scale-110"
-                              : "hover:bg-white/5"
+                            "hover:bg-white/5"
                           )}
                         >
                           {tag}
@@ -252,6 +250,7 @@ export const TagCloud = () => {
                         </button>
                       </div>
                     ))}
+
 
                     {filteredTags.length === 0 && (
                       <div className="text-center py-12">
