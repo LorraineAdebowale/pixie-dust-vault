@@ -103,14 +103,28 @@ export const HomeTray = ({ open, onOpenChange }: Props) => {
               <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 Your spaces
               </h3>
-              <span className="text-[10px] text-muted-foreground">
-                {allSpaces.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-muted-foreground">
+                  {allSpaces.length}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-[11px] gap-1"
+                  onClick={() => setNewSpaceOpen(true)}
+                >
+                  <Plus className="w-3 h-3" /> New
+                </Button>
+              </div>
             </div>
             {allSpaces.length === 0 ? (
-              <p className="text-xs text-muted-foreground px-1 py-2">
-                No spaces yet. Create one with Add new.
-              </p>
+              <button
+                onClick={() => setNewSpaceOpen(true)}
+                className="w-full flex items-center gap-2 rounded-xl border border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 px-3 py-3 text-left transition-colors"
+              >
+                <Plus className="w-4 h-4 text-primary" />
+                <span className="text-sm">Create your first space</span>
+              </button>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(pinnedSpaces.length ? pinnedSpaces : allSpaces.slice(0, 6)).map((t) => (
