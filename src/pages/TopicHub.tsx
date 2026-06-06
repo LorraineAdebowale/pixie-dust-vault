@@ -551,51 +551,64 @@ const TopicHub = () => {
         {/* ===== Owner controls ===== */}
         {isOwner && (
           <>
-            {/* Visibility + invite */}
-            <Card className="p-4 sm:p-5 glass-card space-y-3">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <p className="text-sm font-medium flex items-center gap-1.5">
-                    {isShared ? (
-                      <>
-                        <Globe className="w-4 h-4 text-primary" /> Shared topic
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="w-4 h-4 text-muted-foreground" /> Private topic
-                      </>
-                    )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {isShared
-                      ? 'Anyone with the invite code can join and see your tagged content.'
-                      : 'Only you can see this topic. Make it shared to invite others.'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {isShared && topic.invite_code && (
-                    <>
-                      <Badge
-                        variant="outline"
-                        className="font-mono text-sm uppercase tracking-wider px-3 py-1 cursor-pointer"
-                        onClick={copyCode}
-                      >
-                        {topic.invite_code}
-                      </Badge>
-                      <Button size="sm" variant="outline" onClick={copyInvite}>
-                        <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy link
-                      </Button>
-                    </>
+            {/* Audience + invite */}
+            <Card className="p-4 sm:p-5 glass-card space-y-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium flex items-center gap-1.5">
+                  {audience === 'personal' ? (
+                    <><Lock className="w-4 h-4 text-muted-foreground" /> Personal channel</>
+                  ) : audience === 'one_to_one' ? (
+                    <><Users className="w-4 h-4 text-primary" /> 1-to-1 channel</>
+                  ) : audience === 'group' ? (
+                    <><Users className="w-4 h-4 text-primary" /> Group channel</>
+                  ) : (
+                    <><Globe className="w-4 h-4 text-primary" /> Public channel</>
                   )}
-                  <Button
-                    size="sm"
-                    variant={isShared ? 'ghost' : 'default'}
-                    onClick={handleToggleVisibility}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Pick who can see this channel. You can change it any time.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {([
+                  { key: 'personal', label: 'Personal', hint: 'Only me' },
+                  { key: 'one_to_one', label: '1-to-1', hint: 'Me + one person' },
+                  { key: 'group', label: 'Group', hint: 'Anyone with the code' },
+                  { key: 'public', label: 'Public', hint: 'Anyone signed in' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => handleSetAudience(opt.key)}
+                    className={cn(
+                      'text-left rounded-xl border px-3 py-2 transition',
+                      audience === opt.key
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border/60 bg-card/40 hover:bg-card/70'
+                    )}
                   >
-                    {isShared ? 'Make private' : 'Make shared'}
+                    <div className="text-sm font-medium">{opt.label}</div>
+                    <div className="text-[11px] text-muted-foreground">{opt.hint}</div>
+                  </button>
+                ))}
+              </div>
+
+              {isShared && topic.invite_code && (
+                <div className="flex items-center gap-2 flex-wrap pt-1">
+                  <span className="text-xs text-muted-foreground">Invite code:</span>
+                  <Badge
+                    variant="outline"
+                    className="font-mono text-sm uppercase tracking-wider px-3 py-1 cursor-pointer"
+                    onClick={copyCode}
+                  >
+                    {topic.invite_code}
+                  </Badge>
+                  <Button size="sm" variant="outline" onClick={copyInvite}>
+                    <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy invite link
                   </Button>
                 </div>
-              </div>
+              )}
             </Card>
 
             {/* Tag rules */}
