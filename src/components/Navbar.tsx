@@ -8,11 +8,13 @@ import {
   Sparkles,
   Plus,
   Settings as SettingsIcon,
+  HelpCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
+import { Kickstarter } from "@/components/Kickstarter";
 import { useAdminMode } from "@/hooks/useAdminMode";
 import { Leaf, ShieldCheck } from "lucide-react";
 
@@ -27,6 +29,7 @@ export const Navbar = () => {
   const { signOut } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const { adminMode, toggleAdminMode } = useAdminMode();
 
   // Cmd/Ctrl+K to open search
