@@ -189,17 +189,25 @@ export const HomeTray = (_props: Props) => {
     }
   };
 
+  const [trayOpen, setTrayOpen] = useTrayOpen();
+
   return (
     <>
-      <aside
-        className={cn(
-          'flex flex-col w-full lg:w-80 xl:w-96 shrink-0 border-l border-border/60 bg-card/40 backdrop-blur-sm',
-          'lg:fixed lg:right-0 lg:top-16 lg:bottom-0 lg:h-[calc(100vh-4rem)] overflow-y-auto',
-          className,
-        )}
-        aria-label="Tray"
-      >
-        <div className="p-4 sm:p-5 space-y-5">
+      <Sheet open={trayOpen} onOpenChange={setTrayOpen}>
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-md p-0 overflow-y-auto"
+          aria-label="Tray"
+        >
+          <SheetHeader className="sr-only">
+            <SheetTitle>Your tray</SheetTitle>
+          </SheetHeader>
+          <div className="p-4 sm:p-5 space-y-5">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary" />
+              <h2 className="text-sm font-semibold">Your tray</h2>
+          </div>
+
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-primary" />
             <h2 className="text-sm font-semibold">Your tray</h2>
