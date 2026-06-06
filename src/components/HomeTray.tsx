@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { useHomeTray, TraySection } from '@/hooks/useHomeTray';
 import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
+import { useAdminMode } from '@/hooks/useAdminMode';
 import { JoinSpaceDialog } from '@/components/JoinSpaceDialog';
 import { toast } from 'sonner';
 
