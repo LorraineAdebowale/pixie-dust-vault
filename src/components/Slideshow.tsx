@@ -25,6 +25,7 @@ import { legacyPayloadToHtml } from "@/lib/legacyNote";
 import { NoteCanvas } from "@/components/notes/NoteCanvas";
 import { AssetEditor } from "@/components/asset/AssetEditor";
 import { useContent } from "@/hooks/useContent";
+import { useNavigate } from "react-router-dom";
 
 interface SlideshowProps {
   files: FileItem[];
