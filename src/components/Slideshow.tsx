@@ -223,10 +223,40 @@ export const Slideshow = ({
   // Auto-advance: pause for video/audio so playback isn't interrupted (only matters when listenMode plays them)
   useEffect(() => {
     if (!open || !playing || files.length < 2) return;
+    if (editing) return; // don't advance while user is typing
     if (listenMode && current && (current.type === "video" || current.type === "audio")) return;
     const id = setInterval(next, intervalMs);
     return () => clearInterval(id);
-  }, [open, playing, next, intervalMs, files.length, current, listenMode]);
+  }, [open, playing, next, intervalMs, files.length, current, listenMode, editing]);
+
+  // Reset edit state on slide change or close: flush any pending save first.
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+      }
+      if (editing && currentId) {
+        // Fire-and-forget — component is unmounting this slide.
+        void persist(draftHtml, currentId);
+      }
+      setEditing(false);
+      setSavedAt(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, open]);
+
+  // Debounced autosave while editing.
+  useEffect(() => {
+    if (!editing || !currentId) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      void persist(draftHtml, currentId);
+    }, 800);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [draftHtml, editing, currentId, persist]);
 
   // Stop any playing media when slide changes or slideshow closes
   useEffect(() => {
