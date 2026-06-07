@@ -195,13 +195,18 @@ export const FileCard = ({
     e.dataTransfer.effectAllowed = 'copyLink';
   };
 
-  const handleCardClick = () => {
+  // Text-based files (notes, canvases, documents) support double-click to
+  // jump straight into edit mode. Single-click still opens the preview, but
+  // is deferred briefly so a double-click can cancel it.
+  const isTextFile =
+    file.type === 'note' || file.type === 'canvas' || file.type === 'document';
+  const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openPreview = () => {
     if (obscure) {
       requireUnlock();
       return;
     }
-    // Bookmarks ARE links — open the external URL directly. Everything else
-    // goes through the normal preview handler (modal in most contexts).
     if (file.type === 'bookmark') {
       if (file.url) window.open(file.url, '_blank', 'noopener,noreferrer');
       return;
@@ -209,13 +214,24 @@ export const FileCard = ({
     onPreview?.(file);
   };
 
-  // Double-click on text-based files (notes, canvases, documents) jumps
-  // straight into edit mode on the universal content page, skipping the
-  // preview modal so users can start typing immediately.
-  const isTextFile =
-    file.type === 'note' || file.type === 'canvas' || file.type === 'document';
+  const handleCardClick = () => {
+    if (!isTextFile) {
+      openPreview();
+      return;
+    }
+    if (clickTimer.current) clearTimeout(clickTimer.current);
+    clickTimer.current = setTimeout(() => {
+      clickTimer.current = null;
+      openPreview();
+    }, 220);
+  };
+
   const handleCardDoubleClick = (e: React.MouseEvent) => {
     if (!isTextFile) return;
+    if (clickTimer.current) {
+      clearTimeout(clickTimer.current);
+      clickTimer.current = null;
+    }
     if (obscure) {
       requireUnlock();
       return;
