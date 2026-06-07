@@ -40,7 +40,14 @@ import {
   Users,
   GripVertical,
   Link2,
+  Settings as SettingsIcon,
 } from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
