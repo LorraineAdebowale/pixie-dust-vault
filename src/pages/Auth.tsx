@@ -190,7 +190,7 @@ export default function Auth() {
             <Sparkles className="w-8 h-8 text-primary-foreground" />
           </div>
           <h1 className="text-3xl font-bold mb-2">Pixie Dust Vault</h1>
-          <p className="text-muted-foreground">Manage your files with style</p>
+          <p className="text-muted-foreground">Where notes and ideas fly.</p>
         </div>
 
         {error && (

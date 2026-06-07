@@ -6,7 +6,7 @@ import { Slideshow } from '@/components/Slideshow';
 import { AddNewDialog } from '@/components/AddNewDialog';
 import { HomeTray } from '@/components/HomeTray';
 import { useFiles } from '@/hooks/useFiles';
-import { useAdminMode } from '@/hooks/useAdminMode';
+import { useWorkspaceMode } from '@/hooks/useWorkspaceMode';
 import { trayStore } from '@/hooks/useTrayOpen';
 import {
   ArrowLeft,
@@ -23,17 +23,15 @@ const decode = (s: string) =>
 /**
  * Tag Detail View — /tag/:tag
  *
- * Craft-style minimalist layout: just the tag name, a prominent Play button,
- * a tray toggle, a "New" action, and a dense grid of file cards carrying
- * this tag. Status filter follows the Sanctuary/Admin toggle:
- *   - Sanctuary (private): drafts + published
- *   - Admin (shared)     : published only
+ * Craft-style minimalist layout. Status filter follows the master mode:
+ *   - Whisper (private): drafts + published
+ *   - Horizon (shared) : published only
  */
 const TagPage = () => {
   const { tag: rawTag } = useParams<{ tag: string }>();
   const navigate = useNavigate();
   const tag = useMemo(() => (rawTag ? decode(rawTag) : ''), [rawTag]);
-  const { adminMode } = useAdminMode();
+  const { isHorizon } = useWorkspaceMode();
   const {
     files,
     loading,
@@ -50,7 +48,6 @@ const TagPage = () => {
   const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
 
-  // Files carrying this tag, respecting the Sanctuary/Admin status filter.
   const matching = useMemo<FileItem[]>(() => {
     if (!tag) return [];
     return files.filter((f) => {
@@ -58,12 +55,12 @@ const TagPage = () => {
         .map((t) => t.toLowerCase())
         .includes(tag);
       if (!has) return false;
-      // Admin mode = shared mode → only show what's been published.
-      if (adminMode) return (f.status ?? 'published') === 'published';
-      // Sanctuary mode = private workspace → drafts + published both visible.
+      // Horizon mode = shared view → only show what's been published.
+      if (isHorizon) return (f.status ?? 'published') === 'published';
+      // Whisper mode = private workspace → drafts + published.
       return true;
     });
-  }, [files, tag, adminMode]);
+  }, [files, tag, isHorizon]);
 
   const allTagNames = useMemo(() => {
     const s = new Set<string>();

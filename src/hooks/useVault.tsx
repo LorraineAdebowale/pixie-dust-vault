@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 const AUTO_LOCK_MS = 5 * 60 * 1000; // 5 minutes
-const ADMIN_MODE_KEY = 'admin-mode';
+const WORKSPACE_MODE_KEY = 'workspace-mode';
 
 const hashPin = async (pin: string, userId: string): Promise<string> => {
   const enc = new TextEncoder();
@@ -26,21 +26,13 @@ const hashPin = async (pin: string, userId: string): Promise<string> => {
 type DialogMode = 'setup' | 'enter' | null;
 
 interface VaultContextValue {
-  /** Whether the current user has a vault PIN configured. */
   hasPin: boolean;
-  /** Whether the vault is unlocked for this session. */
   isUnlocked: boolean;
-  /** Open the unlock/setup dialog. Returns a promise that resolves on success/cancel. */
   requireUnlock: () => Promise<boolean>;
-  /** Manually lock the vault now. */
   lock: () => void;
-  /** Set or change the PIN. */
   setupPin: (pin: string) => Promise<boolean>;
-  /** Verify a PIN and unlock the session. */
   unlock: (pin: string) => Promise<boolean>;
-  /** Activity ping to defer auto-lock. */
   ping: () => void;
-  /** Dialog state (managed internally). */
   dialogMode: DialogMode;
   setDialogMode: (m: DialogMode) => void;
 }
@@ -55,7 +47,6 @@ export const VaultProvider = ({ children }: { children: ReactNode }) => {
   const resolverRef = useRef<((v: boolean) => void) | null>(null);
   const timerRef = useRef<number | null>(null);
 
-  // Load user + vault settings
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -99,7 +90,6 @@ export const VaultProvider = ({ children }: { children: ReactNode }) => {
     timerRef.current = window.setTimeout(() => lock(), AUTO_LOCK_MS);
   }, [isUnlocked, lock]);
 
-  // Auto-lock on visibility loss / blur
   useEffect(() => {
     if (!isUnlocked) return;
     const onVis = () => {
@@ -109,7 +99,6 @@ export const VaultProvider = ({ children }: { children: ReactNode }) => {
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('blur', onBlur);
     window.addEventListener('beforeunload', lock);
-    // Activity listeners reset timer
     const onActivity = () => ping();
     window.addEventListener('mousemove', onActivity);
     window.addEventListener('keydown', onActivity);
@@ -125,16 +114,15 @@ export const VaultProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [isUnlocked, lock, ping]);
 
-  // Auto-lock when Admin/Sanctuary toggles
+  // Auto-lock when the Whisper/Horizon master toggle flips.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === ADMIN_MODE_KEY) lock();
+      if (e.key === WORKSPACE_MODE_KEY) lock();
     };
     window.addEventListener('storage', onStorage);
-    // Same-tab toggles don't fire 'storage'; patch setItem to broadcast.
     const original = window.localStorage.setItem.bind(window.localStorage);
     (window.localStorage as any).setItem = (k: string, v: string) => {
-      if (k === ADMIN_MODE_KEY) lock();
+      if (k === WORKSPACE_MODE_KEY) lock();
       return original(k, v);
     };
     return () => {

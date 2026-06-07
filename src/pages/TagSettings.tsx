@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTagRules } from '@/hooks/useTagRules';
 import { useTags, type TagCategory } from '@/hooks/useTags';
-import { useAdminMode } from '@/hooks/useAdminMode';
+import { useWorkspaceMode } from '@/hooks/useWorkspaceMode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -95,7 +95,7 @@ const BRACKETS: BracketDef[] = [
 const TagSettings = () => {
   const { rules, loading: rulesLoading, addRule, removeRule } = useTagRules();
   const { tags, ensureTag, updateTagCategory, deleteTag, toggleTagLocked } = useTags();
-  const { adminMode, setAdminMode } = useAdminMode();
+  const { mode, setMode, isHorizon } = useWorkspaceMode();
   const { requireUnlock } = useVault();
 
   const [newTag, setNewTag] = useState<Record<TagCategory, string>>({
@@ -225,7 +225,7 @@ const TagSettings = () => {
     if (ids.length > 1) clearSelection();
   };
 
-  const visibleBrackets = adminMode
+  const visibleBrackets = isHorizon
     ? BRACKETS
     : BRACKETS.filter((b) => b.id === 'personal');
 
@@ -252,18 +252,18 @@ const TagSettings = () => {
           </div>
         </header>
 
-        {/* Admin Focus toggle — Sanctuary mode */}
-        <Card className={adminMode ? '' : 'border-emerald-500/40 bg-emerald-500/5'}>
+        {/* Workspace mode toggle — Whisper vs Horizon */}
+        <Card className={isHorizon ? '' : 'border-emerald-500/40 bg-emerald-500/5'}>
           <CardContent className="flex items-center gap-4 py-4">
             <div
               className={
                 'w-10 h-10 rounded-lg flex items-center justify-center ' +
-                (adminMode
+                (isHorizon
                   ? 'bg-primary/10 text-primary'
                   : 'bg-emerald-500/15 text-emerald-500')
               }
             >
-              {adminMode ? (
+              {isHorizon ? (
                 <ShieldCheck className="w-5 h-5" />
               ) : (
                 <Leaf className="w-5 h-5" />
@@ -271,22 +271,22 @@ const TagSettings = () => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold">
-                {adminMode ? 'Admin Mode' : 'Sanctuary Mode'}
+                {isHorizon ? 'Horizon Mode' : 'Whisper Mode'}
               </p>
               <p className="text-xs text-muted-foreground">
-                {adminMode
+                {isHorizon
                   ? 'All four channel brackets are visible across the app.'
                   : 'Work channels are hidden. Only your Personal Workspace shows up — switch off without logging out.'}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                {adminMode ? 'On' : 'Off'}
+                {isHorizon ? 'Horizon' : 'Whisper'}
               </span>
               <Switch
-                checked={adminMode}
-                onCheckedChange={setAdminMode}
-                aria-label="Admin Mode"
+                checked={isHorizon}
+                onCheckedChange={(v) => setMode(v ? 'horizon' : 'whisper')}
+                aria-label="Workspace Mode"
               />
             </div>
           </CardContent>
