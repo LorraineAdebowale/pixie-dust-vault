@@ -22,8 +22,8 @@ import { Kickstarter } from "@/components/Kickstarter";
 import { HomeTray } from "@/components/HomeTray";
 import { useTrayOpen } from "@/hooks/useTrayOpen";
 import { useAdminMode } from "@/hooks/useAdminMode";
-import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
-import { useOverloadMode } from "@/hooks/useOverloadMode";
+import { useSidebarCollapsed, sidebarStore } from "@/hooks/useSidebarCollapsed";
+import { useOverloadMode, overloadStore } from "@/hooks/useOverloadMode";
 import { Leaf, ShieldCheck } from "lucide-react";
 
 
@@ -39,10 +39,26 @@ export const Navbar = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const { adminMode, toggleAdminMode } = useAdminMode();
+  const { adminMode, setAdminMode } = useAdminMode();
   const [, setTrayOpen] = useTrayOpen();
   const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
   const [overload, , toggleOverload] = useOverloadMode();
+
+  // Switching filter modes applies smart view defaults, but every other
+  // control (hamburger, Panorama toggle) remains a free manual override.
+  const handleAdminToggle = () => {
+    const next = !adminMode;
+    setAdminMode(next);
+    if (next) {
+      // Admin → Panorama defaults: sidebar open, everything expanded.
+      sidebarStore.set(false);
+      overloadStore.set("empire");
+    } else {
+      // Sanctuary → Focus defaults: sidebar tucked away, trees collapsed.
+      sidebarStore.set(true);
+      overloadStore.set("sanctuary");
+    }
+  };
 
   // ⌘K opens search; pressing "T" anywhere (outside inputs) toggles the tray
   useEffect(() => {
@@ -146,7 +162,7 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={toggleAdminMode}
+              onClick={handleAdminToggle}
               className={cn(
                 "gap-1.5 px-2 sm:px-3 border",
                 adminMode
