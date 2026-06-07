@@ -29,6 +29,8 @@ import {
   Music,
   FileType,
   Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useVault } from '@/hooks/useVault';
 import { cn } from '@/lib/utils';
@@ -83,7 +85,7 @@ const UNTAGGED = '__untagged__';
  */
 export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
   const [collapsed] = useSidebarCollapsed();
-  const [overload] = useOverloadMode();
+  const [overload, , toggleOverload] = useOverloadMode();
   const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
@@ -244,10 +246,30 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
       aria-hidden={collapsed}
     >
       <div className="p-3 border-b border-border/50 space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <FolderOpen className="w-3.5 h-3.5" /> Library
           </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleOverload}
+            className={cn(
+              'h-6 gap-1 px-1.5 border text-[10px]',
+              overload === 'empire'
+                ? 'border-amber-500/60 text-amber-500'
+                : 'border-sky-500/40 text-sky-500'
+            )}
+            title={
+              overload === 'empire'
+                ? 'Panorama View ON — all tags expanded. Click for Focus.'
+                : 'Focus ON — tags collapsed. Click for Panorama View.'
+            }
+            aria-pressed={overload === 'empire'}
+          >
+            {overload === 'empire' ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            <span>{overload === 'empire' ? 'Panorama' : 'Focus'}</span>
+          </Button>
         </div>
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
