@@ -70,7 +70,7 @@ export const Navbar = () => {
               size="sm"
               onClick={toggleTopMenu}
               className="px-2 shrink-0"
-              title={topMenuOpen ? "Hide top menu (⌘\\)" : "Show top menu (⌘\\)"}
+              title={topMenuOpen ? "Hide top menu" : "Show top menu"}
               aria-label="Toggle top menu"
               aria-expanded={topMenuOpen}
             >
