@@ -222,10 +222,27 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
     return entries;
   }, [items, query, adminMode, personalTagSet, tagCategoryMap, hasPersonalTag]);
 
-  if (!open) return null;
+  // React to the master Overload switch — snap every group open or closed.
+  useEffect(() => {
+    if (lastTick.current === overloadTick) return;
+    lastTick.current = overloadTick;
+    if (overload === 'empire') {
+      const all: Record<string, boolean> = {};
+      for (const [tag] of grouped) all[tag] = true;
+      setOpenTags(all);
+    } else {
+      setOpenTags({});
+    }
+  }, [overload, overloadTick, grouped]);
 
   return (
-    <aside className="hidden md:flex w-64 shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px]">
+    <aside
+      className={cn(
+        'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden transition-[width,opacity] duration-300 ease-in-out',
+        collapsed ? 'w-0 opacity-0 border-r-0 pointer-events-none' : 'w-64 opacity-100'
+      )}
+      aria-hidden={collapsed}
+    >
       <div className="p-3 border-b border-border/50 space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
