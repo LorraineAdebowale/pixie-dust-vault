@@ -10,6 +10,9 @@ import {
   Settings as SettingsIcon,
   HelpCircle,
   PanelRight,
+  Menu,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,6 +22,8 @@ import { Kickstarter } from "@/components/Kickstarter";
 import { HomeTray } from "@/components/HomeTray";
 import { useTrayOpen } from "@/hooks/useTrayOpen";
 import { useAdminMode } from "@/hooks/useAdminMode";
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
+import { useOverloadMode } from "@/hooks/useOverloadMode";
 import { Leaf, ShieldCheck } from "lucide-react";
 
 
