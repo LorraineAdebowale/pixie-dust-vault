@@ -195,11 +195,9 @@ export const FileCard = ({
     e.dataTransfer.effectAllowed = 'copyLink';
   };
 
-  // Text-based files (notes, canvases, documents) open straight into edit
-  // mode on a single click — no preview modal, no extra "Edit" button.
-  const isTextFile =
-    file.type === 'note' || file.type === 'canvas' || file.type === 'document';
-
+  // Single click opens the preview modal for every asset (except bookmarks,
+  // which open their external link). Inside the modal you can double-click
+  // to start editing without leaving the dialog.
   const handleCardClick = () => {
     if (obscure) {
       requireUnlock();
@@ -207,10 +205,6 @@ export const FileCard = ({
     }
     if (file.type === 'bookmark') {
       if (file.url) window.open(file.url, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    if (isTextFile) {
-      navigate(`/c/${file.slug || file.id}?edit=1`);
       return;
     }
     onPreview?.(file);
