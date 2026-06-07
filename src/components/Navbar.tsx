@@ -20,7 +20,7 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
 import { Kickstarter } from "@/components/Kickstarter";
 import { HomeTray } from "@/components/HomeTray";
-import { useTrayOpen, trayStore } from "@/hooks/useTrayOpen";
+import { trayStore } from "@/hooks/useTrayOpen";
 import { useWorkspaceMode } from "@/hooks/useWorkspaceMode";
 import { useSidebarCollapsed, sidebarStore } from "@/hooks/useSidebarCollapsed";
 import { overloadStore } from "@/hooks/useOverloadMode";
@@ -37,7 +37,6 @@ export const Navbar = () => {
   const [addNewOpen, setAddNewOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const { mode, toggleMode, isHorizon } = useWorkspaceMode();
-  const [, ] = useTrayOpen();
   const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
 
   // Master mode change → smart layout defaults. Effect deps are [mode] only,
