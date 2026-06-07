@@ -7,9 +7,11 @@ import { useSyncExternalStore } from 'react';
  */
 const STORAGE_KEY = 'sidebar-collapsed';
 
+// Default: collapsed (hidden). User explicitly toggles on.
 let collapsed: boolean =
-  typeof window !== 'undefined' &&
-  window.localStorage.getItem(STORAGE_KEY) === '1';
+  typeof window === 'undefined'
+    ? true
+    : window.localStorage.getItem(STORAGE_KEY) !== '0';
 
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());

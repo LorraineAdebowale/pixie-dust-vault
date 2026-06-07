@@ -46,14 +46,13 @@ export const Navbar = () => {
   // so subsequent manual hamburger / shortcut / button clicks DO NOT snap
   // back. Manual overrides are preserved exactly as designed.
   useEffect(() => {
+    // Sidebar + tray default OFF in both modes — user toggles them on.
+    sidebarStore.set(true);
+    trayStore.set(false);
     if (mode === 'horizon') {
-      sidebarStore.set(false);
-      trayStore.set(true);
       overloadStore.set('empire');
       topMenuStore.set(true);
     } else {
-      sidebarStore.set(true);
-      trayStore.set(false);
       overloadStore.set('sanctuary');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
