@@ -45,6 +45,7 @@ interface Props {
  */
 export const AssetPreviewDialog = ({ file, open, onOpenChange }: Props) => {
   const { loadPayload, updateContent } = useContent();
+  const navigate = useNavigate();
   const { getPreviewUrl, getDownloadUrl } = useFiles({ enabled: false });
 
   const [loading, setLoading] = useState(false);
