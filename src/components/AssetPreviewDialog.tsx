@@ -267,7 +267,11 @@ export const AssetPreviewDialog = ({ file, open, onOpenChange }: Props) => {
       }
       if (html && html.trim()) {
         return (
-          <article className="asset-body asset-body--blog max-w-3xl mx-auto px-6 py-8">
+          <article
+            className="asset-body asset-body--blog max-w-3xl mx-auto px-6 py-8"
+            onDoubleClick={() => setEditing(true)}
+            title="Double-click to edit"
+          >
             <div
               className="asset-rendered"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
