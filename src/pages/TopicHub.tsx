@@ -475,20 +475,89 @@ const TopicHub = () => {
                       {topic.name}
                     </h1>
                   )}
-                  <Badge
-                    variant="outline"
-                    className="text-[9px] uppercase tracking-wider gap-1 px-1.5 py-0 h-5"
-                  >
-                    {audience === 'personal' ? (
-                      <><Lock className="w-2.5 h-2.5" /> Personal</>
-                    ) : audience === 'one_to_one' ? (
-                      <><Users className="w-2.5 h-2.5" /> 1-to-1</>
-                    ) : audience === 'group' ? (
-                      <><Users className="w-2.5 h-2.5" /> Group</>
-                    ) : (
-                      <><Globe className="w-2.5 h-2.5" /> Public</>
-                    )}
-                  </Badge>
+                  {/* Audience badge — owner: hover to change channel type */}
+                  {isOwner ? (
+                    <HoverCard openDelay={120} closeDelay={120}>
+                      <HoverCardTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card/40 hover:bg-card/80 text-[9px] uppercase tracking-wider px-1.5 h-5 transition"
+                          aria-label="Change channel audience"
+                        >
+                          {audience === 'personal' ? (
+                            <><Lock className="w-2.5 h-2.5" /> Personal</>
+                          ) : audience === 'one_to_one' ? (
+                            <><Users className="w-2.5 h-2.5" /> 1-to-1</>
+                          ) : audience === 'group' ? (
+                            <><Users className="w-2.5 h-2.5" /> Group</>
+                          ) : (
+                            <><Globe className="w-2.5 h-2.5" /> Public</>
+                          )}
+                        </button>
+                      </HoverCardTrigger>
+                      <HoverCardContent align="start" className="w-64 p-2 space-y-2">
+                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground px-1">
+                          Channel type
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              { key: 'personal', label: 'Personal', hint: 'Only me' },
+                              { key: 'one_to_one', label: '1-to-1', hint: 'Me + one' },
+                              { key: 'group', label: 'Group', hint: 'With code' },
+                              { key: 'public', label: 'Public', hint: 'Signed in' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => handleSetAudience(opt.key)}
+                              className={cn(
+                                'text-left rounded-lg border px-2 py-1.5 transition',
+                                audience === opt.key
+                                  ? 'border-primary bg-primary/10'
+                                  : 'border-border/60 bg-card/40 hover:bg-card/70',
+                              )}
+                            >
+                              <div className="text-xs font-medium">{opt.label}</div>
+                              <div className="text-[10px] text-muted-foreground">
+                                {opt.hint}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                        {isShared && topic.invite_code && (
+                          <div className="pt-1 space-y-1.5 border-t border-border/40">
+                            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                              Invite code
+                            </div>
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-xs uppercase tracking-wider px-2 py-0.5 cursor-pointer"
+                              onClick={copyCode}
+                            >
+                              {topic.invite_code}
+                            </Badge>
+                          </div>
+                        )}
+                      </HoverCardContent>
+                    </HoverCard>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="text-[9px] uppercase tracking-wider gap-1 px-1.5 py-0 h-5"
+                    >
+                      {audience === 'personal' ? (
+                        <><Lock className="w-2.5 h-2.5" /> Personal</>
+                      ) : audience === 'one_to_one' ? (
+                        <><Users className="w-2.5 h-2.5" /> 1-to-1</>
+                      ) : audience === 'group' ? (
+                        <><Users className="w-2.5 h-2.5" /> Group</>
+                      ) : (
+                        <><Globe className="w-2.5 h-2.5" /> Public</>
+                      )}
+                    </Badge>
+                  )}
                 </div>
                 <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap mt-0.5">
                   <button
@@ -515,13 +584,143 @@ const TopicHub = () => {
                   <span className="tabular-nums">
                     {visibleAssets.length} {visibleAssets.length === 1 ? 'asset' : 'assets'}
                   </span>
-                  <span className="flex items-center gap-1">
-                    <TagIcon className="w-3 h-3" /> {tags.length}
-                  </span>
-                  {isShared && (
+
+                  {/* Smart tags chip — owner: hover to edit */}
+                  {isOwner ? (
+                    <HoverCard openDelay={120} closeDelay={120}>
+                      <HoverCardTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 rounded hover:text-foreground transition"
+                          aria-label="Smart tags"
+                        >
+                          <TagIcon className="w-3 h-3" /> {tags.length}
+                        </button>
+                      </HoverCardTrigger>
+                      <HoverCardContent align="start" className="w-64 p-2 space-y-2">
+                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground px-1">
+                          Smart tags
+                        </div>
+                        <div className="flex flex-wrap gap-1 px-1 min-h-[1.5rem]">
+                          {tagsLoading ? (
+                            <span className="text-[11px] text-muted-foreground">Loading…</span>
+                          ) : tags.length === 0 ? (
+                            <span className="text-[11px] text-muted-foreground">
+                              No tag rules yet.
+                            </span>
+                          ) : (
+                            tags.map((t) => (
+                              <Link key={t} to={`/tag/${encodeURIComponent(t)}`}>
+                                <Badge
+                                  variant="secondary"
+                                  className="cursor-pointer text-[10px] px-1.5 py-0 hover:bg-secondary/80"
+                                >
+                                  #{t}
+                                </Badge>
+                              </Link>
+                            ))
+                          )}
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setTagEditorOpen(true)}
+                          className="w-full h-7 text-xs"
+                        >
+                          <Pencil className="w-3 h-3 mr-1" /> Edit tags
+                        </Button>
+                      </HoverCardContent>
+                    </HoverCard>
+                  ) : (
                     <span className="flex items-center gap-1">
-                      <Users className="w-3 h-3" /> {topic.subscriber_count}
+                      <TagIcon className="w-3 h-3" /> {tags.length}
                     </span>
+                  )}
+
+                  {/* Subscribers chip — owner: hover to manage / share invite */}
+                  {isShared && (
+                    isOwner ? (
+                      <HoverCard openDelay={120} closeDelay={120}>
+                        <HoverCardTrigger asChild>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 rounded hover:text-foreground transition"
+                            aria-label="Subscribers"
+                          >
+                            <Users className="w-3 h-3" /> {topic.subscriber_count}
+                          </button>
+                        </HoverCardTrigger>
+                        <HoverCardContent align="start" className="w-72 p-2 space-y-2">
+                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground px-1">
+                            Subscribers ({subscribers.length})
+                          </div>
+                          {topic.invite_code && (
+                            <div className="space-y-1.5 px-1">
+                              <div className="flex items-center gap-2">
+                                <Badge
+                                  variant="outline"
+                                  className="font-mono text-xs uppercase tracking-wider px-2 py-0.5 cursor-pointer"
+                                  onClick={copyCode}
+                                  title="Copy code"
+                                >
+                                  {topic.invite_code}
+                                </Badge>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={copyInvite}
+                                  className="h-7 text-xs flex-1"
+                                >
+                                  <Copy className="w-3 h-3 mr-1" /> Invite link
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          <div className="max-h-56 overflow-auto px-1">
+                            {subscribers.length === 0 ? (
+                              <p className="text-[11px] text-muted-foreground py-1">
+                                No one's joined yet. Share the invite link above.
+                              </p>
+                            ) : (
+                              <ul className="divide-y divide-border/50">
+                                {subscribers.map((s) => (
+                                  <li
+                                    key={s.id}
+                                    className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                                  >
+                                    <span
+                                      className="font-mono text-[10px] text-muted-foreground truncate"
+                                      title={s.user_id}
+                                    >
+                                      {s.user_id.slice(0, 8)}…
+                                    </span>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-6 px-2 text-[11px]"
+                                      onClick={async () => {
+                                        const ok = await removeSubscriber(s.id);
+                                        if (ok) {
+                                          setSubscribers((prev) =>
+                                            prev.filter((x) => x.id !== s.id),
+                                          );
+                                        }
+                                      }}
+                                    >
+                                      Remove
+                                    </Button>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        </HoverCardContent>
+                      </HoverCard>
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <Users className="w-3 h-3" /> {topic.subscriber_count}
+                      </span>
+                    )
                   )}
                 </div>
               </div>
