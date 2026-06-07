@@ -22,7 +22,8 @@ import { Kickstarter } from "@/components/Kickstarter";
 import { HomeTray } from "@/components/HomeTray";
 import { trayStore } from "@/hooks/useTrayOpen";
 import { useWorkspaceMode } from "@/hooks/useWorkspaceMode";
-import { useSidebarCollapsed, sidebarStore } from "@/hooks/useSidebarCollapsed";
+import { sidebarStore } from "@/hooks/useSidebarCollapsed";
+import { useTopMenuOpen, topMenuStore } from "@/hooks/useTopMenuOpen";
 import { overloadStore } from "@/hooks/useOverloadMode";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 
@@ -37,20 +38,21 @@ export const Navbar = () => {
   const [addNewOpen, setAddNewOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const { mode, toggleMode, isHorizon } = useWorkspaceMode();
-  const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
+  const [topMenuOpen, , toggleTopMenu] = useTopMenuOpen();
 
   // Master mode change → smart layout defaults. Effect deps are [mode] only,
   // so subsequent manual hamburger / shortcut / button clicks DO NOT snap
   // back. Manual overrides are preserved exactly as designed.
   useEffect(() => {
     if (mode === 'horizon') {
-      sidebarStore.set(false);       // open left sidebar
-      trayStore.set(true);            // open right tray
-      overloadStore.set('empire');    // expand all tag groups
+      sidebarStore.set(false);
+      trayStore.set(true);
+      overloadStore.set('empire');
+      topMenuStore.set(true);
     } else {
-      sidebarStore.set(true);         // close left sidebar
-      trayStore.set(false);           // close right tray
-      overloadStore.set('sanctuary'); // collapse all tag groups
+      sidebarStore.set(true);
+      trayStore.set(false);
+      overloadStore.set('sanctuary');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
@@ -66,10 +68,11 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={toggleSidebar}
+              onClick={toggleTopMenu}
               className="px-2 shrink-0"
-              title={sidebarCollapsed ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"}
-              aria-label="Toggle sidebar"
+              title={topMenuOpen ? "Hide top menu (⌘\\)" : "Show top menu (⌘\\)"}
+              aria-label="Toggle top menu"
+              aria-expanded={topMenuOpen}
             >
               <Menu className="w-5 h-5" />
             </Button>
@@ -77,19 +80,15 @@ export const Navbar = () => {
               <div className="w-8 h-8 rounded-lg bg-gradient-electric flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-primary-foreground" />
               </div>
-              <span className="hidden sm:flex flex-col leading-tight">
-                <span className="text-lg font-bold bg-gradient-electric bg-clip-text text-transparent">
-                  Pixie Dust Vault
-                </span>
-                <span className="text-[10px] text-muted-foreground tracking-wide">
-                  Where notes and ideas fly.
-                </span>
+              <span className="hidden sm:inline text-lg font-bold bg-gradient-electric bg-clip-text text-transparent">
+                Pixie Dust Vault
               </span>
               <span className="sm:hidden text-base font-bold bg-gradient-electric bg-clip-text text-transparent">
                 PDV
               </span>
             </Link>
 
+            {topMenuOpen && (
             <div className="flex items-center gap-1 overflow-x-auto scrollbar-none -mx-1 px-1 min-w-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
