@@ -244,9 +244,11 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
     <>
       <aside
         className={cn(
-          'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden transition-[width,opacity] duration-300 ease-in-out',
-          collapsed ? 'w-0 opacity-0 border-r-0 pointer-events-none' : 'w-64 opacity-100'
+          'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden ease-in-out relative',
+          resizing ? '' : 'transition-[width,opacity] duration-300',
+          collapsed ? 'opacity-0 border-r-0 pointer-events-none' : 'opacity-100'
         )}
+        style={{ width: collapsed ? 0 : sidebarWidth }}
         aria-hidden={collapsed}
       >
       <div className="p-3 border-b border-border/50 space-y-2">
