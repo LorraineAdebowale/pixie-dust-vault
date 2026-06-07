@@ -191,15 +191,25 @@ export const HomeTray = (_props: Props) => {
   };
 
   const [trayOpen, setTrayOpen] = useTrayOpen();
+  const [trayWidth, startTrayResize] = useResizableWidth('tray-width', 420, 320, 800);
 
   return (
     <>
       <Sheet open={trayOpen} onOpenChange={setTrayOpen}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-md p-0 overflow-y-auto"
+          className="p-0 overflow-y-auto sm:max-w-none"
+          style={{ width: trayWidth, maxWidth: '100vw' }}
           aria-label="Tray"
         >
+          {/* Drag-to-resize handle on the tray's left edge */}
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize tray"
+            onPointerDown={(e) => startTrayResize(e, -1)}
+            className="absolute left-0 top-0 z-50 h-full w-1.5 cursor-col-resize hover:bg-primary/30 active:bg-primary/50 transition-colors"
+          />
           <SheetHeader className="sr-only">
             <SheetTitle>Your tray</SheetTitle>
           </SheetHeader>
