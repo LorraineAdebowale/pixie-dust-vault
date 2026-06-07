@@ -239,6 +239,7 @@ export const FileCard = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={handleCardClick}
+        onDoubleClick={handleCardDoubleClick}
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
