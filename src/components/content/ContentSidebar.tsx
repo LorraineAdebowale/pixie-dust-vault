@@ -81,11 +81,19 @@ const UNTAGGED = '__untagged__';
  * (note/canvas/link/upload) by its tags, hides drafts of OTHER users,
  * and lets the current user see their own drafts (marked with a small dot).
  */
-export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
+export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
+  const [collapsed] = useSidebarCollapsed();
+  const [overload] = useOverloadMode();
+  const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  // Default: all groups COLLAPSED on first paint. The overload master switch
+  // can force-open ('empire') or force-closed ('sanctuary') instantly.
   const [openTags, setOpenTags] = useState<Record<string, boolean>>({});
+  // Track the last overload tick we reacted to so toggling the switch always
+  // snaps the tree even if the mode value itself is unchanged.
+  const lastTick = useRef(-1);
 
   useEffect(() => {
     let cancelled = false;
