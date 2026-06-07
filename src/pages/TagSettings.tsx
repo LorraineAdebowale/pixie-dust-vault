@@ -505,15 +505,15 @@ const TagSettings = () => {
         </p>
 
 
-        {!adminMode && (
+        {!isHorizon && (
           <p className="text-xs text-center text-muted-foreground italic">
-            Sanctuary mode is on — work channels are tucked away. Toggle Admin
+            Whisper mode is on — work channels are tucked away. Toggle Horizon
             Mode above to bring them back.
           </p>
         )}
 
-        {/* Inheritance rules (only meaningful in Admin Mode) */}
-        {adminMode && (
+        {/* Inheritance rules (only meaningful in Horizon Mode) */}
+        {isHorizon && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Tag inheritance rules</CardTitle>
