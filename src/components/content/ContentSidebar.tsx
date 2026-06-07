@@ -5,6 +5,7 @@ import { useAdminMode } from '@/hooks/useAdminMode';
 import { useTags } from '@/hooks/useTags';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { useOverloadMode, useOverloadTick } from '@/hooks/useOverloadMode';
+import { useResizableWidth } from '@/hooks/useResizableWidth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -87,6 +88,7 @@ const UNTAGGED = '__untagged__';
 export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
   const [collapsed, , toggleCollapsed] = useSidebarCollapsed();
   const [overload, , toggleOverload] = useOverloadMode();
+  const [sidebarWidth, startResize, resizing] = useResizableWidth('sidebar-width', 256, 200, 560);
   const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
@@ -242,9 +244,11 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
     <>
       <aside
         className={cn(
-          'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden transition-[width,opacity] duration-300 ease-in-out',
-          collapsed ? 'w-0 opacity-0 border-r-0 pointer-events-none' : 'w-64 opacity-100'
+          'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden ease-in-out relative',
+          resizing ? '' : 'transition-[width,opacity] duration-300',
+          collapsed ? 'opacity-0 border-r-0 pointer-events-none' : 'opacity-100'
         )}
+        style={{ width: collapsed ? 0 : sidebarWidth }}
         aria-hidden={collapsed}
       >
       <div className="p-3 border-b border-border/50 space-y-2">
@@ -438,6 +442,18 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
         </div>
       </aside>
 
+      {/* Drag-to-resize handle on the sidebar's right edge (open state only) */}
+      {!collapsed && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          onPointerDown={(e) => startResize(e, 1)}
+          className="hidden md:block fixed top-[73px] z-20 h-[calc(100vh-73px)] w-1.5 -translate-x-1/2 cursor-col-resize hover:bg-primary/30 active:bg-primary/50 transition-colors"
+          style={{ left: sidebarWidth }}
+        />
+      )}
+
       {/* Edge handle — always visible toggle that lives on the sidebar's
           edge. Collapses from the right edge of the open sidebar, and
           re-opens from the left edge of the viewport when collapsed. */}
@@ -449,9 +465,9 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
         className={cn(
           'hidden md:flex fixed top-1/2 -translate-y-1/2 z-30 h-16 w-5 items-center justify-center',
           'rounded-r-md border border-l-0 border-border/60 bg-card/80 backdrop-blur',
-          'text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all',
-          collapsed ? 'left-0' : 'left-64'
+          'text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all'
         )}
+        style={{ left: collapsed ? 0 : sidebarWidth }}
       >
         {collapsed ? (
           <ChevronRight className="w-3.5 h-3.5" />
