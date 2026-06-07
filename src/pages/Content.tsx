@@ -81,7 +81,7 @@ const ContentPage = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(params.get('edit') === '1');
   const [saving, setSaving] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(true); // unused — sidebar visibility now controlled globally via Navbar hamburger
   const [slugDialogOpen, setSlugDialogOpen] = useState(false);
   const [proposedSlug, setProposedSlug] = useState('');
   const [slugBusy, setSlugBusy] = useState(false);
