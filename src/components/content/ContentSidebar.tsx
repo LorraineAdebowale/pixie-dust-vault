@@ -435,7 +435,30 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
             </Collapsible>
           );
         })}
-      </div>
-    </aside>
+        </div>
+      </aside>
+
+      {/* Edge handle — always visible toggle that lives on the sidebar's
+          edge. Collapses from the right edge of the open sidebar, and
+          re-opens from the left edge of the viewport when collapsed. */}
+      <button
+        type="button"
+        onClick={toggleCollapsed}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        className={cn(
+          'hidden md:flex fixed top-1/2 -translate-y-1/2 z-30 h-16 w-5 items-center justify-center',
+          'rounded-r-md border border-l-0 border-border/60 bg-card/80 backdrop-blur',
+          'text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all',
+          collapsed ? 'left-0' : 'left-64'
+        )}
+      >
+        {collapsed ? (
+          <ChevronRight className="w-3.5 h-3.5" />
+        ) : (
+          <ChevronLeft className="w-3.5 h-3.5" />
+        )}
+      </button>
+    </>
   );
 };
