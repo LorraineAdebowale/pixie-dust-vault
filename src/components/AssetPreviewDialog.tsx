@@ -251,9 +251,20 @@ export const AssetPreviewDialog = ({ file, open, onOpenChange }: Props) => {
     }
 
     if (file.type === 'canvas') {
+      const goEdit = () => {
+        onOpenChange(false);
+        navigate(`/c/${file.slug || file.id}?edit=1`);
+      };
       return (
-        <div className="h-full overflow-auto pointer-events-none">
-          <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+        <div className="relative h-full overflow-auto">
+          <div className="pointer-events-none h-full">
+            <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+          </div>
+          <div
+            className="absolute inset-0 cursor-pointer"
+            onDoubleClick={goEdit}
+            title="Double-click to edit"
+          />
         </div>
       );
     }
