@@ -637,150 +637,203 @@ const TopicHub = () => {
           </div>
         </header>
 
-        {/* ===== Owner controls ===== */}
-        {isOwner && (
-          <>
-            {/* Audience + invite */}
-            <Card className="p-4 sm:p-5 glass-card space-y-4">
-              <div className="space-y-1">
-                <p className="text-sm font-medium flex items-center gap-1.5">
-                  {audience === 'personal' ? (
-                    <><Lock className="w-4 h-4 text-muted-foreground" /> Personal channel</>
-                  ) : audience === 'one_to_one' ? (
-                    <><Users className="w-4 h-4 text-primary" /> 1-to-1 channel</>
-                  ) : audience === 'group' ? (
-                    <><Users className="w-4 h-4 text-primary" /> Group channel</>
-                  ) : (
-                    <><Globe className="w-4 h-4 text-primary" /> Public channel</>
-                  )}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Pick who can see this channel. You can change it any time.
-                </p>
-              </div>
+        {/* ===== Body: compact settings aside (owner) + content ===== */}
+        <div
+          className={cn(
+            'grid gap-6',
+            isOwner && settingsOpen
+              ? 'lg:grid-cols-[240px_minmax(0,1fr)]'
+              : 'grid-cols-1',
+          )}
+        >
+          {isOwner && (
+            <aside className="space-y-2 lg:sticky lg:top-4 lg:self-start">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition"
+                title={settingsOpen ? 'Hide channel settings' : 'Show channel settings'}
+              >
+                <SettingsIcon className="w-3.5 h-3.5" />
+                {settingsOpen ? 'Hide settings' : 'Channel settings'}
+              </button>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {([
-                  { key: 'personal', label: 'Personal', hint: 'Only me' },
-                  { key: 'one_to_one', label: '1-to-1', hint: 'Me + one person' },
-                  { key: 'group', label: 'Group', hint: 'Anyone with the code' },
-                  { key: 'public', label: 'Public', hint: 'Anyone signed in' },
-                ] as const).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => handleSetAudience(opt.key)}
-                    className={cn(
-                      'text-left rounded-xl border px-3 py-2 transition',
-                      audience === opt.key
-                        ? 'border-primary bg-primary/10'
-                        : 'border-border/60 bg-card/40 hover:bg-card/70'
-                    )}
-                  >
-                    <div className="text-sm font-medium">{opt.label}</div>
-                    <div className="text-[11px] text-muted-foreground">{opt.hint}</div>
-                  </button>
-                ))}
-              </div>
-
-              {isShared && topic.invite_code && (
-                <div className="flex items-center gap-2 flex-wrap pt-1">
-                  <span className="text-xs text-muted-foreground">Invite code:</span>
-                  <Badge
-                    variant="outline"
-                    className="font-mono text-sm uppercase tracking-wider px-3 py-1 cursor-pointer"
-                    onClick={copyCode}
-                  >
-                    {topic.invite_code}
-                  </Badge>
-                  <Button size="sm" variant="outline" onClick={copyInvite}>
-                    <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy invite link
-                  </Button>
-                </div>
-              )}
-            </Card>
-
-            {/* Tag rules */}
-            <Card className="p-4 sm:p-5 glass-card space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium flex items-center gap-1.5">
-                    <TagIcon className="w-4 h-4" /> Smart inclusion tags
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Any of your files tagged with one of these will be added
-                    automatically.
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setTagEditorOpen(true)}
-                >
-                  <Pencil className="w-3.5 h-3.5 mr-1.5" /> Edit tags
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-1.5 min-h-[28px]">
-                {tagsLoading ? (
-                  <span className="text-xs text-muted-foreground">Loading…</span>
-                ) : tags.length === 0 ? (
-                  <span className="text-xs text-muted-foreground">
-                    No tag rules — only manually added assets show up here.
-                  </span>
-                ) : (
-                  tags.map((t) => (
-                    <Link key={t} to={`/tag/${encodeURIComponent(t)}`}>
-                      <Badge variant="secondary" className="cursor-pointer hover:bg-secondary/80">
-                        #{t}
-                      </Badge>
-                    </Link>
-                  ))
-                )}
-              </div>
-            </Card>
-
-            {/* Subscribers (only when shared) */}
-            {isShared && (
-              <Card className="p-4 sm:p-5 glass-card space-y-3">
-                <p className="text-sm font-medium flex items-center gap-1.5">
-                  <Users className="w-4 h-4" /> Subscribers ({subscribers.length})
-                </p>
-                {subscribers.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    No one's joined yet. Share your invite code above.
-                  </p>
-                ) : (
-                  <ul className="divide-y divide-border/50">
-                    {subscribers.map((s) => (
-                      <li
-                        key={s.id}
-                        className="py-2 flex items-center justify-between text-sm"
-                      >
-                        <span className="font-mono text-xs text-muted-foreground truncate">
-                          {s.user_id}
+              {settingsOpen && (
+                <Card className="p-2 glass-card">
+                  <Accordion type="multiple" className="w-full">
+                    <AccordionItem
+                      value="audience"
+                      className="border-b border-border/40 last:border-b-0"
+                    >
+                      <AccordionTrigger className="py-2 px-1 text-xs font-medium hover:no-underline">
+                        <span className="flex items-center gap-1.5">
+                          {audience === 'personal' ? (
+                            <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+                          ) : audience === 'public' ? (
+                            <Globe className="w-3.5 h-3.5 text-primary" />
+                          ) : (
+                            <Users className="w-3.5 h-3.5 text-primary" />
+                          )}
+                          {audience === 'personal'
+                            ? 'Personal'
+                            : audience === 'one_to_one'
+                            ? '1-to-1'
+                            : audience === 'group'
+                            ? 'Group'
+                            : 'Public'}
                         </span>
+                      </AccordionTrigger>
+                      <AccordionContent className="px-1 pb-3 space-y-2">
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              { key: 'personal', label: 'Personal', hint: 'Only me' },
+                              { key: 'one_to_one', label: '1-to-1', hint: 'Me + one' },
+                              { key: 'group', label: 'Group', hint: 'With code' },
+                              { key: 'public', label: 'Public', hint: 'Signed in' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => handleSetAudience(opt.key)}
+                              className={cn(
+                                'text-left rounded-lg border px-2 py-1.5 transition',
+                                audience === opt.key
+                                  ? 'border-primary bg-primary/10'
+                                  : 'border-border/60 bg-card/40 hover:bg-card/70',
+                              )}
+                            >
+                              <div className="text-xs font-medium">{opt.label}</div>
+                              <div className="text-[10px] text-muted-foreground">
+                                {opt.hint}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                        {isShared && topic.invite_code && (
+                          <div className="space-y-1.5 pt-1">
+                            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                              Invite code
+                            </div>
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-xs uppercase tracking-wider px-2 py-0.5 cursor-pointer"
+                              onClick={copyCode}
+                            >
+                              {topic.invite_code}
+                            </Badge>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={copyInvite}
+                              className="w-full h-7 text-xs"
+                            >
+                              <Copy className="w-3 h-3 mr-1" /> Copy invite link
+                            </Button>
+                          </div>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
+
+                    <AccordionItem
+                      value="tags"
+                      className="border-b border-border/40 last:border-b-0"
+                    >
+                      <AccordionTrigger className="py-2 px-1 text-xs font-medium hover:no-underline">
+                        <span className="flex items-center gap-1.5">
+                          <TagIcon className="w-3.5 h-3.5" />
+                          Smart tags ({tags.length})
+                        </span>
+                      </AccordionTrigger>
+                      <AccordionContent className="px-1 pb-3 space-y-2">
+                        <div className="flex flex-wrap gap-1">
+                          {tagsLoading ? (
+                            <span className="text-[11px] text-muted-foreground">Loading…</span>
+                          ) : tags.length === 0 ? (
+                            <span className="text-[11px] text-muted-foreground">
+                              No tag rules yet.
+                            </span>
+                          ) : (
+                            tags.map((t) => (
+                              <Link key={t} to={`/tag/${encodeURIComponent(t)}`}>
+                                <Badge
+                                  variant="secondary"
+                                  className="cursor-pointer text-[10px] px-1.5 py-0 hover:bg-secondary/80"
+                                >
+                                  #{t}
+                                </Badge>
+                              </Link>
+                            ))
+                          )}
+                        </div>
                         <Button
                           size="sm"
-                          variant="ghost"
-                          onClick={async () => {
-                            const ok = await removeSubscriber(s.id);
-                            if (ok) {
-                              setSubscribers((prev) =>
-                                prev.filter((x) => x.id !== s.id)
-                              );
-                            }
-                          }}
+                          variant="outline"
+                          onClick={() => setTagEditorOpen(true)}
+                          className="w-full h-7 text-xs"
                         >
-                          Remove
+                          <Pencil className="w-3 h-3 mr-1" /> Edit tags
                         </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            )}
-          </>
-        )}
+                      </AccordionContent>
+                    </AccordionItem>
+
+                    {isShared && (
+                      <AccordionItem value="subs" className="border-b-0">
+                        <AccordionTrigger className="py-2 px-1 text-xs font-medium hover:no-underline">
+                          <span className="flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5" />
+                            Subscribers ({subscribers.length})
+                          </span>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-1 pb-3">
+                          {subscribers.length === 0 ? (
+                            <p className="text-[11px] text-muted-foreground">
+                              No one's joined yet.
+                            </p>
+                          ) : (
+                            <ul className="divide-y divide-border/50">
+                              {subscribers.map((s) => (
+                                <li
+                                  key={s.id}
+                                  className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <span
+                                    className="font-mono text-[10px] text-muted-foreground truncate"
+                                    title={s.user_id}
+                                  >
+                                    {s.user_id.slice(0, 8)}…
+                                  </span>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-6 px-2 text-[11px]"
+                                    onClick={async () => {
+                                      const ok = await removeSubscriber(s.id);
+                                      if (ok) {
+                                        setSubscribers((prev) =>
+                                          prev.filter((x) => x.id !== s.id),
+                                        );
+                                      }
+                                    }}
+                                  >
+                                    Remove
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </AccordionContent>
+                      </AccordionItem>
+                    )}
+                  </Accordion>
+                </Card>
+              )}
+            </aside>
+          )}
+
+          <div className="space-y-6 min-w-0">
+
 
         {/* Subscriber view: read-only tag list */}
         {!isOwner && tags.length > 0 && (
