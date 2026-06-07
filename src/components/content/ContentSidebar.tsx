@@ -88,6 +88,7 @@ const UNTAGGED = '__untagged__';
 export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
   const [collapsed, , toggleCollapsed] = useSidebarCollapsed();
   const [overload, , toggleOverload] = useOverloadMode();
+  const [sidebarWidth, startResize, resizing] = useResizableWidth('sidebar-width', 256, 200, 560);
   const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
