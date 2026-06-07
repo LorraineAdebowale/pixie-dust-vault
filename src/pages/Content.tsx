@@ -378,7 +378,9 @@ const ContentPage = () => {
   };
 
   const beginEditingFromPageDoubleClick = (event: MouseEvent<HTMLElement>) => {
-    if (editing || !item || (item.kind !== 'note' && (item.kind as string) !== 'lesson')) return;
+    if (editing || !item) return;
+    const k = item.kind as string;
+    if (k !== 'note' && k !== 'lesson' && k !== 'canvas') return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('button, a, input, textarea, select, [role="button"]')) return;
     setEditing(true);
