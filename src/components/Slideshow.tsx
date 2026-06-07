@@ -367,16 +367,38 @@ export const Slideshow = ({
     }
 
     if (current.type === "note") {
+      const startEdit = () => {
+        savedRef.current = noteHtml;
+        setDraftHtml(noteHtml);
+        setSavedAt(null);
+        setEditing(true);
+      };
       return (
         <div className="glass-card w-[85vw] max-w-3xl h-[80vh] overflow-auto p-8 bg-background/80">
           <h3 className="text-2xl font-semibold mb-4">{current.name}</h3>
-          {noteHtml && noteHtml.trim() ? (
+          {editing ? (
+            <AssetEditor
+              value={draftHtml}
+              onChange={setDraftHtml}
+              autoFocus
+            />
+          ) : noteHtml && noteHtml.trim() ? (
             <article
               className="asset-rendered prose prose-invert max-w-none"
+              onDoubleClick={startEdit}
+              title="Double-click to edit"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(noteHtml) }}
             />
           ) : (
-            <p className="text-muted-foreground italic">This note is empty.</p>
+            <div
+              onDoubleClick={startEdit}
+              className="flex flex-col items-start gap-3"
+            >
+              <p className="text-muted-foreground italic">This note is empty.</p>
+              <Button size="sm" variant="outline" onClick={startEdit}>
+                Start writing
+              </Button>
+            </div>
           )}
         </div>
       );
