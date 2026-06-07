@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminMode } from '@/hooks/useAdminMode';
 import { useTags } from '@/hooks/useTags';
+import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
+import { useOverloadMode, useOverloadTick } from '@/hooks/useOverloadMode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -79,11 +81,19 @@ const UNTAGGED = '__untagged__';
  * (note/canvas/link/upload) by its tags, hides drafts of OTHER users,
  * and lets the current user see their own drafts (marked with a small dot).
  */
-export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
+export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
+  const [collapsed] = useSidebarCollapsed();
+  const [overload] = useOverloadMode();
+  const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  // Default: all groups COLLAPSED on first paint. The overload master switch
+  // can force-open ('empire') or force-closed ('sanctuary') instantly.
   const [openTags, setOpenTags] = useState<Record<string, boolean>>({});
+  // Track the last overload tick we reacted to so toggling the switch always
+  // snaps the tree even if the mode value itself is unchanged.
+  const lastTick = useRef(-1);
 
   useEffect(() => {
     let cancelled = false;
@@ -212,10 +222,27 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
     return entries;
   }, [items, query, adminMode, personalTagSet, tagCategoryMap, hasPersonalTag]);
 
-  if (!open) return null;
+  // React to the master Overload switch — snap every group open or closed.
+  useEffect(() => {
+    if (lastTick.current === overloadTick) return;
+    lastTick.current = overloadTick;
+    if (overload === 'empire') {
+      const all: Record<string, boolean> = {};
+      for (const [tag] of grouped) all[tag] = true;
+      setOpenTags(all);
+    } else {
+      setOpenTags({});
+    }
+  }, [overload, overloadTick, grouped]);
 
   return (
-    <aside className="hidden md:flex w-64 shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px]">
+    <aside
+      className={cn(
+        'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden transition-[width,opacity] duration-300 ease-in-out',
+        collapsed ? 'w-0 opacity-0 border-r-0 pointer-events-none' : 'w-64 opacity-100'
+      )}
+      aria-hidden={collapsed}
+    >
       <div className="p-3 border-b border-border/50 space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
@@ -240,7 +267,7 @@ export const ContentSidebar = ({ open, onOpenChange, activeSlug }: Props) => {
           </p>
         )}
         {grouped.map(([tag, assets]) => {
-          const isOpen = openTags[tag] ?? true;
+          const isOpen = openTags[tag] ?? false;
           return (
             <Collapsible
               key={tag}

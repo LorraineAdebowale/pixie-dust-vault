@@ -10,6 +10,9 @@ import {
   Settings as SettingsIcon,
   HelpCircle,
   PanelRight,
+  Menu,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,6 +22,8 @@ import { Kickstarter } from "@/components/Kickstarter";
 import { HomeTray } from "@/components/HomeTray";
 import { useTrayOpen } from "@/hooks/useTrayOpen";
 import { useAdminMode } from "@/hooks/useAdminMode";
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
+import { useOverloadMode } from "@/hooks/useOverloadMode";
 import { Leaf, ShieldCheck } from "lucide-react";
 
 
@@ -36,6 +41,8 @@ export const Navbar = () => {
   const [tourOpen, setTourOpen] = useState(false);
   const { adminMode, toggleAdminMode } = useAdminMode();
   const [, setTrayOpen] = useTrayOpen();
+  const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
+  const [overload, , toggleOverload] = useOverloadMode();
 
   // ⌘K opens search; pressing "T" anywhere (outside inputs) toggles the tray
   useEffect(() => {
@@ -69,6 +76,16 @@ export const Navbar = () => {
       <nav className="glass-card border-b border-glass-border/50 px-3 sm:px-6 py-3 sm:py-4">
         <div className="flex items-center justify-between gap-2 max-w-7xl mx-auto">
           <div className="flex items-center gap-3 sm:gap-8 min-w-0 flex-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleSidebar}
+              className="px-2 shrink-0"
+              title={sidebarCollapsed ? "Show library sidebar" : "Hide library sidebar"}
+              aria-label="Toggle sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </Button>
             <Link to="/" className="flex items-center space-x-2 shrink-0">
               <div className="w-8 h-8 rounded-lg bg-gradient-electric flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-primary-foreground" />
@@ -104,6 +121,28 @@ export const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleOverload}
+              className={cn(
+                "gap-1.5 px-2 sm:px-3 border",
+                overload === "empire"
+                  ? "border-amber-500/60 text-amber-500"
+                  : "border-sky-500/40 text-sky-500"
+              )}
+              title={
+                overload === "empire"
+                  ? "Overload ON — all trees expanded. Click to collapse everything."
+                  : "Overload OFF — calm sanctuary view. Click to expand the full web."
+              }
+              aria-pressed={overload === "empire"}
+            >
+              {overload === "empire" ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              <span className="hidden md:inline text-xs">
+                {overload === "empire" ? "Overload" : "Focus"}
+              </span>
+            </Button>
             <Button
               variant="ghost"
               size="sm"

@@ -16,6 +16,7 @@ import { TagMultiSelect } from '@/components/TagMultiSelect';
 import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
+import { sidebarStore } from '@/hooks/useSidebarCollapsed';
 import { TagNavBar } from '@/components/content/TagNavBar';
 import { TopicNavBar } from '@/components/content/TopicNavBar';
 import { supabase } from '@/integrations/supabase/client';
@@ -81,7 +82,7 @@ const ContentPage = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(params.get('edit') === '1');
   const [saving, setSaving] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(true); // unused — sidebar visibility now controlled globally via Navbar hamburger
   const [slugDialogOpen, setSlugDialogOpen] = useState(false);
   const [proposedSlug, setProposedSlug] = useState('');
   const [slugBusy, setSlugBusy] = useState(false);
@@ -432,9 +433,9 @@ const ContentPage = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setSidebarOpen((v) => !v)}
+                onClick={() => sidebarStore.toggle()}
                 className="h-8 w-8 p-0"
-                title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+                title="Toggle sidebar"
               >
                 <PanelLeft className="w-4 h-4" />
               </Button>
