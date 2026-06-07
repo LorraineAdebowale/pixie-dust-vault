@@ -124,6 +124,28 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
+              onClick={toggleOverload}
+              className={cn(
+                "gap-1.5 px-2 sm:px-3 border",
+                overload === "empire"
+                  ? "border-amber-500/60 text-amber-500"
+                  : "border-sky-500/40 text-sky-500"
+              )}
+              title={
+                overload === "empire"
+                  ? "Overload ON — all trees expanded. Click to collapse everything."
+                  : "Overload OFF — calm sanctuary view. Click to expand the full web."
+              }
+              aria-pressed={overload === "empire"}
+            >
+              {overload === "empire" ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              <span className="hidden md:inline text-xs">
+                {overload === "empire" ? "Overload" : "Focus"}
+              </span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={toggleAdminMode}
               className={cn(
                 "gap-1.5 px-2 sm:px-3 border",
