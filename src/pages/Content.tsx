@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type MouseEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
@@ -377,7 +377,7 @@ const ContentPage = () => {
     setParams(newParams, { replace: true });
   };
 
-  const beginEditingFromPageDoubleClick = (event: React.MouseEvent<HTMLElement>) => {
+  const beginEditingFromPageDoubleClick = (event: MouseEvent<HTMLElement>) => {
     if (editing || !item || (item.kind !== 'note' && (item.kind as string) !== 'lesson')) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('button, a, input, textarea, select, [role="button"]')) return;
