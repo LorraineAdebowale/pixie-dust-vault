@@ -442,6 +442,18 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
         </div>
       </aside>
 
+      {/* Drag-to-resize handle on the sidebar's right edge (open state only) */}
+      {!collapsed && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          onPointerDown={(e) => startResize(e, 1)}
+          className="hidden md:block fixed top-[73px] z-20 h-[calc(100vh-73px)] w-1.5 -translate-x-1/2 cursor-col-resize hover:bg-primary/30 active:bg-primary/50 transition-colors"
+          style={{ left: sidebarWidth }}
+        />
+      )}
+
       {/* Edge handle — always visible toggle that lives on the sidebar's
           edge. Collapses from the right edge of the open sidebar, and
           re-opens from the left edge of the viewport when collapsed. */}
@@ -453,9 +465,9 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
         className={cn(
           'hidden md:flex fixed top-1/2 -translate-y-1/2 z-30 h-16 w-5 items-center justify-center',
           'rounded-r-md border border-l-0 border-border/60 bg-card/80 backdrop-blur',
-          'text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all',
-          collapsed ? 'left-0' : 'left-64'
+          'text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all'
         )}
+        style={{ left: collapsed ? 0 : sidebarWidth }}
       >
         {collapsed ? (
           <ChevronRight className="w-3.5 h-3.5" />
