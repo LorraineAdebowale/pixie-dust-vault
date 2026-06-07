@@ -140,7 +140,7 @@ export const Navbar = () => {
             >
               {overload === "empire" ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
               <span className="hidden md:inline text-xs">
-                {overload === "empire" ? "Overload" : "Focus"}
+                {overload === "empire" ? "Panorama View" : "Sanctuary"}
               </span>
             </Button>
             <Button
