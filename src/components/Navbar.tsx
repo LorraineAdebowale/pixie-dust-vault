@@ -162,7 +162,7 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={toggleAdminMode}
+              onClick={handleAdminToggle}
               className={cn(
                 "gap-1.5 px-2 sm:px-3 border",
                 adminMode
