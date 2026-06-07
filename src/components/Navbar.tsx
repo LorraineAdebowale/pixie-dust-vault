@@ -10,6 +10,7 @@ import {
   Settings as SettingsIcon,
   HelpCircle,
   PanelRight,
+  PanelLeft,
   Menu,
   Leaf,
   ShieldCheck,
@@ -20,6 +21,7 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
 import { Kickstarter } from "@/components/Kickstarter";
 import { HomeTray } from "@/components/HomeTray";
+import { GlobalLeftSidebar } from "@/components/GlobalLeftSidebar";
 import { trayStore } from "@/hooks/useTrayOpen";
 import { useWorkspaceMode } from "@/hooks/useWorkspaceMode";
 import { sidebarStore } from "@/hooks/useSidebarCollapsed";
