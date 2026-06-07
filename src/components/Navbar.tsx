@@ -40,7 +40,7 @@ export const Navbar = () => {
   const { adminMode, setAdminMode } = useAdminMode();
   const [, setTrayOpen] = useTrayOpen();
   const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
-  const [overload, , toggleOverload] = useOverloadMode();
+  
 
   // Switching filter modes applies smart view defaults, but every other
   // control (hamburger, Panorama toggle) remains a free manual override.
