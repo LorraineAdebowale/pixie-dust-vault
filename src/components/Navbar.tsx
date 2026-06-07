@@ -11,8 +11,6 @@ import {
   HelpCircle,
   PanelRight,
   Menu,
-  Eye,
-  EyeOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
