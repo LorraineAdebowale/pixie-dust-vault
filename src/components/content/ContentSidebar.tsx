@@ -5,6 +5,7 @@ import { useAdminMode } from '@/hooks/useAdminMode';
 import { useTags } from '@/hooks/useTags';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { useOverloadMode, useOverloadTick } from '@/hooks/useOverloadMode';
+import { useResizableWidth } from '@/hooks/useResizableWidth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
