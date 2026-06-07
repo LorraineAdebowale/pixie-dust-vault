@@ -85,7 +85,7 @@ const UNTAGGED = '__untagged__';
  * and lets the current user see their own drafts (marked with a small dot).
  */
 export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
-  const [collapsed] = useSidebarCollapsed();
+  const [collapsed, , toggleCollapsed] = useSidebarCollapsed();
   const [overload, , toggleOverload] = useOverloadMode();
   const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
