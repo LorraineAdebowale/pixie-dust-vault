@@ -39,10 +39,26 @@ export const Navbar = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const { adminMode, toggleAdminMode } = useAdminMode();
+  const { adminMode, setAdminMode } = useAdminMode();
   const [, setTrayOpen] = useTrayOpen();
   const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
   const [overload, , toggleOverload] = useOverloadMode();
+
+  // Switching filter modes applies smart view defaults, but every other
+  // control (hamburger, Panorama toggle) remains a free manual override.
+  const handleAdminToggle = () => {
+    const next = !adminMode;
+    setAdminMode(next);
+    if (next) {
+      // Admin → Panorama defaults: sidebar open, everything expanded.
+      sidebarStore.set(false);
+      overloadStore.set("empire");
+    } else {
+      // Sanctuary → Focus defaults: sidebar tucked away, trees collapsed.
+      sidebarStore.set(true);
+      overloadStore.set("sanctuary");
+    }
+  };
 
   // ⌘K opens search; pressing "T" anywhere (outside inputs) toggles the tray
   useEffect(() => {
