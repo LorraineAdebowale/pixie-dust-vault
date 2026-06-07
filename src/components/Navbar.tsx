@@ -140,28 +140,6 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={toggleOverload}
-              className={cn(
-                "gap-1.5 px-2 sm:px-3 border",
-                overload === "empire"
-                  ? "border-amber-500/60 text-amber-500"
-                  : "border-sky-500/40 text-sky-500"
-              )}
-              title={
-                overload === "empire"
-                  ? "Panorama View ON — full library expanded. Click to return to Sanctuary."
-                  : "Sanctuary ON — calm, minimal view. Click to open Panorama View."
-              }
-              aria-pressed={overload === "empire"}
-            >
-              {overload === "empire" ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              <span className="hidden md:inline text-xs">
-                {overload === "empire" ? "Panorama View" : "Sanctuary"}
-              </span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
               onClick={handleAdminToggle}
               className={cn(
                 "gap-1.5 px-2 sm:px-3 border",
