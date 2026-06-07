@@ -30,6 +30,7 @@ import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
 import { useAdminMode } from '@/hooks/useAdminMode';
 import { useTrayOpen } from '@/hooks/useTrayOpen';
+import { useResizableWidth } from '@/hooks/useResizableWidth';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { JoinSpaceDialog } from '@/components/JoinSpaceDialog';
 import { GlobalSearch } from '@/components/GlobalSearch';
