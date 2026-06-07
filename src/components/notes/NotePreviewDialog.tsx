@@ -40,6 +40,7 @@ export const NotePreviewDialog = ({
 }: NotePreviewDialogProps) => {
   const { notes, loadPayload } = useNotes();
   const { updateContent } = useContent();
+  const navigate = useNavigate();
   const note: Note | undefined = notes.find((n) => n.id === noteId);
 
   const [loading, setLoading] = useState(false);
