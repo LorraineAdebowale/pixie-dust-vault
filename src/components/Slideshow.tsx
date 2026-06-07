@@ -15,12 +15,16 @@ import {
   ExternalLink,
   Headphones,
   HeadphoneOff,
+  Check,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { legacyPayloadToHtml } from "@/lib/legacyNote";
 import { NoteCanvas } from "@/components/notes/NoteCanvas";
+import { AssetEditor } from "@/components/asset/AssetEditor";
+import { useContent } from "@/hooks/useContent";
 
 interface SlideshowProps {
   files: FileItem[];
@@ -59,8 +63,15 @@ export const Slideshow = ({
   const [mediaLoading, setMediaLoading] = useState(false);
   const [noteHtml, setNoteHtml] = useState<string>("");
   const [canvasPayload, setCanvasPayload] = useState<any>(null);
+  const [editing, setEditing] = useState(false);
+  const [draftHtml, setDraftHtml] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savedRef = useRef<string>("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const { updateContent } = useContent();
 
   useEffect(() => {
     if (open) setIndex(startIndex);
@@ -74,9 +85,50 @@ export const Slideshow = ({
     setIndex((i) => (files.length ? (i - 1 + files.length) % files.length : 0));
   }, [files.length]);
 
+  // Persist the in-progress note edits. Tracked outside React state so the
+  // debounce + flush functions are stable.
+  const currentId = files[index]?.id;
+  const persist = useCallback(
+    async (html: string, id: string) => {
+      if (html === savedRef.current) return;
+      setSaving(true);
+      const ok = await updateContent(id, { body: html });
+      setSaving(false);
+      if (ok) {
+        savedRef.current = html;
+        setSavedAt(new Date());
+      }
+    },
+    [updateContent]
+  );
+
+  const flushSave = useCallback(async () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (editing && currentId) {
+      await persist(draftHtml, currentId);
+    }
+  }, [editing, currentId, draftHtml, persist]);
+
+  const exitEditing = useCallback(async () => {
+    await flushSave();
+    setEditing(false);
+  }, [flushSave]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (editing) {
+        // While editing, only Escape is handled (to exit edit mode).
+        // Arrow keys / spacebar stay with the editor for normal typing.
+        if (e.key === "Escape") {
+          e.preventDefault();
+          void exitEditing();
+        }
+        return;
+      }
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
@@ -84,7 +136,7 @@ export const Slideshow = ({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, next, prev, onClose]);
+  }, [open, next, prev, onClose, editing, exitEditing]);
 
   const current = files[index];
   const needsSignedUrl =
@@ -171,10 +223,40 @@ export const Slideshow = ({
   // Auto-advance: pause for video/audio so playback isn't interrupted (only matters when listenMode plays them)
   useEffect(() => {
     if (!open || !playing || files.length < 2) return;
+    if (editing) return; // don't advance while user is typing
     if (listenMode && current && (current.type === "video" || current.type === "audio")) return;
     const id = setInterval(next, intervalMs);
     return () => clearInterval(id);
-  }, [open, playing, next, intervalMs, files.length, current, listenMode]);
+  }, [open, playing, next, intervalMs, files.length, current, listenMode, editing]);
+
+  // Reset edit state on slide change or close: flush any pending save first.
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+      }
+      if (editing && currentId) {
+        // Fire-and-forget — component is unmounting this slide.
+        void persist(draftHtml, currentId);
+      }
+      setEditing(false);
+      setSavedAt(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, open]);
+
+  // Debounced autosave while editing.
+  useEffect(() => {
+    if (!editing || !currentId) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      void persist(draftHtml, currentId);
+    }, 800);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [draftHtml, editing, currentId, persist]);
 
   // Stop any playing media when slide changes or slideshow closes
   useEffect(() => {
@@ -285,16 +367,38 @@ export const Slideshow = ({
     }
 
     if (current.type === "note") {
+      const startEdit = () => {
+        savedRef.current = noteHtml;
+        setDraftHtml(noteHtml);
+        setSavedAt(null);
+        setEditing(true);
+      };
       return (
         <div className="glass-card w-[85vw] max-w-3xl h-[80vh] overflow-auto p-8 bg-background/80">
           <h3 className="text-2xl font-semibold mb-4">{current.name}</h3>
-          {noteHtml && noteHtml.trim() ? (
+          {editing ? (
+            <AssetEditor
+              value={draftHtml}
+              onChange={setDraftHtml}
+              autoFocus
+            />
+          ) : noteHtml && noteHtml.trim() ? (
             <article
               className="asset-rendered prose prose-invert max-w-none"
+              onDoubleClick={startEdit}
+              title="Double-click to edit"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(noteHtml) }}
             />
           ) : (
-            <p className="text-muted-foreground italic">This note is empty.</p>
+            <div
+              onDoubleClick={startEdit}
+              className="flex flex-col items-start gap-3"
+            >
+              <p className="text-muted-foreground italic">This note is empty.</p>
+              <Button size="sm" variant="outline" onClick={startEdit}>
+                Start writing
+              </Button>
+            </div>
           )}
         </div>
       );
@@ -341,6 +445,29 @@ export const Slideshow = ({
           </p>
         </div>
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {editing && (
+            <>
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground px-2"
+                aria-live="polite"
+              >
+                {saving ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                )}
+                {saving ? "Saving…" : savedAt ? "Saved" : "Autosave on"}
+              </span>
+              <Button
+                size="sm"
+                onClick={() => void exitEditing()}
+                className="gap-1.5"
+                disabled={saving}
+              >
+                <Check className="w-3.5 h-3.5" /> Done
+              </Button>
+            </>
+          )}
           <Button
             variant={listenMode ? "default" : "ghost"}
             size="sm"
@@ -354,7 +481,7 @@ export const Slideshow = ({
           <Button variant="ghost" size="sm" onClick={() => setPlaying((p) => !p)} title={playing ? "Pause slideshow" : "Play slideshow"}>
             {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </Button>
-          <Button variant="ghost" size="sm" onClick={onClose} title="Close">
+          <Button variant="ghost" size="sm" onClick={async () => { await flushSave(); onClose(); }} title="Close">
             <X className="w-5 h-5" />
           </Button>
         </div>
