@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { sidebarStore } from '@/hooks/useSidebarCollapsed';
 import { trayStore } from '@/hooks/useTrayOpen';
+import { topMenuStore } from '@/hooks/useTopMenuOpen';
 
 /**
  * Returns true when the keyboard event originated from a text input,
@@ -27,7 +28,8 @@ interface Options {
 /**
  * Single global keydown listener. Mount once near the top of the app.
  *
- *   Mod + \  → toggle left sidebar (Notion habit)
+ *   Mod + \  → toggle the top navbar menu (hamburger)
+ *   Mod + .  → toggle left sidebar (file pages)
  *   Mod + /  → toggle right tray   (Canva habit)
  *   Mod + K  → open global search
  *   T        → open right tray
@@ -53,6 +55,11 @@ export const useGlobalShortcuts = ({ onOpenSearch }: Options) => {
       if (isTypingTarget(e.target)) return;
 
       if (mod && e.key === '\\') {
+        e.preventDefault();
+        topMenuStore.toggle();
+        return;
+      }
+      if (mod && e.key === '.') {
         e.preventDefault();
         sidebarStore.toggle();
         return;

@@ -45,6 +45,11 @@ const STEPS: Step[] = [
     body:
       'Top-right toggles Sanctuary mode (hides every shared channel — only your Personal stays visible). The Vault blurs locked tags and files until you type your PIN. To share a channel, open it, pick an audience other than Personal, and send the invite code. To join one, paste a code into the tray.',
   },
+  {
+    title: 'Keyboard shortcuts.',
+    body:
+      'Hit ⌘K (Ctrl+K on Windows) to search anywhere. Press T or ⌘/ to open the right tray. Tap ⌘\\ to hide or show the top menu. ⌘. toggles the sidebar on file pages. Esc closes whatever is open. They work on every screen, including Home.',
+  },
 ];
 
 /**
