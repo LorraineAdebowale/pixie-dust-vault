@@ -584,22 +584,23 @@ const TopicHub = () => {
             </div>
           </div>
 
-          {/* Description */}
+          {/* Description — compact, click to edit */}
           {editingDesc && isOwner ? (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Textarea
                 value={descDraft}
                 onChange={(e) => setDescDraft(e.target.value)}
                 placeholder="Describe what this channel is about…"
-                rows={3}
-                className="resize-none"
+                rows={2}
+                className="resize-none text-sm"
               />
               <div className="flex gap-2">
-                <Button size="sm" onClick={handleSaveDesc}>Save</Button>
+                <Button size="sm" onClick={handleSaveDesc} className="h-7 text-xs">Save</Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => setEditingDesc(false)}
+                  className="h-7 text-xs"
                 >
                   Cancel
                 </Button>
@@ -608,7 +609,7 @@ const TopicHub = () => {
           ) : topic.description ? (
             <p
               className={cn(
-                'text-base text-muted-foreground leading-relaxed max-w-2xl',
+                'text-xs text-muted-foreground leading-snug max-w-2xl line-clamp-2',
                 isOwner && 'cursor-text hover:text-foreground transition'
               )}
               onClick={() => {
@@ -627,27 +628,13 @@ const TopicHub = () => {
                 setDescDraft('');
                 setEditingDesc(true);
               }}
-              className="text-sm italic text-muted-foreground/70 inline-flex items-center gap-1.5 hover:text-foreground transition"
+              className="text-[11px] italic text-muted-foreground/70 inline-flex items-center gap-1 hover:text-foreground transition"
             >
               <Pencil className="w-3 h-3" /> Add a description
             </button>
           ) : null}
-
-          <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-            <span className="font-medium text-foreground tabular-nums">
-              {visibleAssets.length} {visibleAssets.length === 1 ? 'asset' : 'assets'}
-            </span>
-            <span className="flex items-center gap-1">
-              <TagIcon className="w-3 h-3" /> {tags.length}{' '}
-              {tags.length === 1 ? 'tag' : 'tags'}
-            </span>
-            {isShared && (
-              <span className="flex items-center gap-1">
-                <Users className="w-3 h-3" /> {topic.subscriber_count}
-              </span>
-            )}
-          </div>
         </header>
+
 
         {/* ===== Body: compact settings aside (owner) + content ===== */}
         <div
