@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type MouseEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
@@ -81,6 +81,7 @@ const ContentPage = () => {
   const [item, setItem] = useState<ContentItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(params.get('edit') === '1');
+  const [focusEditorOnOpen, setFocusEditorOnOpen] = useState(params.get('edit') === '1');
   const [saving, setSaving] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true); // unused — sidebar visibility now controlled globally via Navbar hamburger
   const [slugDialogOpen, setSlugDialogOpen] = useState(false);
@@ -368,10 +369,22 @@ const ContentPage = () => {
   const toggleEdit = () => {
     const next = !editing;
     setEditing(next);
+    setFocusEditorOnOpen(next);
     // Preserve playlist context (pl, i) when flipping edit mode.
     const newParams = new URLSearchParams(params);
     if (next) newParams.set('edit', '1');
     else newParams.delete('edit');
+    setParams(newParams, { replace: true });
+  };
+
+  const beginEditingFromPageDoubleClick = (event: MouseEvent<HTMLElement>) => {
+    if (editing || !item || (item.kind !== 'note' && (item.kind as string) !== 'lesson')) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, a, input, textarea, select, [role="button"]')) return;
+    setEditing(true);
+    setFocusEditorOnOpen(true);
+    const newParams = new URLSearchParams(params);
+    newParams.set('edit', '1');
     setParams(newParams, { replace: true });
   };
 
@@ -598,7 +611,10 @@ const ContentPage = () => {
                 </div>
               )}
 
-              <main className="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+              <main
+                className="max-w-4xl mx-auto px-4 py-8 sm:py-10"
+                onDoubleClick={beginEditingFromPageDoubleClick}
+              >
                 {/* Title */}
                 {editing ? (
                   <Input
@@ -613,9 +629,9 @@ const ContentPage = () => {
                     )}
                   />
                 ) : (
-                  <h1
+                    <h1
                     className={cn(
-                      'mb-2',
+                        'mb-2 cursor-text',
                       blogMode && isWritable
                         ? 'font-sans text-3xl sm:text-4xl font-bold tracking-tight'
                         : 'text-2xl font-semibold'
@@ -808,11 +824,12 @@ const ContentPage = () => {
                     ref={snapshotTargetRef as any}
                     className={cn(
                       'asset-body',
+                      !editing && 'cursor-text',
                       blogMode ? 'asset-body--blog' : 'asset-body--bland'
                     )}
                   >
                     {editing ? (
-                      <AssetEditor value={body} onChange={setBody} />
+                      <AssetEditor value={body} onChange={setBody} autoFocus={focusEditorOnOpen} />
                     ) : body && body.trim() ? (
                       <div
                         className="asset-rendered"

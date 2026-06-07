@@ -35,6 +35,7 @@ interface Props {
   /** Clean HTML string saved to files.body */
   value: string;
   onChange: (html: string) => void;
+  autoFocus?: boolean;
 }
 
 const TEXT_COLORS = [
@@ -241,7 +242,7 @@ const Toolbar = ({
   );
 };
 
-export const AssetEditor = ({ value, onChange }: Props) => {
+export const AssetEditor = ({ value, onChange, autoFocus = false }: Props) => {
   const lastEmitted = useRef<string>(value || '');
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -359,6 +360,12 @@ export const AssetEditor = ({ value, onChange }: Props) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, value]);
+
+  useEffect(() => {
+    if (!editor || !autoFocus) return;
+    const id = window.setTimeout(() => editor.commands.focus('end'), 0);
+    return () => window.clearTimeout(id);
+  }, [editor, autoFocus]);
 
   if (!editor) return null;
 
