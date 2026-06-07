@@ -63,8 +63,15 @@ export const Slideshow = ({
   const [mediaLoading, setMediaLoading] = useState(false);
   const [noteHtml, setNoteHtml] = useState<string>("");
   const [canvasPayload, setCanvasPayload] = useState<any>(null);
+  const [editing, setEditing] = useState(false);
+  const [draftHtml, setDraftHtml] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savedRef = useRef<string>("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const { updateContent } = useContent();
 
   useEffect(() => {
     if (open) setIndex(startIndex);
