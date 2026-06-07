@@ -445,6 +445,29 @@ export const Slideshow = ({
           </p>
         </div>
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {editing && (
+            <>
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground px-2"
+                aria-live="polite"
+              >
+                {saving ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                )}
+                {saving ? "Saving…" : savedAt ? "Saved" : "Autosave on"}
+              </span>
+              <Button
+                size="sm"
+                onClick={() => void exitEditing()}
+                className="gap-1.5"
+                disabled={saving}
+              >
+                <Check className="w-3.5 h-3.5" /> Done
+              </Button>
+            </>
+          )}
           <Button
             variant={listenMode ? "default" : "ghost"}
             size="sm"
@@ -458,7 +481,7 @@ export const Slideshow = ({
           <Button variant="ghost" size="sm" onClick={() => setPlaying((p) => !p)} title={playing ? "Pause slideshow" : "Play slideshow"}>
             {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </Button>
-          <Button variant="ghost" size="sm" onClick={onClose} title="Close">
+          <Button variant="ghost" size="sm" onClick={async () => { await flushSave(); onClose(); }} title="Close">
             <X className="w-5 h-5" />
           </Button>
         </div>
