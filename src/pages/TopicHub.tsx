@@ -430,93 +430,105 @@ const TopicHub = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-4">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => navigate('/')}
-          className="-ml-2"
+          className="-ml-2 h-7 text-xs"
         >
-          <ArrowLeft className="w-4 h-4 mr-1.5" /> Back
+          <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back
         </Button>
 
-        {/* ===== Header — Merriweather title, identity, badges ===== */}
-        <header className="space-y-4 pb-2">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-12 h-12 rounded-xl bg-gradient-electric flex items-center justify-center shrink-0">
-                <BookOpen className="w-6 h-6 text-primary-foreground" />
+        {/* ===== Header — compact single-row identity ===== */}
+        <header className="space-y-2">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-lg bg-gradient-electric flex items-center justify-center shrink-0">
+                <BookOpen className="w-4.5 h-4.5 text-primary-foreground" />
               </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  Channel
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {editingName && isOwner ? (
+                    <Input
+                      autoFocus
+                      value={nameDraft}
+                      onChange={(e) => setNameDraft(e.target.value)}
+                      onBlur={handleSaveName}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveName();
+                        if (e.key === 'Escape') setEditingName(false);
+                      }}
+                      className="text-xl sm:text-2xl font-semibold h-auto px-2 py-0.5 max-w-sm"
+                      style={{ fontFamily: "'Merriweather', Georgia, serif" }}
+                    />
+                  ) : (
+                    <h1
+                      className="text-xl sm:text-2xl font-bold tracking-tight truncate"
+                      style={{ fontFamily: "'Merriweather', Georgia, serif" }}
+                      onClick={() => {
+                        if (isOwner) {
+                          setNameDraft(topic.name);
+                          setEditingName(true);
+                        }
+                      }}
+                    >
+                      {topic.name}
+                    </h1>
+                  )}
                   <Badge
                     variant="outline"
-                    className="text-[10px] uppercase tracking-wider gap-1"
+                    className="text-[9px] uppercase tracking-wider gap-1 px-1.5 py-0 h-5"
                   >
                     {audience === 'personal' ? (
-                      <><Lock className="w-3 h-3" /> Personal</>
+                      <><Lock className="w-2.5 h-2.5" /> Personal</>
                     ) : audience === 'one_to_one' ? (
-                      <><Users className="w-3 h-3" /> 1-to-1</>
+                      <><Users className="w-2.5 h-2.5" /> 1-to-1</>
                     ) : audience === 'group' ? (
-                      <><Users className="w-3 h-3" /> Group</>
+                      <><Users className="w-2.5 h-2.5" /> Group</>
                     ) : (
-                      <><Globe className="w-3 h-3" /> Public</>
+                      <><Globe className="w-2.5 h-2.5" /> Public</>
                     )}
                   </Badge>
-                </p>
-                {editingName && isOwner ? (
-                  <Input
-                    autoFocus
-                    value={nameDraft}
-                    onChange={(e) => setNameDraft(e.target.value)}
-                    onBlur={handleSaveName}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveName();
-                      if (e.key === 'Escape') setEditingName(false);
-                    }}
-                    className="text-3xl sm:text-4xl font-semibold h-auto px-2 py-1"
-                    style={{ fontFamily: "'Merriweather', Georgia, serif" }}
-                  />
-                ) : (
-                  <h1
-                    className="text-3xl sm:text-4xl font-bold tracking-tight truncate"
-                    style={{ fontFamily: "'Merriweather', Georgia, serif" }}
-                    onClick={() => {
-                      if (isOwner) {
-                        setNameDraft(topic.name);
-                        setEditingName(true);
-                      }
-                    }}
+                </div>
+                <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap mt-0.5">
+                  <button
+                    type="button"
+                    onClick={slugOutOfSync ? openSlugDialog : undefined}
+                    disabled={!slugOutOfSync || slugBusy}
+                    title={
+                      !isOwner
+                        ? `/t/${topic.slug}`
+                        : slugOutOfSync
+                        ? 'URL is out of sync with the name — click to update'
+                        : 'URL matches the name'
+                    }
+                    className={cn(
+                      'inline-flex items-center gap-1 truncate max-w-[28ch] rounded transition',
+                      slugOutOfSync
+                        ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer px-1'
+                        : 'cursor-default',
+                    )}
                   >
-                    {topic.name}
-                  </h1>
-                )}
-                {/* URL chip — click to sync with the renamed channel. */}
-                <button
-                  type="button"
-                  onClick={slugOutOfSync ? openSlugDialog : undefined}
-                  disabled={!slugOutOfSync || slugBusy}
-                  title={
-                    !isOwner
-                      ? `/t/${topic.slug}`
-                      : slugOutOfSync
-                      ? 'URL is out of sync with the name — click to update'
-                      : 'URL matches the name'
-                  }
-                  className={cn(
-                    'group inline-flex items-center gap-1 text-xs truncate max-w-[40ch] px-1.5 py-0.5 rounded transition',
-                    slugOutOfSync
-                      ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer'
-                      : 'text-muted-foreground cursor-default',
+                    <span className="truncate">/t/{topic.slug}</span>
+                    {slugOutOfSync && <Link2 className="w-3 h-3 shrink-0" />}
+                  </button>
+                  <span className="tabular-nums">
+                    {visibleAssets.length} {visibleAssets.length === 1 ? 'asset' : 'assets'}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <TagIcon className="w-3 h-3" /> {tags.length}
+                  </span>
+                  {isShared && (
+                    <span className="flex items-center gap-1">
+                      <Users className="w-3 h-3" /> {topic.subscriber_count}
+                    </span>
                   )}
-                >
-                  <span className="truncate">/t/{topic.slug}</span>
-                  {slugOutOfSync && <Link2 className="w-3 h-3 shrink-0" />}
-                </button>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
+
               <Button
                 size="sm"
                 onClick={() => {
