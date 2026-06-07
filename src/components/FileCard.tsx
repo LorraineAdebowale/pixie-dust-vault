@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -195,14 +195,12 @@ export const FileCard = ({
     e.dataTransfer.effectAllowed = 'copyLink';
   };
 
-  // Text-based files (notes, canvases, documents) support double-click to
-  // jump straight into edit mode. Single-click still opens the preview, but
-  // is deferred briefly so a double-click can cancel it.
+  // Text-based files (notes, canvases, documents) open straight into edit
+  // mode on a single click — no preview modal, no extra "Edit" button.
   const isTextFile =
     file.type === 'note' || file.type === 'canvas' || file.type === 'document';
-  const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const openPreview = () => {
+  const handleCardClick = () => {
     if (obscure) {
       requireUnlock();
       return;
@@ -211,34 +209,11 @@ export const FileCard = ({
       if (file.url) window.open(file.url, '_blank', 'noopener,noreferrer');
       return;
     }
+    if (isTextFile) {
+      navigate(`/c/${file.slug || file.id}?edit=1`);
+      return;
+    }
     onPreview?.(file);
-  };
-
-  const handleCardClick = () => {
-    if (!isTextFile) {
-      openPreview();
-      return;
-    }
-    if (clickTimer.current) clearTimeout(clickTimer.current);
-    clickTimer.current = setTimeout(() => {
-      clickTimer.current = null;
-      openPreview();
-    }, 220);
-  };
-
-  const handleCardDoubleClick = (e: React.MouseEvent) => {
-    if (!isTextFile) return;
-    if (clickTimer.current) {
-      clearTimeout(clickTimer.current);
-      clickTimer.current = null;
-    }
-    if (obscure) {
-      requireUnlock();
-      return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    navigate(`/c/${file.slug || file.id}?edit=1`);
   };
 
   return (
@@ -255,7 +230,7 @@ export const FileCard = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={handleCardClick}
-        onDoubleClick={handleCardDoubleClick}
+        
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
