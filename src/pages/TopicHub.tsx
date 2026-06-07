@@ -43,11 +43,10 @@ import {
   Settings as SettingsIcon,
 } from 'lucide-react';
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from '@/components/ui/hover-card';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
