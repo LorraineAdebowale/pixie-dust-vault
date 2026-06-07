@@ -111,8 +111,10 @@ export const Navbar = () => {
                 );
               })}
             </div>
+            )}
           </div>
 
+          {topMenuOpen && (
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             <Button
               variant="ghost"
@@ -196,6 +198,7 @@ export const Navbar = () => {
               <span className="hidden sm:inline">Sign Out</span>
             </Button>
           </div>
+          )}
         </div>
       </nav>
 
