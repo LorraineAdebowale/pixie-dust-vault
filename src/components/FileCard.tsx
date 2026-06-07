@@ -209,6 +209,22 @@ export const FileCard = ({
     onPreview?.(file);
   };
 
+  // Double-click on text-based files (notes, canvases, documents) jumps
+  // straight into edit mode on the universal content page, skipping the
+  // preview modal so users can start typing immediately.
+  const isTextFile =
+    file.type === 'note' || file.type === 'canvas' || file.type === 'document';
+  const handleCardDoubleClick = (e: React.MouseEvent) => {
+    if (!isTextFile) return;
+    if (obscure) {
+      requireUnlock();
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    navigate(`/c/${file.slug || file.id}?edit=1`);
+  };
+
   return (
     <>
       <Card
@@ -223,6 +239,7 @@ export const FileCard = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={handleCardClick}
+        onDoubleClick={handleCardDoubleClick}
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
