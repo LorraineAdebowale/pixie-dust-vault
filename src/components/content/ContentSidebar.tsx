@@ -29,6 +29,8 @@ import {
   Music,
   FileType,
   Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useVault } from '@/hooks/useVault';
 import { cn } from '@/lib/utils';
