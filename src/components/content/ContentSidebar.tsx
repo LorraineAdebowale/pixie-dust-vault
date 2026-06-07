@@ -267,7 +267,7 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
           </p>
         )}
         {grouped.map(([tag, assets]) => {
-          const isOpen = openTags[tag] ?? true;
+          const isOpen = openTags[tag] ?? false;
           return (
             <Collapsible
               key={tag}
