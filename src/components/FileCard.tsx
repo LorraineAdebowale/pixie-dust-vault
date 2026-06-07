@@ -427,9 +427,6 @@ export const FileCard = ({
             >
               {obscure ? '••••••••••' : file.name}
             </h3>
-            <p className="text-xs text-muted-foreground">
-              {file.size} • {file.uploadDate}
-            </p>
           </div>
 
           {/* Tags — each pill navigates to its dedicated /tag/:tag page.
