@@ -315,8 +315,19 @@ export const NotePreviewDialog = ({
               Loading…
             </div>
           ) : isCanvas ? (
-            <div className="h-full overflow-auto pointer-events-none">
-              <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+            <div className="relative h-full overflow-auto">
+              <div className="pointer-events-none h-full">
+                <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+              </div>
+              <div
+                className="absolute inset-0 cursor-pointer"
+                onDoubleClick={async () => {
+                  await flushSave();
+                  onOpenChange(false);
+                  navigate(`/c/${slug ?? noteId}?edit=1`);
+                }}
+                title="Double-click to edit"
+              />
             </div>
           ) : editing ? (
             <div className="max-w-3xl mx-auto px-6 py-6">
