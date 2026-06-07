@@ -590,8 +590,13 @@ const ContentPage = () => {
               {!editing && (
                 <div className="pointer-events-none absolute inset-0">
                   {/* Block all pointer interaction in view mode for a clean
-                      Presentation View while keeping the canvas visible. */}
-                  <div className="pointer-events-auto absolute inset-0 bg-transparent" />
+                      Presentation View while keeping the canvas visible.
+                      Double-click anywhere to start editing. */}
+                  <div
+                    className="pointer-events-auto absolute inset-0 bg-transparent cursor-pointer"
+                    onDoubleClick={beginEditingFromPageDoubleClick}
+                    title="Double-click to edit"
+                  />
                 </div>
               )}
             </div>
