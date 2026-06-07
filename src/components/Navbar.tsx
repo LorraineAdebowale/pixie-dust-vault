@@ -21,7 +21,7 @@ import { HomeTray } from "@/components/HomeTray";
 import { useTrayOpen } from "@/hooks/useTrayOpen";
 import { useAdminMode } from "@/hooks/useAdminMode";
 import { useSidebarCollapsed, sidebarStore } from "@/hooks/useSidebarCollapsed";
-import { useOverloadMode, overloadStore } from "@/hooks/useOverloadMode";
+import { overloadStore } from "@/hooks/useOverloadMode";
 import { Leaf, ShieldCheck } from "lucide-react";
 
 
