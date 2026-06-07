@@ -48,7 +48,7 @@ const STEPS: Step[] = [
   {
     title: 'Keyboard shortcuts.',
     body:
-      'Hit ⌘K (Ctrl+K on Windows) to search anywhere. Press T or ⌘/ to open the right tray. Tap ⌘\\ to hide or show the top menu. ⌘. toggles the sidebar on file pages. Esc closes whatever is open. They work on every screen, including Home.',
+      'Hit ⌘K (Ctrl+K on Windows) to search anywhere. Press T or ⌘/ to open the right tray. Tap ⌘\\ to toggle the left sidebar. The hamburger button hides or shows the top menu. Esc closes whatever is open. They work on every screen, including Home.',
   },
 ];
 
