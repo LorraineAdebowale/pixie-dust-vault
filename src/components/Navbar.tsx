@@ -76,6 +76,16 @@ export const Navbar = () => {
       <nav className="glass-card border-b border-glass-border/50 px-3 sm:px-6 py-3 sm:py-4">
         <div className="flex items-center justify-between gap-2 max-w-7xl mx-auto">
           <div className="flex items-center gap-3 sm:gap-8 min-w-0 flex-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleSidebar}
+              className="px-2 shrink-0"
+              title={sidebarCollapsed ? "Show library sidebar" : "Hide library sidebar"}
+              aria-label="Toggle sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </Button>
             <Link to="/" className="flex items-center space-x-2 shrink-0">
               <div className="w-8 h-8 rounded-lg bg-gradient-electric flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-primary-foreground" />
