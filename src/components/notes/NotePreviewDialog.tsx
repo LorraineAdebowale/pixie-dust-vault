@@ -322,7 +322,11 @@ export const NotePreviewDialog = ({
               <AssetEditor value={draftHtml} onChange={setDraftHtml} />
             </div>
           ) : html ? (
-            <article className="asset-body asset-body--blog max-w-3xl mx-auto px-6 py-8">
+            <article
+              className="asset-body asset-body--blog max-w-3xl mx-auto px-6 py-8"
+              onDoubleClick={startEdit}
+              title="Double-click to edit"
+            >
               <div
                 className="asset-rendered"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
