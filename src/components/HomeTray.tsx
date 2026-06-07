@@ -64,8 +64,12 @@ export const HomeTray = (_props: Props) => {
   const navigate = useNavigate();
 
   const favCount = files.filter((f) => f.favorite).length;
-  // In Whisper mode, only personal (private) channels are shown.
-  const visibleTopics = isHorizon ? topics : topics.filter((t: any) => (t.audience ?? 'personal') === 'personal');
+  // In Whisper mode, only your own personal (private) channels are shown —
+  // shared, group and public channels are all hidden, including ones you
+  // subscribe to.
+  const visibleTopics = isHorizon
+    ? topics
+    : topics.filter((t: any) => t.is_owner && t.audience === 'personal');
   const pinnedSpaces = visibleTopics.filter((t) => t.pinned);
   const allSpaces = visibleTopics;
   const recent = [...files]
