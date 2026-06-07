@@ -178,6 +178,16 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => sidebarStore.toggle()}
+              className="gap-1.5 px-2 sm:px-3"
+              title="Toggle sidebar (⌘\)"
+            >
+              <PanelLeft className="w-4 h-4" />
+              <span className="hidden md:inline text-xs">Sidebar</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => trayStore.set(true)}
               className="gap-1.5 px-2 sm:px-3"
               title="Open tray (⌘/ or T)"
@@ -208,6 +218,7 @@ export const Navbar = () => {
       <AddNewDialog open={addNewOpen} onOpenChange={setAddNewOpen} />
       <Kickstarter open={tourOpen || undefined} onOpenChange={setTourOpen} />
       <HomeTray />
+      <GlobalLeftSidebar />
     </>
   );
 };
