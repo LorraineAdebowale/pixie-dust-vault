@@ -16,6 +16,7 @@ import { TagMultiSelect } from '@/components/TagMultiSelect';
 import { AssetEditor } from '@/components/asset/AssetEditor';
 import { NoteCanvas } from '@/components/notes/NoteCanvas';
 import { ContentSidebar } from '@/components/content/ContentSidebar';
+import { sidebarStore } from '@/hooks/useSidebarCollapsed';
 import { TagNavBar } from '@/components/content/TagNavBar';
 import { TopicNavBar } from '@/components/content/TopicNavBar';
 import { supabase } from '@/integrations/supabase/client';
