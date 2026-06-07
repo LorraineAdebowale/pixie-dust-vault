@@ -129,6 +129,19 @@ const TopicHub = () => {
   const [slugDialogOpen, setSlugDialogOpen] = useState(false);
   const [proposedSlug, setProposedSlug] = useState('');
   const [slugBusy, setSlugBusy] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('topicSettingsOpen') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('topicSettingsOpen', settingsOpen ? '1' : '0');
+    } catch {}
+  }, [settingsOpen]);
 
   // Slug ⇄ name sync — mirrors the file/content title→URL flow.
   const proposedSlugFromName = useMemo(
