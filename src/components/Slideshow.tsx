@@ -73,6 +73,7 @@ export const Slideshow = ({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const { updateContent } = useContent();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (open) setIndex(startIndex);
