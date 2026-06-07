@@ -383,6 +383,7 @@ export type Database = {
         Args: { _tags: string[]; _user_id: string }
         Returns: string[]
       }
+      files_in_shared_channels: { Args: never; Returns: string[] }
       generate_channel_invite_code: { Args: { _name: string }; Returns: string }
       is_channel_owner: {
         Args: { _channel_id: string; _user_id: string }
