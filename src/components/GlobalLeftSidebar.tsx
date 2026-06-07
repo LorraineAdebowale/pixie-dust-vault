@@ -29,9 +29,11 @@ export const GlobalLeftSidebar = () => {
   const { tags } = useTags();
   const { isHorizon } = useWorkspaceMode();
 
+  // Whisper mode = personal workspace only. Hide every shared, group or
+  // public channel — including ones the viewer merely subscribes to.
   const visibleTopics = isHorizon
     ? topics
-    : topics.filter((t: any) => (t.audience ?? 'personal') === 'personal');
+    : topics.filter((t: any) => t.is_owner && t.audience === 'personal');
 
   // Content pages render their own rich ContentSidebar — don't double up.
   if (pathname.startsWith('/c/')) return null;
