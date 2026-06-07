@@ -228,20 +228,31 @@ export const FileCard = ({
       >
         {/* Thumbnail/Preview Area */}
         <div className="relative aspect-square bg-muted/20 overflow-hidden">
-          <div className={cn(obscure && 'blur-2xl scale-110')}>
-            {file.type === 'image' && file.thumbnail ? (
-              <img
-                src={file.thumbnail}
-                alt={obscure ? 'Locked' : file.name}
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-              />
-            ) : (
-              // Skip stored hero/canvas snapshots in the grid — they tank load
-              // performance. Show the friendly TitleThumbnail tile instead so
-              // the wall stays scannable and fast.
-              <TitleThumbnail file={file} />
-            )}
+          <div className={cn('w-full h-full', obscure && 'blur-2xl scale-110')}>
+            {(() => {
+              // Prefer a real visual cover when available: image thumbnail,
+              // or a stored hero/canvas snapshot for notes & canvases. Falls
+              // back to the typed TitleThumbnail tile for a cohesive look.
+              const cover =
+                (file.type === 'image' && file.thumbnail) ||
+                ((file.type === 'canvas' || file.type === 'note') && file.heroImage) ||
+                null;
+              if (cover) {
+                return (
+                  <div className="relative w-full h-full">
+                    <img
+                      src={cover}
+                      alt={obscure ? 'Locked' : file.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                    />
+                    {/* Subtle bottom gradient for cohesive look across covers */}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent" />
+                  </div>
+                );
+              }
+              return <TitleThumbnail file={file} />;
+            })()}
           </div>
 
           {obscure && (
