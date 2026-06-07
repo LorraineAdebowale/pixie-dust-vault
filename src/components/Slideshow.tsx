@@ -15,12 +15,16 @@ import {
   ExternalLink,
   Headphones,
   HeadphoneOff,
+  Check,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { legacyPayloadToHtml } from "@/lib/legacyNote";
 import { NoteCanvas } from "@/components/notes/NoteCanvas";
+import { AssetEditor } from "@/components/asset/AssetEditor";
+import { useContent } from "@/hooks/useContent";
 
 interface SlideshowProps {
   files: FileItem[];
