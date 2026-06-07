@@ -41,6 +41,8 @@ export const Navbar = () => {
   const [tourOpen, setTourOpen] = useState(false);
   const { adminMode, toggleAdminMode } = useAdminMode();
   const [, setTrayOpen] = useTrayOpen();
+  const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
+  const [overload, , toggleOverload] = useOverloadMode();
 
   // ⌘K opens search; pressing "T" anywhere (outside inputs) toggles the tray
   useEffect(() => {
