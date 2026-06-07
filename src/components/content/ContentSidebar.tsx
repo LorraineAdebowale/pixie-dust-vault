@@ -15,6 +15,7 @@ import {
 import {
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Pencil,
   Palette,
   Paperclip,
