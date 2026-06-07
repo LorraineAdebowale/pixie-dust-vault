@@ -432,9 +432,9 @@ const ContentPage = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setSidebarOpen((v) => !v)}
+                onClick={() => sidebarStore.toggle()}
                 className="h-8 w-8 p-0"
-                title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+                title="Toggle sidebar"
               >
                 <PanelLeft className="w-4 h-4" />
               </Button>
