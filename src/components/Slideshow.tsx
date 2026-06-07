@@ -85,9 +85,50 @@ export const Slideshow = ({
     setIndex((i) => (files.length ? (i - 1 + files.length) % files.length : 0));
   }, [files.length]);
 
+  // Persist the in-progress note edits. Tracked outside React state so the
+  // debounce + flush functions are stable.
+  const currentId = files[index]?.id;
+  const persist = useCallback(
+    async (html: string, id: string) => {
+      if (html === savedRef.current) return;
+      setSaving(true);
+      const ok = await updateContent(id, { body: html });
+      setSaving(false);
+      if (ok) {
+        savedRef.current = html;
+        setSavedAt(new Date());
+      }
+    },
+    [updateContent]
+  );
+
+  const flushSave = useCallback(async () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (editing && currentId) {
+      await persist(draftHtml, currentId);
+    }
+  }, [editing, currentId, draftHtml, persist]);
+
+  const exitEditing = useCallback(async () => {
+    await flushSave();
+    setEditing(false);
+  }, [flushSave]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (editing) {
+        // While editing, only Escape is handled (to exit edit mode).
+        // Arrow keys / spacebar stay with the editor for normal typing.
+        if (e.key === "Escape") {
+          e.preventDefault();
+          void exitEditing();
+        }
+        return;
+      }
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
@@ -95,7 +136,7 @@ export const Slideshow = ({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, next, prev, onClose]);
+  }, [open, next, prev, onClose, editing, exitEditing]);
 
   const current = files[index];
   const needsSignedUrl =
