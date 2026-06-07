@@ -378,7 +378,9 @@ const ContentPage = () => {
   };
 
   const beginEditingFromPageDoubleClick = (event: MouseEvent<HTMLElement>) => {
-    if (editing || !item || (item.kind !== 'note' && (item.kind as string) !== 'lesson')) return;
+    if (editing || !item) return;
+    const k = item.kind as string;
+    if (k !== 'note' && k !== 'lesson' && k !== 'canvas') return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('button, a, input, textarea, select, [role="button"]')) return;
     setEditing(true);
@@ -588,8 +590,13 @@ const ContentPage = () => {
               {!editing && (
                 <div className="pointer-events-none absolute inset-0">
                   {/* Block all pointer interaction in view mode for a clean
-                      Presentation View while keeping the canvas visible. */}
-                  <div className="pointer-events-auto absolute inset-0 bg-transparent" />
+                      Presentation View while keeping the canvas visible.
+                      Double-click anywhere to start editing. */}
+                  <div
+                    className="pointer-events-auto absolute inset-0 bg-transparent cursor-pointer"
+                    onDoubleClick={beginEditingFromPageDoubleClick}
+                    title="Double-click to edit"
+                  />
                 </div>
               )}
             </div>

@@ -25,6 +25,7 @@ import { legacyPayloadToHtml } from "@/lib/legacyNote";
 import { NoteCanvas } from "@/components/notes/NoteCanvas";
 import { AssetEditor } from "@/components/asset/AssetEditor";
 import { useContent } from "@/hooks/useContent";
+import { useNavigate } from "react-router-dom";
 
 interface SlideshowProps {
   files: FileItem[];
@@ -72,6 +73,7 @@ export const Slideshow = ({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const { updateContent } = useContent();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (open) setIndex(startIndex);
@@ -405,9 +407,20 @@ export const Slideshow = ({
     }
 
     if (current.type === "canvas") {
+      const goEdit = () => {
+        onClose();
+        navigate(`/c/${current.slug || current.id}?edit=1`);
+      };
       return (
-        <div className="glass-card w-[85vw] h-[80vh] overflow-hidden bg-background/80 pointer-events-none">
-          <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+        <div className="glass-card relative w-[85vw] h-[80vh] overflow-hidden bg-background/80">
+          <div className="pointer-events-none h-full">
+            <NoteCanvas value={canvasPayload ?? {}} onChange={() => {}} />
+          </div>
+          <div
+            className="absolute inset-0 cursor-pointer"
+            onDoubleClick={goEdit}
+            title="Double-click to edit"
+          />
         </div>
       );
     }
