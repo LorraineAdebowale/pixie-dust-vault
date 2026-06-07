@@ -8,7 +8,10 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useFiles } from "@/hooks/useFiles";
+import { useWorkspaceMode } from "@/hooks/useWorkspaceMode";
+import { supabase } from "@/integrations/supabase/client";
 import { Slideshow } from "@/components/Slideshow";
 import { useNavigate } from "react-router-dom";
 import {
@@ -50,36 +53,63 @@ const fileIcon = (type: FileItem["type"]) => {
 export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
   const navigate = useNavigate();
   const { files, getPreviewUrl } = useFiles({ enabled: open, includeThumbnails: false });
+  const { isWhisper } = useWorkspaceMode();
   const [query, setQuery] = useState("");
+  const [searchAll, setSearchAll] = useState(false);
+  const [sharedIds, setSharedIds] = useState<Set<string>>(new Set());
   const [slideshowOpen, setSlideshowOpen] = useState(false);
-  const [slideshowStart, setSlideshowStart] = useState(0);
-  const [slideshowFiles, setSlideshowFiles] = useState<FileItem[]>([]);
+  const [slideshowStart] = useState(0);
+  const [slideshowFiles] = useState<FileItem[]>([]);
 
-  // Reset query when dialog closes
   useEffect(() => {
     if (!open) setQuery("");
   }, [open]);
 
+  // When opened in Whisper mode without override, fetch the set of file ids
+  // that have been surfaced through any non-personal channel (1:1 / group /
+  // public). These are excluded from search results to prevent leaks.
+  useEffect(() => {
+    if (!open) return;
+    if (searchAll || !isWhisper) {
+      setSharedIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.rpc("files_in_shared_channels");
+      if (cancelled || error || !data) return;
+      setSharedIds(new Set((data as any[]).map((r: any) => (typeof r === "string" ? r : r.id ?? r))));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, isWhisper, searchAll]);
+
+  const scopedFiles = useMemo(() => {
+    if (searchAll || !isWhisper || sharedIds.size === 0) return files;
+    return files.filter((f) => !sharedIds.has(f.id));
+  }, [files, searchAll, isWhisper, sharedIds]);
+
   const lower = query.trim().toLowerCase();
 
   const matchingFiles = useMemo(() => {
-    if (!lower) return files.slice(0, 8);
-    return files
+    if (!lower) return scopedFiles.slice(0, 8);
+    return scopedFiles
       .filter(
         (f) =>
           f.name.toLowerCase().includes(lower) ||
           f.tags.some((t) => t.toLowerCase().includes(lower))
       )
       .slice(0, 12);
-  }, [files, lower]);
+  }, [scopedFiles, lower]);
 
   const matchingTags = useMemo(() => {
-    const all = Array.from(new Set(files.flatMap((f) => f.tags)));
+    const all = Array.from(new Set(scopedFiles.flatMap((f) => f.tags)));
     if (!lower) return [];
     return all.filter((t) => t.toLowerCase().includes(lower)).slice(0, 8);
-  }, [files, lower]);
+  }, [scopedFiles, lower]);
 
-  const favoriteCount = files.filter((f) => f.favorite).length;
+  const favoriteCount = scopedFiles.filter((f) => f.favorite).length;
 
   const goto = (path: string) => {
     onOpenChange(false);
@@ -87,7 +117,6 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
   };
 
   const previewFile = (file: FileItem) => {
-    // Universal navigation: every asset opens via /c/:slug, no matter the type.
     onOpenChange(false);
     navigate(`/c/${file.slug || file.id}`);
   };
@@ -96,10 +125,34 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
     <>
       <CommandDialog open={open} onOpenChange={onOpenChange}>
         <CommandInput
-          placeholder="Search files, tags, and pages…"
+          placeholder={
+            isWhisper && !searchAll
+              ? "Search your private workspace…"
+              : "Search files, tags, and pages…"
+          }
           value={query}
           onValueChange={setQuery}
         />
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-border/60 bg-muted/20">
+          <Checkbox
+            id="search-all-files"
+            checked={searchAll}
+            onCheckedChange={(v) => setSearchAll(v === true)}
+          />
+          <label
+            htmlFor="search-all-files"
+            className="text-xs text-muted-foreground cursor-pointer select-none"
+          >
+            Search All Files
+            <span className="ml-1.5 text-[10px] opacity-70">
+              {searchAll
+                ? "(bypassing mode filter)"
+                : isWhisper
+                ? "(Whisper Mode active — shared channels hidden)"
+                : "(Horizon Mode — all channels)"}
+            </span>
+          </label>
+        </div>
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
 
@@ -140,7 +193,7 @@ export const GlobalSearch = ({ open, onOpenChange }: GlobalSearchProps) => {
                     <Hash className="w-4 h-4 mr-2 text-muted-foreground" />
                     <span>{tag}</span>
                     <span className="ml-auto text-xs text-muted-foreground">
-                      {files.filter((f) => f.tags.includes(tag)).length} files
+                      {scopedFiles.filter((f) => f.tags.includes(tag)).length} files
                     </span>
                   </CommandItem>
                 ))}

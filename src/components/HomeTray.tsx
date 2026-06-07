@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils';
 import { useHomeTray, TraySection } from '@/hooks/useHomeTray';
 import { useTopics } from '@/hooks/useTopics';
 import { useFiles } from '@/hooks/useFiles';
-import { useAdminMode } from '@/hooks/useAdminMode';
+import { useWorkspaceMode } from '@/hooks/useWorkspaceMode';
 import { useTrayOpen } from '@/hooks/useTrayOpen';
 import { useResizableWidth } from '@/hooks/useResizableWidth';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -52,7 +52,7 @@ export const HomeTray = (_props: Props) => {
   const { visibleOrder, hidden, order, move, toggleHidden, defaultOpen, setDefaultOpen } =
     useHomeTray();
   const { topics, createTopic } = useTopics();
-  const { adminMode } = useAdminMode();
+  const { isHorizon } = useWorkspaceMode();
   const { files } = useFiles({ includeThumbnails: false });
   const [customise, setCustomise] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -64,8 +64,8 @@ export const HomeTray = (_props: Props) => {
   const navigate = useNavigate();
 
   const favCount = files.filter((f) => f.favorite).length;
-  // In Sanctuary mode, only personal (private) channels are shown.
-  const visibleTopics = adminMode ? topics : topics.filter((t: any) => (t.audience ?? 'personal') === 'personal');
+  // In Whisper mode, only personal (private) channels are shown.
+  const visibleTopics = isHorizon ? topics : topics.filter((t: any) => (t.audience ?? 'personal') === 'personal');
   const pinnedSpaces = visibleTopics.filter((t) => t.pinned);
   const allSpaces = visibleTopics;
   const recent = [...files]

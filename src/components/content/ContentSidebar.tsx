@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { useAdminMode } from '@/hooks/useAdminMode';
+import { useWorkspaceMode } from '@/hooks/useWorkspaceMode';
 import { useTags } from '@/hooks/useTags';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { useOverloadMode, useOverloadTick } from '@/hooks/useOverloadMode';
@@ -138,7 +138,7 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
     };
   }, []);
 
-  const { adminMode } = useAdminMode();
+  const { isHorizon } = useWorkspaceMode();
   const { tags: tagLibrary } = useTags();
   const { isUnlocked, requireUnlock } = useVault();
 
@@ -194,8 +194,8 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
       if (it.status === 'archived') continue;
 
       const rawTags = it.tags?.length ? it.tags : [UNTAGGED];
-      // Sanctuary mode = Personal Workspace only.
-      const tagList = adminMode
+      // Whisper mode = Personal Workspace only.
+      const tagList = isHorizon
         ? rawTags
         : rawTags.filter(
             (t) => t === UNTAGGED || personalTagSet.has(t.toLowerCase())
@@ -225,7 +225,7 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
       return a.localeCompare(b);
     });
     return entries;
-  }, [items, query, adminMode, personalTagSet, tagCategoryMap, hasPersonalTag]);
+  }, [items, query, isHorizon, personalTagSet, tagCategoryMap, hasPersonalTag]);
 
   // React to the master Overload switch — snap every group open or closed.
   useEffect(() => {
@@ -268,13 +268,13 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
             )}
             title={
               overload === 'empire'
-                ? 'Panorama View ON — all tags expanded. Click for Focus.'
-                : 'Focus ON — tags collapsed. Click for Panorama View.'
+                ? 'Horizon View ON — all tags expanded. Click for Focus.'
+                : 'Focus ON — tags collapsed. Click for Horizon View.'
             }
             aria-pressed={overload === 'empire'}
           >
             {overload === 'empire' ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-            <span>{overload === 'empire' ? 'Panorama' : 'Focus'}</span>
+            <span>{overload === 'empire' ? 'Horizon' : 'Focus'}</span>
           </Button>
         </div>
         <div className="relative">

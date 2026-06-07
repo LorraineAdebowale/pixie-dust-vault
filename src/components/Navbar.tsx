@@ -11,6 +11,8 @@ import {
   HelpCircle,
   PanelRight,
   Menu,
+  Leaf,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,15 +20,12 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { AddNewDialog } from "@/components/AddNewDialog";
 import { Kickstarter } from "@/components/Kickstarter";
 import { HomeTray } from "@/components/HomeTray";
-import { useTrayOpen } from "@/hooks/useTrayOpen";
-import { useAdminMode } from "@/hooks/useAdminMode";
+import { trayStore } from "@/hooks/useTrayOpen";
+import { useWorkspaceMode } from "@/hooks/useWorkspaceMode";
 import { useSidebarCollapsed, sidebarStore } from "@/hooks/useSidebarCollapsed";
 import { overloadStore } from "@/hooks/useOverloadMode";
-import { Leaf, ShieldCheck } from "lucide-react";
+import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 
-
-// Calm nav: Home is the hub for everything (channels live there). Other views
-// are reachable via search (⌘K). Notes/canvases are part of unified content.
 const navItems = [
   { href: "/", icon: HomeIcon, label: "Home" },
 ];
@@ -37,55 +36,29 @@ export const Navbar = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [addNewOpen, setAddNewOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const { adminMode, setAdminMode } = useAdminMode();
-  const [, setTrayOpen] = useTrayOpen();
+  const { mode, toggleMode, isHorizon } = useWorkspaceMode();
   const [sidebarCollapsed, , toggleSidebar] = useSidebarCollapsed();
-  
 
-  // Switching filter modes applies smart view defaults, but every other
-  // control (hamburger, Panorama toggle) remains a free manual override.
-  const handleAdminToggle = () => {
-    const next = !adminMode;
-    setAdminMode(next);
-    if (next) {
-      // Admin → Panorama defaults: sidebar open, everything expanded.
-      sidebarStore.set(false);
-      overloadStore.set("empire");
-    } else {
-      // Sanctuary → Focus defaults: sidebar tucked away, trees collapsed.
-      sidebarStore.set(true);
-      overloadStore.set("sanctuary");
-    }
-  };
-
-  // ⌘K opens search; pressing "T" anywhere (outside inputs) toggles the tray
+  // Master mode change → smart layout defaults. Effect deps are [mode] only,
+  // so subsequent manual hamburger / shortcut / button clicks DO NOT snap
+  // back. Manual overrides are preserved exactly as designed.
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((v) => !v);
-        return;
-      }
-      if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const target = e.target as HTMLElement | null;
-        const tag = target?.tagName;
-        if (
-          tag === "INPUT" ||
-          tag === "TEXTAREA" ||
-          tag === "SELECT" ||
-          target?.isContentEditable
-        ) return;
-        e.preventDefault();
-        setTrayOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [setTrayOpen]);
+    if (mode === 'horizon') {
+      sidebarStore.set(false);       // open left sidebar
+      trayStore.set(true);            // open right tray
+      overloadStore.set('empire');    // expand all tag groups
+    } else {
+      sidebarStore.set(true);         // close left sidebar
+      trayStore.set(false);           // close right tray
+      overloadStore.set('sanctuary'); // collapse all tag groups
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
+  // One global keydown listener for the whole app.
+  useGlobalShortcuts({ onOpenSearch: () => setSearchOpen(true) });
 
   return (
-
     <>
       <nav className="glass-card border-b border-glass-border/50 px-3 sm:px-6 py-3 sm:py-4">
         <div className="flex items-center justify-between gap-2 max-w-7xl mx-auto">
@@ -95,7 +68,7 @@ export const Navbar = () => {
               size="sm"
               onClick={toggleSidebar}
               className="px-2 shrink-0"
-              title={sidebarCollapsed ? "Show library sidebar" : "Hide library sidebar"}
+              title={sidebarCollapsed ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"}
               aria-label="Toggle sidebar"
             >
               <Menu className="w-5 h-5" />
@@ -104,8 +77,16 @@ export const Navbar = () => {
               <div className="w-8 h-8 rounded-lg bg-gradient-electric flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-primary-foreground" />
               </div>
-              <span className="hidden sm:inline text-xl font-bold bg-gradient-electric bg-clip-text text-transparent">
-                File Studio
+              <span className="hidden sm:flex flex-col leading-tight">
+                <span className="text-lg font-bold bg-gradient-electric bg-clip-text text-transparent">
+                  Pixie Dust Vault
+                </span>
+                <span className="text-[10px] text-muted-foreground tracking-wide">
+                  Where notes and ideas fly.
+                </span>
+              </span>
+              <span className="sm:hidden text-base font-bold bg-gradient-electric bg-clip-text text-transparent">
+                PDV
               </span>
             </Link>
 
@@ -113,7 +94,6 @@ export const Navbar = () => {
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.href;
-
                 return (
                   <Link key={item.href} to={item.href} className="shrink-0">
                     <Button
@@ -138,22 +118,23 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={handleAdminToggle}
+              onClick={toggleMode}
               className={cn(
                 "gap-1.5 px-2 sm:px-3 border",
-                adminMode
+                isHorizon
                   ? "border-primary/40 text-primary"
                   : "border-emerald-500/50 text-emerald-500"
               )}
               title={
-                adminMode
-                  ? "Admin Mode — all channels visible. Click to enter Sanctuary."
-                  : "Sanctuary Mode — work channels hidden. Click to return to Admin."
+                isHorizon
+                  ? "Horizon Mode — every channel visible. Click for Whisper."
+                  : "Whisper Mode — only your private workspace. Click for Horizon."
               }
+              aria-label={isHorizon ? "Horizon Mode" : "Whisper Mode"}
             >
-              {adminMode ? <ShieldCheck className="w-4 h-4" /> : <Leaf className="w-4 h-4" />}
+              {isHorizon ? <ShieldCheck className="w-4 h-4" /> : <Leaf className="w-4 h-4" />}
               <span className="hidden md:inline text-xs">
-                {adminMode ? "Admin" : "Sanctuary"}
+                {isHorizon ? "Horizon" : "Whisper"}
               </span>
             </Button>
             <Button
@@ -194,9 +175,9 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setTrayOpen(true)}
+              onClick={() => trayStore.set(true)}
               className="gap-1.5 px-2 sm:px-3"
-              title="Open your tray (press T)"
+              title="Open tray (⌘/ or T)"
             >
               <PanelRight className="w-4 h-4" />
               <span className="hidden md:inline text-xs">Tray</span>
@@ -224,6 +205,5 @@ export const Navbar = () => {
       <Kickstarter open={tourOpen || undefined} onOpenChange={setTourOpen} />
       <HomeTray />
     </>
-
   );
 };
