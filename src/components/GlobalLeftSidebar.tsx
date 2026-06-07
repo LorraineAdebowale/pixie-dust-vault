@@ -33,6 +33,11 @@ export const GlobalLeftSidebar = () => {
     ? topics
     : topics.filter((t: any) => (t.audience ?? 'personal') === 'personal');
 
+  // Content pages render their own rich ContentSidebar — don't double up.
+  if (pathname.startsWith('/c/')) return null;
+
+
+
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent
