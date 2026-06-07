@@ -15,6 +15,7 @@ import {
 import {
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Pencil,
   Palette,
   Paperclip,
@@ -84,7 +85,7 @@ const UNTAGGED = '__untagged__';
  * and lets the current user see their own drafts (marked with a small dot).
  */
 export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
-  const [collapsed] = useSidebarCollapsed();
+  const [collapsed, , toggleCollapsed] = useSidebarCollapsed();
   const [overload, , toggleOverload] = useOverloadMode();
   const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
@@ -238,13 +239,14 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
   }, [overload, overloadTick, grouped]);
 
   return (
-    <aside
-      className={cn(
-        'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden transition-[width,opacity] duration-300 ease-in-out',
-        collapsed ? 'w-0 opacity-0 border-r-0 pointer-events-none' : 'w-64 opacity-100'
-      )}
-      aria-hidden={collapsed}
-    >
+    <>
+      <aside
+        className={cn(
+          'hidden md:flex shrink-0 border-r border-border/50 bg-card/30 flex-col h-[calc(100vh-73px)] sticky top-[73px] overflow-hidden transition-[width,opacity] duration-300 ease-in-out',
+          collapsed ? 'w-0 opacity-0 border-r-0 pointer-events-none' : 'w-64 opacity-100'
+        )}
+        aria-hidden={collapsed}
+      >
       <div className="p-3 border-b border-border/50 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
@@ -433,7 +435,30 @@ export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activ
             </Collapsible>
           );
         })}
-      </div>
-    </aside>
+        </div>
+      </aside>
+
+      {/* Edge handle — always visible toggle that lives on the sidebar's
+          edge. Collapses from the right edge of the open sidebar, and
+          re-opens from the left edge of the viewport when collapsed. */}
+      <button
+        type="button"
+        onClick={toggleCollapsed}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        className={cn(
+          'hidden md:flex fixed top-1/2 -translate-y-1/2 z-30 h-16 w-5 items-center justify-center',
+          'rounded-r-md border border-l-0 border-border/60 bg-card/80 backdrop-blur',
+          'text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all',
+          collapsed ? 'left-0' : 'left-64'
+        )}
+      >
+        {collapsed ? (
+          <ChevronRight className="w-3.5 h-3.5" />
+        ) : (
+          <ChevronLeft className="w-3.5 h-3.5" />
+        )}
+      </button>
+    </>
   );
 };
