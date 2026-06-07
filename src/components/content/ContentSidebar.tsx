@@ -85,7 +85,7 @@ const UNTAGGED = '__untagged__';
  */
 export const ContentSidebar = ({ open: _open, onOpenChange: _onOpenChange, activeSlug }: Props) => {
   const [collapsed] = useSidebarCollapsed();
-  const [overload] = useOverloadMode();
+  const [overload, , toggleOverload] = useOverloadMode();
   const overloadTick = useOverloadTick();
   const [items, setItems] = useState<AssetRow[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
