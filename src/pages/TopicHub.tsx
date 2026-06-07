@@ -40,7 +40,6 @@ import {
   Users,
   GripVertical,
   Link2,
-  Settings as SettingsIcon,
 } from 'lucide-react';
 import {
   HoverCard,
