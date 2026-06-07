@@ -934,6 +934,8 @@ const TopicHub = () => {
             </div>
           )}
         </section>
+          </div>
+        </div>
       </main>
 
       {/* Slideshow */}
