@@ -133,8 +133,8 @@ export const Navbar = () => {
               )}
               title={
                 overload === "empire"
-                  ? "Overload ON — all trees expanded. Click to collapse everything."
-                  : "Overload OFF — calm sanctuary view. Click to expand the full web."
+                  ? "Panorama View ON — full library expanded. Click to return to Sanctuary."
+                  : "Sanctuary ON — calm, minimal view. Click to open Panorama View."
               }
               aria-pressed={overload === "empire"}
             >
