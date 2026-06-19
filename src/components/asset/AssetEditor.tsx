@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AssetPickerDialog, type PickedAsset } from './AssetPickerDialog';
 import { FileCardNode } from './FileCardNode';
+import { uploadPastedImage } from '@/lib/uploadPastedImage';
+import { toast } from 'sonner';
 import {
   Bold,
   Italic,
