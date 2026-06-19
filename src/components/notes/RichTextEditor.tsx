@@ -9,7 +9,10 @@ import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
 import { Placeholder } from '@tiptap/extension-placeholder';
+import Image from '@tiptap/extension-image';
 import { useEffect, useRef } from 'react';
+import { uploadPastedImage } from '@/lib/uploadPastedImage';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -159,12 +162,39 @@ export const RichTextEditor = ({ value, onChange }: Props) => {
       TableRow,
       TableHeader,
       TableCell,
-      Placeholder.configure({ placeholder: 'Start typing… ⌘B bold · ⌘I italic · type "/" never, just hit a toolbar button.' }),
+      Image.configure({ inline: false, HTMLAttributes: { class: 'rounded-xl shadow-md my-4 max-w-full' } }),
+      Placeholder.configure({ placeholder: 'Start typing… ⌘B bold · ⌘I italic · paste a screenshot to embed.' }),
     ],
     content: value && Object.keys(value || {}).length ? value : '',
     editorProps: {
       attributes: {
         class: 'prose-notes focus:outline-none min-h-[60vh] px-4 sm:px-6 py-4',
+      },
+      handlePaste: (view, event) => {
+        const items = (event as ClipboardEvent).clipboardData?.items;
+        if (!items) return false;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.kind === 'file' && it.type.startsWith('image/')) {
+            const file = it.getAsFile();
+            if (!file) continue;
+            event.preventDefault();
+            (async () => {
+              const res = await uploadPastedImage(file);
+              if (!res) {
+                toast.error('Could not upload pasted image');
+                return;
+              }
+              const node = view.state.schema.nodes.image.create({
+                src: res.url,
+                alt: file.name || 'Pasted image',
+              });
+              view.dispatch(view.state.tr.replaceSelectionWith(node));
+            })();
+            return true;
+          }
+        }
+        return false;
       },
     },
     onUpdate: ({ editor }) => {

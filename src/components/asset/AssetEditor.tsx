@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AssetPickerDialog, type PickedAsset } from './AssetPickerDialog';
 import { FileCardNode } from './FileCardNode';
+import { uploadPastedImage } from '@/lib/uploadPastedImage';
+import { toast } from 'sonner';
 import {
   Bold,
   Italic,
@@ -273,6 +275,35 @@ export const AssetEditor = ({ value, onChange, autoFocus = false }: Props) => {
     editorProps: {
       attributes: {
         class: 'asset-editor focus:outline-none',
+      },
+      // Paste a screenshot / image directly from the clipboard → upload it
+      // to storage and insert as an inline image node. Non-image pastes
+      // fall through to tiptap's defaults.
+      handlePaste: (view, event) => {
+        const items = (event as ClipboardEvent).clipboardData?.items;
+        if (!items) return false;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.kind === 'file' && it.type.startsWith('image/')) {
+            const file = it.getAsFile();
+            if (!file) continue;
+            event.preventDefault();
+            (async () => {
+              const res = await uploadPastedImage(file);
+              if (!res) {
+                toast.error('Could not upload pasted image');
+                return;
+              }
+              const node = view.state.schema.nodes.image.create({
+                src: res.url,
+                alt: file.name || 'Pasted image',
+              });
+              view.dispatch(view.state.tr.replaceSelectionWith(node));
+            })();
+            return true;
+          }
+        }
+        return false;
       },
       // Drop a library item / external URL as a hyperlink, or as an inline
       // image when the dropped data is an image URL. Tiptap's defaults
