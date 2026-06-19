@@ -393,9 +393,27 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
                 <Input
                   id="quick-input"
                   ref={quickInputRef}
-                  placeholder="Type a title and hit Enter — or paste a link, or drop a file…"
+                  placeholder="Type, paste a link, paste a screenshot, or drop a file…"
                   value={quick}
                   onChange={(e) => setQuick(e.target.value)}
+                  onPaste={(e) => {
+                    const items = e.clipboardData?.items;
+                    if (!items) return;
+                    const imageFiles: File[] = [];
+                    for (let i = 0; i < items.length; i++) {
+                      const it = items[i];
+                      if (it.kind === 'file' && it.type.startsWith('image/')) {
+                        const f = it.getAsFile();
+                        if (f) imageFiles.push(f);
+                      }
+                    }
+                    if (imageFiles.length) {
+                      e.preventDefault();
+                      const dt = new DataTransfer();
+                      imageFiles.forEach((f) => dt.items.add(f));
+                      handleFiles(dt.files);
+                    }
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -427,18 +445,22 @@ export const AddNewDialog = ({ open, onOpenChange, onCreated, initialTags }: Add
                     </Button>
                   ) : (
                     <span className="text-[11px] text-muted-foreground pr-2 hidden sm:inline">
-                      Drop files anywhere
+                      Drop or paste files
                     </span>
                   )}
                 </div>
               </div>
             </label>
 
+            <div className="space-y-1.5">
+              <Label className="text-xs">Tags (applied to whatever you capture)</Label>
+              <TagMultiSelect value={tags} onChange={setTags} />
+            </div>
+
             <p className="text-[11px] text-muted-foreground px-1">
               <kbd className="px-1 py-0.5 rounded bg-muted text-[10px]">Enter</kbd> creates a
-              draft note instantly. URLs are saved as links. Files are uploaded.
-              Add tags & details inside the asset, or switch tabs above for the
-              full form.
+              draft note. URLs are saved as links. Paste a screenshot or drop a
+              file to upload it instantly with the tags above.
             </p>
           </TabsContent>
 
